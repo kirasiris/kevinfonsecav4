@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import UpdateQRCodeForm from "@/forms/noadmin/qrcodes/updateqrcodeform";
 import List from "@/components/noadmin/qrcodes/list";
 

@@ -11,6 +11,12 @@ const AdminStatusesMenu = ({
 	filledLink = "",
 	categoriesLink = "",
 	categoryType = "",
+	pendingLink = "",
+	fbiDeniedLink = "",
+	acquiredLink = "",
+	disposedLink = "",
+	activatedLink = "",
+	disactivatedLink = "",
 }) => {
 	const pathname = usePathname();
 
@@ -106,6 +112,84 @@ const AdminStatusesMenu = ({
 						className="btn btn-link btn-sm border-1 border-secondary"
 					>
 						Categories
+					</Link>
+				)}
+			{pendingLink !== "" &&
+				pendingLink !== undefined &&
+				pendingLink !== null && (
+					<Link
+						href={{
+							pathname: pendingLink,
+							query: { page: 1, limit: 10, sort: `-createdAt` },
+						}}
+						className={`btn ${isActive(pendingLink)} btn-sm`}
+					>
+						Pending
+					</Link>
+				)}
+			{fbiDeniedLink !== "" &&
+				fbiDeniedLink !== undefined &&
+				fbiDeniedLink !== null && (
+					<Link
+						href={{
+							pathname: fbiDeniedLink,
+							query: { page: 1, limit: 10, sort: `-createdAt` },
+						}}
+						className={`btn ${isActive(fbiDeniedLink)} btn-sm`}
+					>
+						Denied
+					</Link>
+				)}
+			{acquiredLink !== "" &&
+				acquiredLink !== undefined &&
+				acquiredLink !== null && (
+					<Link
+						href={{
+							pathname: acquiredLink,
+							query: { page: 1, limit: 10, sort: `-createdAt` },
+						}}
+						className={`btn ${isActive(acquiredLink)} btn-sm`}
+					>
+						Acquired
+					</Link>
+				)}
+			{disposedLink !== "" &&
+				disposedLink !== undefined &&
+				disposedLink !== null && (
+					<Link
+						href={{
+							pathname: disposedLink,
+							query: { page: 1, limit: 10, sort: `-createdAt` },
+						}}
+						className={`btn ${isActive(disposedLink)} btn-sm`}
+					>
+						Disposed
+					</Link>
+				)}
+			{activatedLink !== "" &&
+				activatedLink !== undefined &&
+				activatedLink !== null && (
+					<Link
+						href={{
+							pathname: activatedLink,
+							query: { page: 1, limit: 10, sort: `-createdAt` },
+						}}
+						className={`btn ${isActive(activatedLink)} btn-sm`}
+					>
+						Active
+					</Link>
+				)}
+			{disactivatedLink !== "" &&
+				disactivatedLink !== undefined &&
+				disactivatedLink !== null && (
+					<Link
+						href={{
+							pathname: disactivatedLink,
+							query: { page: 1, limit: 10, sort: `-createdAt` },
+						}}
+						className={`btn ${isActive(disactivatedLink)} btn-sm`}
+					>
+						Inactive
 					</Link>
 				)}
 		</div>

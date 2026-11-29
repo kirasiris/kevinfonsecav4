@@ -17,6 +17,7 @@ const List = ({
 	objects = [],
 	searchParams = {},
 	statusFilter = "",
+	postType = "",
 }) => {
 	const list = usePagedList({ objects, searchParams });
 	const {
@@ -52,7 +53,10 @@ const List = ({
 		noun: "service email",
 		nounPlural: "service emails",
 		statusFilter,
+		bulkBody: { postType },
 	});
+
+	const canRunBulk = postType !== "";
 
 	const emptyText =
 		loadError ||
@@ -70,8 +74,8 @@ const List = ({
 				totalResults={visibleCountAll}
 				addLink={addLink}
 				searchOn={searchOn}
-				handleTrashAllFunction={handleTrashAll}
-				handleDeleteAllFunction={handleDeleteAll}
+				handleTrashAllFunction={canRunBulk ? handleTrashAll : ""}
+				handleDeleteAllFunction={canRunBulk ? handleDeleteAll : ""}
 				classList=""
 				handleAllUsageCountEnabled={false}
 				handleAllUsageCount={undefined}

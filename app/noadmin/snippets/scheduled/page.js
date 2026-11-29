@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/snippets/list";
 
 async function getSnippets(params) {
@@ -33,6 +33,12 @@ const AdminSnippetsScheduledIndex = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink="/noadmin/snippets/categories"
 				categoryType="snippet"
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List

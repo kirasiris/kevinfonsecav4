@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import NFAStatusesMenu from "@/components/nfabusiness/nfastatusesmenu";
+import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/acquisitionsdisposals/list";
 
 async function getAcquisitionsDisposals(params) {
@@ -25,32 +25,6 @@ const NFAAcquisitionDisposalsFBIDeniedIndex = async ({
 		`?page=${page}&limit=${limit}&sort=${sort}`,
 	);
 
-	// const acquireIt = async (id) => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(
-	// 		`/noadmin/weaponacquisitionsdisposals/${id}/acquireit`,
-	// 		"PUT",
-	// 		"no-cache",
-	// 	);
-	// 	revalidatePath(
-	// 		`/nfabusiness/acquisitionsdisposals/fbidenied?page=${page}&limit=${limit}&sort=${sort}`,
-	// 	);
-	// };
-
-	// const disposeIt = async (id) => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(
-	// 		`/noadmin/weaponacquisitionsdisposals/${id}/disposeit`,
-	// 		"PUT",
-	// 		"no-cache",
-	// 	);
-	// 	revalidatePath(
-	// 		`/nfabusiness/acquisitionsdisposals/fbidenied?page=${page}&limit=${limit}&sort=${sort}`,
-	// 	);
-	// };
-
 	return (
 		<div className="container-fluid px-0">
 			<NFAStatusesMenu
@@ -66,6 +40,8 @@ const NFAAcquisitionDisposalsFBIDeniedIndex = async ({
 				fbiDeniedLink="/nfabusiness/acquisitionsdisposals/fbidenied"
 				acquiredLink="/nfabusiness/acquisitionsdisposals/acquired"
 				disposedLink="/nfabusiness/acquisitionsdisposals/disposed"
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List

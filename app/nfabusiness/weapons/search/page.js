@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import NFAStatusesMenu from "@/components/nfabusiness/nfastatusesmenu";
+import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/weapons/list";
 
 async function getWeapons(params) {
@@ -21,46 +21,6 @@ const NFAWeaponsSearchIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
-	// const draftIt = async (id) => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(`/noadmin/weapons/${id}/draftit`, "PUT", "no-cache");
-	// 	revalidatePath(
-	// 		`/nfabusiness/weapons/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-	// 	);
-	// };
-
-	// const publishIt = async (id) => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(`/noadmin/weapons/${id}/publishit`, "PUT", "no-cache");
-	// 	revalidatePath(
-	// 		`/nfabusiness/weapons/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-	// 	);
-	// };
-
-	// const handleDelete = async (id) => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(`/noadmin/weapons/${id}/permanently`, "DELETE", "no-cache");
-	// 	revalidatePath(
-	// 		`/nfabusiness/weapons/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-	// 	);
-	// };
-
-	// const handleDeleteAll = async () => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(
-	// 		`/noadmin/weapons/deleteall/permanently`,
-	// 		"DELETE",
-	// 		"no-cache",
-	// 	);
-	// 	revalidatePath(
-	// 		`/nfabusiness/weapons/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-	// 	);
-	// };
-
 	return (
 		<div className="container-fluid px-0">
 			<NFAStatusesMenu
@@ -76,6 +36,8 @@ const NFAWeaponsSearchIndex = async ({ params, searchParams }) => {
 				fbiDeniedLink=""
 				acquiredLink=""
 				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List

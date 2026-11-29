@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/categories/list";
 import UpdateCategoryForm from "@/forms/noadmin/categories/updatecategoryform";
 

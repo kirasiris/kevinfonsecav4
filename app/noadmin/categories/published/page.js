@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/categories/list";
 import CreateCategoryForm from "@/forms/noadmin/categories/createcategoryform";
 
@@ -34,6 +34,12 @@ const AdminCategoriesPublishedIndex = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink="/noadmin/categories"
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="row">
 				<div className="col">

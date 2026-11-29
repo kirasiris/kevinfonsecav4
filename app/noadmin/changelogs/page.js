@@ -1,15 +1,14 @@
-import { revalidatePath } from "next/cache";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/changelogs/list";
 
 async function getChangelogs(params) {
 	const res = await fetchurl(`/global/changelogs${params}`, "GET", "no-cache");
-	return res;
+
+	return res instanceof Error ? { status: "error", message: res.message } : res;
 }
 
-const AdminChangelogsIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
+const AdminChangelogsIndex = async ({ searchParams }) => {
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
@@ -18,68 +17,6 @@ const AdminChangelogsIndex = async ({ params, searchParams }) => {
 	const changelogs = await getChangelogs(
 		`?page=${page}&limit=${limit}&sort=${sort}`,
 	);
-
-	const draftIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/changelogs/${id}/draftit`, "PUT", "no-cache");
-		revalidatePath(
-			`/noadmin/changelogs?page=${page}&limit=${limit}&sort=${sort}`,
-		);
-	};
-
-	const publishIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/changelogs/${id}/publishit`, "PUT", "no-cache");
-		revalidatePath(
-			`/noadmin/changelogs?page=${page}&limit=${limit}&sort=${sort}`,
-		);
-	};
-
-	const trashIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/changelogs/${id}/trashit`, "PUT", "no-cache");
-		revalidatePath(
-			`/noadmin/changelogs?page=${page}&limit=${limit}&sort=${sort}`,
-		);
-	};
-
-	const handleDelete = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/changelogs/${id}/permanently`,
-			"DELETE",
-			"no-cache",
-		);
-		revalidatePath(
-			`/noadmin/changelogs?page=${page}&limit=${limit}&sort=${sort}`,
-		);
-	};
-
-	const handleTrashAll = async () => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/changelogs/deleteall`, "PUT", "no-cache");
-		revalidatePath(
-			`/noadmin/changelogs?page=${page}&limit=${limit}&sort=${sort}`,
-		);
-	};
-
-	const handleDeleteAll = async () => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/changelogs/deleteall/permanently`,
-			"DELETE",
-			"no-cache",
-		);
-		revalidatePath(
-			`/noadmin/changelogs?page=${page}&limit=${limit}&sort=${sort}`,
-		);
-	};
 
 	return (
 		<div className="container-fluid px-0">
@@ -92,6 +29,12 @@ const AdminChangelogsIndex = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List
@@ -102,13 +45,7 @@ const AdminChangelogsIndex = async ({ params, searchParams }) => {
 					searchedKeyword=""
 					objects={changelogs}
 					searchParams={awtdSearchParams}
-					handleDraft={draftIt}
-					handlePublish={publishIt}
-					handleTrash={trashIt}
-					handleSchedule={undefined}
-					handleDelete={handleDelete}
-					handleTrashAllFunction={handleTrashAll}
-					handleDeleteAllFunction={handleDeleteAll}
+					statusFilter=""
 				/>
 			</div>
 		</div>

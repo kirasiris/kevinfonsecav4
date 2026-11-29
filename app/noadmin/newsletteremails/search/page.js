@@ -1,10 +1,10 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/newsletteremails/list";
 
 async function getNewsletterEmails(params) {
 	const res = await fetchurl(
-		`/global/newsletteremails${params}`,
+		`/global/contactemails${params}&postType=newsletter`,
 		"GET",
 		"no-cache",
 	);
@@ -31,11 +31,17 @@ const AdminNewsletterEmailsSearchIndex = async ({ params, searchParams }) => {
 				allLink="/noadmin/newsletteremails"
 				publishedLink="/noadmin/newsletteremails/published"
 				draftLink="/noadmin/newsletteremails/draft"
-				scheduledLink="/noadmin/newsletteremails/scheduled"
+				scheduledLink=""
 				trashedLink="/noadmin/newsletteremails/trashed"
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List
@@ -47,6 +53,7 @@ const AdminNewsletterEmailsSearchIndex = async ({ params, searchParams }) => {
 					objects={newsletteremails}
 					searchParams={awtdSearchParams}
 					statusFilter=""
+					postType="newsletter"
 				/>
 			</div>
 		</div>

@@ -17,12 +17,12 @@ export const prefersReducedMotion = () =>
 	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 const SHAKE_FRAMES = [
-	{ transform: "translateX(0)" },
-	{ transform: "translateX(-8px)" },
-	{ transform: "translateX(7px)" },
-	{ transform: "translateX(-5px)" },
-	{ transform: "translateX(3px)" },
-	{ transform: "translateX(0)" },
+	{ transform: "translateX(0)", zIndex: 1 },
+	{ transform: "translateX(-8px)", zIndex: 1 },
+	{ transform: "translateX(7px)", zIndex: 1 },
+	{ transform: "translateX(-5px)", zIndex: 1 },
+	{ transform: "translateX(3px)", zIndex: 1 },
+	{ transform: "translateX(0)", zIndex: 1 },
 ];
 
 export const shakeElement = (node) => {
@@ -135,7 +135,6 @@ export function useConfirmAction({ action, failText, onSuccess, onDone }) {
 
 	const confirm = async (e) => {
 		e?.preventDefault();
-
 		if (pendingRef.current) return;
 		pendingRef.current = true;
 		setPending(true);

@@ -1,11 +1,10 @@
-import { revalidatePath } from "next/cache";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import NFAStatusesMenu from "@/components/nfabusiness/nfastatusesmenu";
+import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/companies/list";
 
 async function getCompanies(params) {
 	const res = await fetchurl(`/global/companies${params}`, "GET", "no-cache");
-	return res;
+	return res instanceof Error ? { status: "error", message: res.message } : res;
 }
 
 const AdminCompaniesSearchIndex = async ({ params, searchParams }) => {
@@ -22,77 +21,6 @@ const AdminCompaniesSearchIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
-	const draftIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/companies/${id}/draftit`, "PUT", "no-cache");
-		revalidatePath(
-			`/nfabusiness/companies/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const publishIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/companies/${id}/publishit`, "PUT", "no-cache");
-		revalidatePath(
-			`/nfabusiness/companies/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const trashIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/companies/${id}/trashit`, "PUT", "no-cache");
-		revalidatePath(
-			`/nfabusiness/companies/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const scheduleIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/companies/${id}/scheduleit`, "PUT", "no-cache");
-		revalidatePath(
-			`/nfabusiness/companies/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const handleDelete = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/companies/${id}/permanently`,
-			"DELETE",
-			"no-cache",
-		);
-		revalidatePath(
-			`/nfabusiness/companies/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const handleTrashAll = async () => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/companies/deleteall`, "PUT", "no-cache");
-		revalidatePath(
-			`/nfabusiness/companies/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const handleDeleteAll = async () => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/companies/deleteall/permanently`,
-			"DELETE",
-			"no-cache",
-		);
-		revalidatePath(
-			`/nfabusiness/companies/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
 	return (
 		<div className="container-fluid px-0">
 			<NFAStatusesMenu
@@ -101,12 +29,15 @@ const AdminCompaniesSearchIndex = async ({ params, searchParams }) => {
 				draftLink="/nfabusiness/companies/draft"
 				scheduledLink="/nfabusiness/companies/scheduled"
 				trashedLink="/nfabusiness/companies/trashed"
+				filledLink=""
 				categoriesLink=""
 				categoryType=""
 				pendingLink=""
 				fbiDeniedLink=""
 				acquiredLink=""
 				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List
@@ -117,13 +48,7 @@ const AdminCompaniesSearchIndex = async ({ params, searchParams }) => {
 					searchedKeyword={keyword}
 					objects={companies}
 					searchParams={awtdSearchParams}
-					handleDraft={draftIt}
-					handlePublish={publishIt}
-					handleTrash={trashIt}
-					handleSchedule={scheduleIt}
-					handleDelete={handleDelete}
-					handleTrashAllFunction={handleTrashAll}
-					handleDeleteAllFunction={handleDeleteAll}
+					statusFilter=""
 				/>
 			</div>
 		</div>

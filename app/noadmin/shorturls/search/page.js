@@ -1,5 +1,5 @@
 import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/shorturls/list";
 import CreateShortUrlForm from "@/forms/noadmin/shorturls/createshorturlform";
 
@@ -39,6 +39,12 @@ const AdminShortUrlsSearchIndex = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="row">
 				<div className="col">

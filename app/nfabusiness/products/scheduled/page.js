@@ -1,5 +1,5 @@
 import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
-import NFAStatusesMenu from "@/components/nfabusiness/nfastatusesmenu";
+import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/products/list";
 
 async function getProducts(params) {
@@ -39,6 +39,8 @@ const NFAProductsScheduledIndex = async ({ params, searchParams }) => {
 				fbiDeniedLink=""
 				acquiredLink=""
 				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List

@@ -17,7 +17,7 @@ async function getUsersSubscribed(params) {
 
 async function getNewsletterEmail(params) {
 	const res = await fetchurl(
-		`/global/newsletteremails${params}`,
+		`/global/contactemails${params}`,
 		"GET",
 		"no-cache",
 	);

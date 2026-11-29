@@ -30,7 +30,7 @@ const UpdateNewsletterEmailForm = ({
 		};
 
 		const res = await fetchurl(
-			`/noadmin/newsletteremails/${object?.data?._id}`,
+			`/noadmin/contactemails/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
 			rawFormData,

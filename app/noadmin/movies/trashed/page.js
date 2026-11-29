@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/movies/list";
 
 async function getPlaylists(params) {
@@ -33,6 +33,12 @@ const AdminMoviesTrashedIndex = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink="/noadmin/movies/categories"
 				categoryType="movie"
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List

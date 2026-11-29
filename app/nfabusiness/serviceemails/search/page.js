@@ -1,10 +1,10 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import NFAStatusesMenu from "@/components/nfabusiness/nfastatusesmenu";
+import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/serviceemails/list";
 
 async function getServiceEmails(params) {
 	const res = await fetchurl(
-		`/global/serviceemails${params}`,
+		`/global/contactemails${params}&postType=service`,
 		"GET",
 		"no-cache",
 	);
@@ -25,41 +25,6 @@ const NFAServiceEmailsSearchIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
-	// const handleDelete = async (id) => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(
-	// 		`/noadmin/serviceemails/${id}/permanently`,
-	// 		"DELETE",
-	// 		"no-cache",
-	// 	);
-	// 	revalidatePath(
-	// 		`/nfabusiness/serviceemails/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-	// 	);
-	// };
-
-	// const handleTrashAll = async () => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(`/noadmin/serviceemails/deleteall`, "PUT", "no-cache");
-	// 	revalidatePath(
-	// 		`/nfabusiness/serviceemails?page=${page}&limit=${limit}&sort=${sort}`,
-	// 	);
-	// };
-
-	// const handleDeleteAll = async () => {
-	// 	"use server";
-	// 	// const rawFormData = {}
-	// 	await fetchurl(
-	// 		`/noadmin/serviceemails/deleteall/permanently`,
-	// 		"DELETE",
-	// 		"no-cache",
-	// 	);
-	// 	revalidatePath(
-	// 		`/nfabusiness/serviceemails/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-	// 	);
-	// };
-
 	return (
 		<div className="container-fluid px-0">
 			<NFAStatusesMenu
@@ -75,6 +40,8 @@ const NFAServiceEmailsSearchIndex = async ({ params, searchParams }) => {
 				fbiDeniedLink=""
 				acquiredLink=""
 				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List
@@ -86,6 +53,7 @@ const NFAServiceEmailsSearchIndex = async ({ params, searchParams }) => {
 					objects={serviceemails}
 					searchParams={awtdSearchParams}
 					statusFilter=""
+					postType="service"
 				/>
 			</div>
 		</div>

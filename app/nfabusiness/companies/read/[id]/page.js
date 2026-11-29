@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -15,7 +14,7 @@ async function getCompany(params) {
 
 async function getJobs(params) {
 	const res = await fetchurl(`/global/jobs${params}`, "GET", "no-cache");
-	return res;
+	return res instanceof Error ? { status: "error", message: res.message } : res;
 }
 
 const ReadCompany = async ({ params, searchParams }) => {
@@ -29,55 +28,6 @@ const ReadCompany = async ({ params, searchParams }) => {
 	const jobs = await getJobs(
 		`?resourceId=${company?.data?._id}&page=${page}&limit=${limit}&sort=${sort}`,
 	);
-
-	const draftIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/jobs/${id}/draftit`, "PUT", "no-cache");
-		revalidatePath(`/nfabusiness/companies/read/${awtdParams.id}`);
-	};
-
-	const publishIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/jobs/${id}/publishit`, "PUT", "no-cache");
-		revalidatePath(`/nfabusiness/companies/read/${awtdParams.id}`);
-	};
-
-	const trashIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/jobs/${id}/trashit`, "PUT", "no-cache");
-		revalidatePath(`/nfabusiness/companies/read/${awtdParams.id}`);
-	};
-
-	const scheduleIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/jobs/${id}/scheduleit`, "PUT", "no-cache");
-		revalidatePath(`/nfabusiness/companies/read/${awtdParams.id}`);
-	};
-
-	const handleDelete = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/jobs/${id}/permanently`, "DELETE", "no-cache");
-		revalidatePath(`/nfabusiness/companies/read/${awtdParams.id}`);
-	};
-
-	const handleTrashAll = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/jobs/deleteall`, "PUT", "no-cache");
-		revalidatePath(`/nfabusiness/companies/read/${awtdParams.id}`);
-	};
-
-	const handleDeleteAll = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/jobs/deleteall/permanently`, "DELETE", "no-cache");
-		revalidatePath(`/nfabusiness/companies/read/${awtdParams.id}`);
-	};
 
 	return (
 		<div className="container-fluid px-0">
@@ -101,15 +51,10 @@ const ReadCompany = async ({ params, searchParams }) => {
 							pageText="Jobs"
 							addLink={`/nfabusiness/companies/job/${company?.data?._id}/create`}
 							searchOn={`/nfabusiness/companies/read/${company?.data?._id}`}
+							searchedKeyword=""
 							objects={jobs}
 							searchParams={awtdSearchParams}
-							handleDraft={draftIt}
-							handlePublish={publishIt}
-							handleTrash={trashIt}
-							handleSchedule={scheduleIt}
-							handleDelete={handleDelete}
-							handleTrashAllFunction={handleTrashAll}
-							handleDeleteAllFunction={handleDeleteAll}
+							statusFilter=""
 						/>
 					</div>
 					<div className="card rounded-0 mb-3">

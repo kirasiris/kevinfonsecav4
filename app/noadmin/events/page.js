@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import Scheduler from "@/components/noadmin/events/scheduler";
 import { serverClock } from "@/helpers/events/date-utils";
 
@@ -56,8 +56,15 @@ const AdminEventsIndex = async ({ params, searchParams }) => {
 				draftLink="/noadmin/events/draft"
 				scheduledLink="/noadmin/events/scheduled"
 				trashedLink="/noadmin/events/trashed"
+				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<Scheduler
 				objects={events}

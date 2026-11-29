@@ -1,11 +1,11 @@
-import { revalidatePath } from "next/cache";
 import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
-import NFAStatusesMenu from "@/components/nfabusiness/nfastatusesmenu";
+import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/memberships/list";
 
 async function getMembershipsPublished(params) {
 	const res = await fetchurl(`/global/memberships${params}`, "GET", "no-cache");
-	return res;
+
+	return res instanceof Error ? { status: "error", message: res.message } : res;
 }
 
 const NFAMembershipsSearchIndex = async ({ params, searchParams }) => {
@@ -23,67 +23,6 @@ const NFAMembershipsSearchIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
-	const activateIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/stripe/memberships/${id}/activateit`,
-			"PUT",
-			"no-cache",
-		);
-		revalidatePath(
-			`/nfabusiness/memberships/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const disactivateIt = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/stripe/memberships/${id}/disactivateit`,
-			"PUT",
-			"no-cache",
-		);
-		revalidatePath(
-			`/nfabusiness/memberships/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const handleDelete = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/stripe/memberships/${id}/permanently`,
-			"DELETE",
-			"no-cache",
-		);
-		revalidatePath(
-			`/nfabusiness/memberships/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const handleTrashAll = async () => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/noadmin/stripe/memberships/deleteall`, "PUT", "no-cache");
-		revalidatePath(
-			`/nfabusiness/memberships/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
-	const handleDeleteAll = async () => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(
-			`/noadmin/stripe/memberships/deleteall/permanently`,
-			"DELETE",
-			"no-cache",
-		);
-		revalidatePath(
-			`/nfabusiness/memberships/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-		);
-	};
-
 	return (
 		<div className="container-fluid px-0">
 			<NFAStatusesMenu
@@ -98,6 +37,8 @@ const NFAMembershipsSearchIndex = async ({ params, searchParams }) => {
 				fbiDeniedLink=""
 				acquiredLink=""
 				disposedLink=""
+				activatedLink="/nfabusiness/memberships/activated"
+				disactivatedLink="/nfabusiness/memberships/disactivated"
 			/>
 			<div className="card rounded-0">
 				<List
@@ -106,17 +47,10 @@ const NFAMembershipsSearchIndex = async ({ params, searchParams }) => {
 					pageText="Memberships"
 					addLink="/nfabusiness/memberships/create"
 					searchOn="/nfabusiness/memberships"
+					searchedKeyword={keyword}
 					objects={memberships}
 					searchParams={awtdSearchParams}
-					handleDraft={undefined}
-					handlePublish={undefined}
-					handleTrash={undefined}
-					handleSchedule={undefined}
-					handleDelete={handleDelete}
-					handleTrashAllFunction={handleTrashAll}
-					handleDeleteAllFunction={handleDeleteAll}
-					handleActivate={activateIt}
-					handleDisactivate={disactivateIt}
+					statusFilter=""
 				/>
 			</div>
 		</div>

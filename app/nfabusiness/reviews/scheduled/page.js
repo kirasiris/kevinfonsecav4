@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import NFAStatusesMenu from "@/components/nfabusiness/nfastatusesmenu";
+import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/reviews/list";
 
 async function getReviews(params) {
@@ -35,6 +35,8 @@ const NFAReviewsScheduledIndex = async ({ params, searchParams }) => {
 				fbiDeniedLink=""
 				acquiredLink=""
 				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List

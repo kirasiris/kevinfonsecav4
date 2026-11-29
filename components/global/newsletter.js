@@ -69,7 +69,7 @@ const NewsletterForm = ({
 			return;
 		}
 
-		await fetchNewsletters(``);
+		// await fetchNewsletters(``);
 		setEmailBtnTxt(emailBtnTxt);
 		resetForm();
 	};

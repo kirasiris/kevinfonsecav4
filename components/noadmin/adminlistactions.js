@@ -174,12 +174,16 @@ export function usePagedList({ objects, searchParams = {} }) {
 	};
 }
 
-/**
- * @path needs to match the API route
- * @patch the value of the object's status to be changed
- * @verb the text to be shown while action is false
- * @done the text to be shown after action is done
- */
+const stripeIdsFrom = (res, item) => ({
+	stripe: {
+		...item.stripe,
+		stripeCustomerId:
+			res?.data?.stripe?.stripeCustomerId ?? item.stripe?.stripeCustomerId,
+		stripeAccountId:
+			res?.data?.stripe?.stripeAccountId ?? item.stripe?.stripeAccountId,
+	},
+});
+
 const ROW_ACTIONS = {
 	archived: {
 		path: "trashit",
@@ -235,11 +239,69 @@ const ROW_ACTIONS = {
 		verb: "unfeature",
 		done: "unfeatured",
 	},
+	activate: {
+		path: "activateit",
+		patch: { active: true },
+		verb: "activate",
+		done: "activated",
+	},
+	disactivate: {
+		path: "disactivateit",
+		patch: { active: false },
+		verb: "deactivate",
+		done: "deactivated",
+	},
 	usageCount: {
 		path: "usagecount",
 		patch: {},
 		verb: "update the usage count of",
 		done: "usage count updated",
+	},
+	assignStripeCustomerId: {
+		endpoint: "/noadmin/stripe/accounts",
+		path: "assignstripecustomerid",
+		body: { website: "beFree" },
+		patch: stripeIdsFrom,
+		verb: "assign a Stripe customer ID to",
+		done: "now has a Stripe customer ID",
+	},
+	assignStripeAccountId: {
+		endpoint: "/noadmin/stripe/accounts",
+		path: "assignstripeaccountid",
+		body: { website: "beFree" },
+		patch: stripeIdsFrom,
+		verb: "assign a Stripe account ID to",
+		done: "now has a Stripe account ID",
+	},
+	assignStripeId: {
+		endpoint: "/noadmin/stripe/accounts",
+		path: "assignstripeid",
+		body: { website: "beFree" },
+		patch: stripeIdsFrom,
+		verb: "assign Stripe customer and account IDs to",
+		done: "now has Stripe customer and account IDs",
+	},
+	updateStripeSellerAccount: {
+		endpoint: "/noadmin/stripe/accounts",
+		path: (id) => `updateseller/${id}`,
+		patch: {},
+		verb: "sync the Stripe seller account of",
+		done: "synced with their Stripe seller account",
+	},
+	assignStripeOnBoardingLink: {
+		endpoint: "/noadmin/stripe/accounts",
+		path: "assignstripeonboardinglink",
+		body: { website: process.env.NEXT_PUBLIC_WEBSITE_NAME },
+		patch: {},
+		verb: "send a Stripe onboarding link to",
+		done: "was emailed a Stripe onboarding link",
+	},
+	assignReferralCode: {
+		endpoint: "/noadmin/users",
+		path: "assignreferralcode",
+		patch: {},
+		verb: "assign a referral code to",
+		done: "now has a referral code",
 	},
 };
 
@@ -287,12 +349,22 @@ export function useAdminListActions({
 		return res;
 	};
 
-	const changeStatus = (action) => async (item) => {
-		const { path, patch, verb, done } = ROW_ACTIONS[action];
+	const rowAction = (action) => async (item) => {
+		const {
+			endpoint: actionEndpoint = endpoint,
+			path,
+			body,
+			patch,
+			verb,
+			done,
+		} = ROW_ACTIONS[action];
+		const route =
+			typeof path === "function" ? path(item?._id) : `${item?._id}/${path}`;
 		const res = await runRowAction(item, action, [
-			`${endpoint}/${item?._id}/${path}`,
+			`${actionEndpoint}/${route}`,
 			"PUT",
 			"no-cache",
+			body,
 		]);
 		if (!isMountedRef.current) return res;
 		if (isFailure(res)) {
@@ -300,8 +372,9 @@ export function useAdminListActions({
 			return res;
 		}
 		toast.success(`${capitalize(noun)} ${done}`);
-		patchRow(item._id, patch);
-		if (statusFilter && patch.status && patch.status !== statusFilter) {
+		const fields = typeof patch === "function" ? patch(res, item) : patch;
+		patchRow(item._id, fields);
+		if (statusFilter && fields.status && fields.status !== statusFilter) {
 			leaveRow(item._id);
 		} else {
 			requestSync();
@@ -309,16 +382,28 @@ export function useAdminListActions({
 		return res;
 	};
 
-	const handleArchiveIt = changeStatus("archived");
-	const handleAcquireIt = changeStatus("acquired");
-	const handleDisposeIt = changeStatus("disposed");
-	const handleDraftIt = changeStatus("draft");
-	const handlePublishIt = changeStatus("publish");
-	const handleTrashIt = changeStatus("trash");
-	const handleScheduleIt = changeStatus("schedule");
-	const handleFeatureIt = changeStatus("feature");
-	const handleUnfeatureIt = changeStatus("unfeature");
-	const handleUsageCountIt = changeStatus("usageCount");
+	const handleArchiveIt = rowAction("archived");
+	const handleAcquireIt = rowAction("acquired");
+	const handleDisposeIt = rowAction("disposed");
+	const handleDraftIt = rowAction("draft");
+	const handlePublishIt = rowAction("publish");
+	const handleTrashIt = rowAction("trash");
+	const handleScheduleIt = rowAction("schedule");
+	const handleFeatureIt = rowAction("feature");
+	const handleUnfeatureIt = rowAction("unfeature");
+	const handleActivateIt = rowAction("activate");
+	const handleDisactivateIt = rowAction("disactivate");
+	const handleUsageCountIt = rowAction("usageCount");
+	const handleAssignStripeCustomerId = rowAction("assignStripeCustomerId");
+	const handleAssignStripeAccountId = rowAction("assignStripeAccountId");
+	const handleAssignStripeId = rowAction("assignStripeId");
+	const handleUpdateStripeSellerAccount = rowAction(
+		"updateStripeSellerAccount",
+	);
+	const handleAssignStripeOnBoardingLink = rowAction(
+		"assignStripeOnBoardingLink",
+	);
+	const handleAssignReferralCode = rowAction("assignReferralCode");
 
 	const handleDeleteIt = async (item) => {
 		const res = await runRowAction(item, "delete", [
@@ -406,7 +491,15 @@ export function useAdminListActions({
 		handleScheduleIt,
 		handleFeatureIt,
 		handleUnfeatureIt,
+		handleActivateIt,
+		handleDisactivateIt,
 		handleUsageCountIt,
+		handleAssignStripeCustomerId,
+		handleAssignStripeAccountId,
+		handleAssignStripeId,
+		handleUpdateStripeSellerAccount,
+		handleAssignStripeOnBoardingLink,
+		handleAssignReferralCode,
 		handleDeleteIt,
 		trashingAll,
 		deletingAll,

@@ -1,10 +1,10 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/contactemails/list";
 
 async function getContactEmails(params) {
 	const res = await fetchurl(
-		`/global/contactemails${params}`,
+		`/global/contactemails${params}&postType=contact`,
 		"GET",
 		"no-cache",
 	);
@@ -33,6 +33,12 @@ const AdminContactEmailsIndex = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List
@@ -43,6 +49,8 @@ const AdminContactEmailsIndex = async ({ params, searchParams }) => {
 					searchedKeyword=""
 					objects={contactemails}
 					searchParams={awtdSearchParams}
+					statusFilter=""
+					postType="contact"
 				/>
 			</div>
 		</div>

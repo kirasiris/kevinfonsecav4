@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/cdalbums/list";
 
 async function getPlaylists(params) {
@@ -36,6 +36,12 @@ const AdminCDAlbumsSearchIndex = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink="/noadmin/cdalbums/categories"
 				categoryType="album"
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
 				<List

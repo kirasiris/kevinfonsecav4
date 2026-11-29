@@ -21,11 +21,12 @@ const CreateNewsletterEmailForm = ({ token = {}, auth = {}, objects = [] }) => {
 			recipients: formData.getAll("recipients"),
 			text: formData.get("text"),
 			subject: formData.get("subject"),
+			postType: "newsletter",
 			status: formData.get("status"),
 		};
 
 		const res = await fetchurl(
-			`/noadmin/newsletteremails`,
+			`/noadmin/contactemails`,
 			"POST",
 			"no-cache",
 			rawFormData,

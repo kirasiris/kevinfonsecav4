@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { revalidatePath } from "next/cache";
 import Header from "@/layout/header";
 import Sidebar from "@/layout/blog/sidebar";
 import Loading from "@/app/blog/loading";
@@ -68,27 +67,6 @@ const BlogRead = async ({ params, searchParams }) => {
 		getCategoriesData,
 		getQuotesData,
 	]);
-
-	// Draft It
-
-	// Publish It
-
-	// Trash It
-
-	// Schedule It
-
-	const handleDelete = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/comments/${id}/permanently`, "DELETE", "no-cache");
-		revalidatePath(
-			`/blog/${blog?.data?._id}/${blog?.data?.category?._id}/${blog?.data?.category?.slug}/${blog?.data?.slug}`,
-		);
-	};
-
-	// Handle Trash All
-
-	// Handle Delete All
 
 	return (
 		<>

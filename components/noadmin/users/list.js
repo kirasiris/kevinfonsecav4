@@ -1,10 +1,12 @@
 "use client";
-import { useState } from "react";
 import AdminCardHeaderMenu from "@/components/noadmin/admincardheadermenu";
+import {
+	useAdminListActions,
+	usePagedList,
+} from "@/components/noadmin/adminlistactions";
 import Single from "./single";
 import NumericPagination from "@/layout/numericpagination";
 import NothingFoundAlert from "@/layout/nothingfoundalert";
-import ErrorPage from "@/layout/errorpage";
 
 const List = ({
 	allLink = "",
@@ -14,140 +16,44 @@ const List = ({
 	searchedKeyword = "",
 	objects = [],
 	searchParams = {},
-	handleAssignStripeCustomerId = () => {},
-	handleAssignStripeAccountId = () => {},
-	handleAssignStripeId = () => {},
-	handleUpdateStripeSellerAccount = () => {},
-	handleAssignStripeOnBoardingLink = () => {},
-	handleAssignReferralCode = () => {},
-	handleDelete = () => {},
-	handleDeleteAllFunction = () => {},
 }) => {
-	const [newobjects, setNewObjects] = useState(objects);
-	const [, setTotalResults] = useState({
-		...objects,
-		countAll: objects?.countAll,
+	const list = usePagedList({ objects, searchParams });
+	const {
+		rows,
+		visibleCount,
+		visibleCountAll,
+		leavingIds,
+		enteringIds,
+		currentPage,
+		totalPages,
+		loadError,
+		leaveRow,
+		finishLeave,
+		finishEnter,
+	} = list;
+
+	const {
+		isBusy,
+		handleAssignStripeCustomerId,
+		handleAssignStripeAccountId,
+		handleAssignStripeId,
+		handleUpdateStripeSellerAccount,
+		handleAssignStripeOnBoardingLink,
+		handleAssignReferralCode,
+		handleDeleteIt,
+		deletingAll,
+		handleDeleteAll,
+	} = useAdminListActions({
+		list,
+		endpoint: "/noadmin/users",
+		noun: "user",
 	});
 
-	if (
-		typeof handleAssignStripeCustomerId !== "function" &&
-		handleAssignStripeCustomerId !== "" &&
-		handleAssignStripeCustomerId !== undefined &&
-		handleAssignStripeCustomerId !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleAssignStripeCustomerId parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
-
-	if (
-		typeof handleAssignStripeAccountId !== "function" &&
-		handleAssignStripeAccountId !== "" &&
-		handleAssignStripeAccountId !== undefined &&
-		handleAssignStripeAccountId !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleAssignStripeAccountId parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
-
-	if (
-		typeof handleAssignStripeId !== "function" &&
-		handleAssignStripeId !== "" &&
-		handleAssignStripeId !== undefined &&
-		handleAssignStripeId !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleAssignStripeId parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
-
-	if (
-		typeof handleUpdateStripeSellerAccount !== "function" &&
-		handleUpdateStripeSellerAccount !== "" &&
-		handleUpdateStripeSellerAccount !== undefined &&
-		handleUpdateStripeSellerAccount !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleUpdateStripeSellerAccount parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
-
-	if (
-		typeof handleAssignStripeOnBoardingLink !== "function" &&
-		handleAssignStripeOnBoardingLink !== "" &&
-		handleAssignStripeOnBoardingLink !== undefined &&
-		handleAssignStripeOnBoardingLink !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleAssignStripeOnBoardingLink parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
-
-	if (
-		typeof handleAssignReferralCode !== "function" &&
-		handleAssignReferralCode !== "" &&
-		handleAssignReferralCode !== undefined &&
-		handleAssignReferralCode !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleAssignReferralCode parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
-
-	if (
-		typeof handleDelete !== "function" &&
-		handleDelete !== "" &&
-		handleDelete !== undefined &&
-		handleDelete !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleDelete parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
-
-	if (
-		typeof handleDeleteAllFunction !== "function" &&
-		handleDeleteAllFunction !== "" &&
-		handleDeleteAllFunction !== undefined &&
-		handleDeleteAllFunction !== null
-	) {
-		return (
-			<ErrorPage
-				statusCodeMessage={
-					"The handleDeleteAllFunction parameter is not a function!. Please try again"
-				}
-			/>
-		);
-	}
+	const emptyText =
+		loadError ||
+		(searchedKeyword
+			? `Nothing found with "${searchedKeyword}"`
+			: "Nothing found");
 
 	return (
 		<>
@@ -155,21 +61,24 @@ const List = ({
 				stripeChargesEnabled={false}
 				allLink={allLink}
 				pageText={pageText}
-				currentResults={objects?.count}
-				totalResults={objects?.countAll}
+				currentResults={visibleCount}
+				totalResults={visibleCountAll}
 				addLink={addLink}
 				searchOn={searchOn}
-				handleTrashAllFunction={handleAssignStripeId}
-				handleDeleteAllFunction={handleDeleteAllFunction}
+				handleTrashAllFunction=""
+				handleDeleteAllFunction={handleDeleteAll}
 				classList=""
-				// isDirty={isDirty}
-				// saving={saving}
-				// handleSave={handleSave}
+				handleAllUsageCountEnabled={false}
+				handleAllUsageCount={undefined}
+				countingAll={false}
 			/>
-			{objects?.data?.length > 0 ? (
+			{rows.length > 0 ? (
 				<>
-					<ul className="list-group list-group-flush">
-						{objects?.data?.map((user) => (
+					<ul
+						className="list-group list-group-flush"
+						aria-busy={deletingAll || undefined}
+					>
+						{rows.map((user) => (
 							<Single
 								key={user._id}
 								object={user}
@@ -183,22 +92,40 @@ const List = ({
 									handleAssignStripeOnBoardingLink
 								}
 								handleAssignReferralCode={handleAssignReferralCode}
-								handleDelete={handleDelete}
-								objects={newobjects.data}
-								setObjects={setNewObjects}
-								setTotalResults={setTotalResults}
+								handleDelete={handleDeleteIt}
+								isAssigningStripeCustomerId={isBusy(
+									user._id,
+									"assignStripeCustomerId",
+								)}
+								isAssigningStripeAccountId={isBusy(
+									user._id,
+									"assignStripeAccountId",
+								)}
+								isAssigningStripeId={isBusy(user._id, "assignStripeId")}
+								isUpdatingStripeSellerAccount={isBusy(
+									user._id,
+									"updateStripeSellerAccount",
+								)}
+								isAssigningStripeOnBoardingLink={isBusy(
+									user._id,
+									"assignStripeOnBoardingLink",
+								)}
+								isAssigningReferralCode={isBusy(user._id, "assignReferralCode")}
+								isDeleting={isBusy(user._id, "delete")}
+								leaving={leavingIds.has(user._id)}
+								entering={enteringIds.has(user._id)}
+								onLeft={finishLeave}
+								onEntered={finishEnter}
+								onDeleted={leaveRow}
 							/>
 						))}
 						<li className="list-group-item">
-							{objects?.pagination?.current}&nbsp;/&nbsp;
-							{objects?.pagination?.totalpages}
+							{currentPage}&nbsp;/&nbsp;
+							{totalPages}
 						</li>
 					</ul>
 					<NumericPagination
-						totalPages={
-							objects?.pagination?.totalpages ||
-							Math.ceil(objects?.data?.length / searchParams.limit)
-						}
+						totalPages={totalPages}
 						searchParams={searchParams}
 						siblings={1}
 					/>
@@ -206,7 +133,7 @@ const List = ({
 			) : (
 				<NothingFoundAlert
 					classList="alert-danger rounded-0 m-0 border-0"
-					text={`Nothing found with ${searchedKeyword}`}
+					text={emptyText}
 				/>
 			)}
 		</>

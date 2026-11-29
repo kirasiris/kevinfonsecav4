@@ -48,7 +48,7 @@ const NFAAdminHome = async () => {
 			getGlobal("weaponacquisitionsdisposals", `?${ALL}`),
 			getGlobal("companies", `?${ALL}`),
 			getGlobal("products", `?${ALL}`),
-			getGlobal("serviceemails", `?${ALL}`),
+			getGlobal("contactemails", `?${ALL}&postType=service`),
 			getGlobal("comments", `?postType=review&${ALL}`),
 			getApi(`/protected/weapons?${ALL}`),
 		]);

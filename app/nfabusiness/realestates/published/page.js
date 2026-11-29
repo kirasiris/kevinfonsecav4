@@ -18,7 +18,7 @@ const NFARealEstatesPublishedIndex = async ({ params, searchParams }) => {
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 
-	const auth = getUserOnServer();
+	const auth = await getUserOnServer();
 	const realestates = await getRealEstates(
 		`?page=${page}&limit=${limit}&sort=${sort}`,
 	);

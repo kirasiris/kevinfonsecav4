@@ -4,6 +4,7 @@ import List from "@/components/noadmin/backlogs/list";
 
 async function getBacklogs(params) {
 	const res = await fetchurl(`/global/backlogs${params}`, "GET", "no-cache");
+
 	return res instanceof Error ? { status: "error", message: res.message } : res;
 }
 

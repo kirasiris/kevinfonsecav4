@@ -1,9 +1,8 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { fetchurl, getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
+import { fetchurl } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
-import { getGlobalData } from "@/helpers/globalData";
-import TasksManager from "@/components/noadmin/backlogs/tasksmanager";
+import IssuesManager from "@/components/noadmin/backlogs/issuesmanager";
+import { ISSUE_COLUMNS, issueColumnQuery, viewOf } from "@/helpers/issueboard";
 
 async function getBacklog(params) {
 	const res = await fetchurl(`/global/backlogs${params}`, "GET", "no-cache");
@@ -11,31 +10,42 @@ async function getBacklog(params) {
 	return res;
 }
 
-async function getTasks(params) {
-	const res = await fetchurl(`/global/tasks${params}`, "GET", "no-cache");
-	return res;
+async function getIssues(params) {
+	const res = await fetchurl(`/global/issues${params}`, "GET", "no-cache");
+	return res instanceof Error ? { success: false, message: res.message } : res;
 }
 
 const ReadBacklog = async ({ params, searchParams }) => {
 	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 
-	const token = await getAuthTokenOnServer();
-	const { auth } = await getGlobalData();
-
-	const page = awtdSearchParams.page || 1;
-	const limit = awtdSearchParams.limit || 10;
-	const sort = awtdSearchParams.sort || "orderingNumber";
+	const view = viewOf(awtdSearchParams.status);
+	const keyword =
+		typeof awtdSearchParams.keyword === "string"
+			? awtdSearchParams.keyword.trim()
+			: "";
 
 	const backlog = await getBacklog(`/${awtdParams.id}`);
-	const tasks = await getTasks(
-		`?resourceId=${backlog?.data?._id}&page=${page}&limit=${limit}&sort=${sort}`,
+	const pages = await Promise.all(
+		ISSUE_COLUMNS.map((column) =>
+			getIssues(
+				issueColumnQuery({
+					backlogId: backlog?.data?._id,
+					column: column.id,
+					view,
+					keyword,
+				}),
+			),
+		),
+	);
+	const issues = Object.fromEntries(
+		ISSUE_COLUMNS.map((column, index) => [column.id, pages[index]]),
 	);
 
 	return (
 		<div className="container-fluid px-0">
 			<div className="row">
-				<div className="col-lg-10">
+				<div className="col-lg-12">
 					<div className="card rounded-0 mb-1">
 						<div className="card-header">
 							{backlog?.data?.title || "Untitled"}
@@ -44,28 +54,11 @@ const ReadBacklog = async ({ params, searchParams }) => {
 							<ParseHtml text={backlog?.data?.text} />
 						</div>
 					</div>
-					<TasksManager
-						auth={auth}
-						token={token}
+					<IssuesManager
 						object={backlog?.data}
-						objects={tasks}
+						objects={issues}
 						searchParams={awtdSearchParams}
 					/>
-				</div>
-				<div className="col-xl-2 col-lg-2 col-md-2 col-sm-12 col-xs-12 d-none d-sm-none d-md-none d-lg-block dm-xl-block">
-					<figure className="mb-3 bg-dark">
-						<Image
-							className="img-fluid p-3"
-							src={
-								backlog?.data?.files?.avatar?.location?.secure_location ||
-								`https://source.unsplash.com/random/260x370`
-							}
-							alt={`${backlog?.data?.files?.avatar?.location?.filename}'s featured image`}
-							width={440}
-							height={570}
-							priority
-						/>
-					</figure>
 				</div>
 			</div>
 		</div>

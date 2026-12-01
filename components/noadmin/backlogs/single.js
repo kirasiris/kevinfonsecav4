@@ -92,7 +92,7 @@ const Single = ({
 							}}
 							className="blog-item__title-link"
 						>
-							{object.title}({object.onairtype.toUpperCase()})
+							{object.title}({object.viewtype.toUpperCase()})
 						</Link>
 					</h1>
 					<div className="blog-item__meta">
@@ -104,26 +104,6 @@ const Single = ({
 							<span className="badge bg-dark me-1">featured</span>
 						)}
 					</div>
-				</div>
-				<div className="blog-type-list__blog-thumbnail-wrapper has-image d-none d-md-block d-lg-block d-xl-block d-xxl-block">
-					<Link
-						href={{
-							pathname: `/noadmin/backlogs/update/${id}`,
-							query: {},
-						}}
-						className="blog-type-list__blog-thumbnail-link"
-					>
-						<Image
-							src={
-								object.files?.avatar?.location.secure_location ||
-								`https://picsum.photos/83/63?blur`
-							}
-							className="blog-type-list__blog-thumbnail"
-							alt={`${object.title}' avatar`}
-							width="83"
-							height="63"
-						/>
-					</Link>
 				</div>
 				<div className="blog-actions-ellipsis-menu">
 					<span className="ellipsis-menu">

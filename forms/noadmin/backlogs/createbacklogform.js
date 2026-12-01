@@ -24,8 +24,6 @@ const CreateBacklogForm = ({ token = {}, auth = {} }) => {
 			viewtype: formData.get("viewtype"),
 		};
 
-		console.log("rawformData", rawFormData);
-
 		const res = await fetchurl(
 			`/noadmin/backlogs`,
 			"POST",
@@ -47,8 +45,7 @@ const CreateBacklogForm = ({ token = {}, auth = {} }) => {
 			return;
 		}
 		toast.success(`Backlog created`);
-		// router.push(`/noadmin/backlogs`);
-		console.log("response", res);
+		router.push(`/noadmin/backlogs`);
 	};
 
 	return (
@@ -75,8 +72,9 @@ const CreateBacklogForm = ({ token = {}, auth = {} }) => {
 					id="text"
 					name="text"
 					defaultValue="No description..."
+					defaultFiles={[]}
 					onModel="Backlog"
-					advancedTextEditor={true}
+					advancedTextEditor={false}
 					customPlaceholder="No description"
 					charactersLimit={99999}
 					isRequired={true}

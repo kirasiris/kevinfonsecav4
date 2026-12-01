@@ -2,9 +2,9 @@ import {
 	getAuthTokenOnServer,
 	getUserOnServer,
 } from "@/helpers/setTokenOnServer";
-// import CreateTaskForm from "@/forms/noadmin/backlogs/createtaskform";
+// import CreateIssueForm from "@/forms/noadmin/backlogs/createissueform";
 
-const CreateTask = async ({ params, searchParams }) => {
+const CreateIssue = async ({ params, searchParams }) => {
 	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const token = await getAuthTokenOnServer();
@@ -12,7 +12,7 @@ const CreateTask = async ({ params, searchParams }) => {
 
 	return (
 		<div className="container-fluid px-0">
-			{/* <CreateTaskForm
+			{/* <CreateIssueForm
 				token={token}
 				auth={auth}
 				params={awtdParams}
@@ -22,4 +22,4 @@ const CreateTask = async ({ params, searchParams }) => {
 	);
 };
 
-export default CreateTask;
+export default CreateIssue;

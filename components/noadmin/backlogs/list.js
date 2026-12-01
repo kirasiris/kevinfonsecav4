@@ -83,7 +83,7 @@ const List = ({
 						className="list-group list-group-flush"
 						aria-busy={trashingAll || deletingAll || undefined}
 					>
-						{rows.data?.map((backlog) => (
+						{rows.map((backlog) => (
 							<Single
 								key={backlog._id}
 								object={backlog}

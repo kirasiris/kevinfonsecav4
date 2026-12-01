@@ -4,7 +4,7 @@ import {
 	getAuthTokenOnServer,
 	getUserOnServer,
 } from "@/helpers/setTokenOnServer";
-// import UpdateTaskForm from "@/forms/noadmin/backlogs/updatetaskform";
+// import UpdateIssueForm from "@/forms/noadmin/backlogs/updateissueform";
 
 async function getTask(params) {
 	const res = await fetchurl(`/global/tasks${params}`, "GET", "no-cache");
@@ -22,7 +22,7 @@ const UpdateTask = async ({ params, searchParams }) => {
 
 	return (
 		<div className="container-fluid px-0">
-			{/* <UpdateTaskForm
+			{/* <UpdateIssueForm
 				token={token}
 				auth={auth}
 				object={task}

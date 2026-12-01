@@ -2,24 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Form } from "react-bootstrap";
 import Modal from "react-bootstrap/Modal";
-import {
-	EmailShareButton,
-	FacebookShareButton,
-	XShareButton,
-	RedditShareButton,
-	WhatsappShareButton,
-	PinterestShareButton,
-	LinkedinShareButton,
-	TelegramShareButton,
-	EmailIcon,
-	FacebookIcon,
-	TwitterIcon,
-	RedditIcon,
-	WhatsappIcon,
-	PinterestIcon,
-	LinkedinIcon,
-	TelegramIcon,
-} from "react-share";
+import ShareButtons from "@/components/global/sharebuttons";
 
 const ExportModal = ({
 	object = {},
@@ -64,16 +47,18 @@ const ExportModal = ({
 
 	const presentationUrl = `${process.env.NEXT_PUBLIC_WEBSITE_URL}${linkToShare}`;
 	const embedCode = `<iframe src="${presentationUrl}" width="100%" height="600" frameborder="0" allowfullscreen></iframe>`;
+	const shareTitle = `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ${object.title || object._id}`;
 
 	return (
 		<>
 			<button
-				className="btn btn-secondary btn-sm"
+				className="btn btn-secondary btn-sm d-flex align-items-center gap-1"
 				type="button"
 				onClick={() => setShowExportModal(true)}
 				id={object._id}
 			>
-				Export
+				<i className="fa-solid fa-share-nodes align-middle me-1" aria-hidden />
+				Share
 			</button>
 			<Modal
 				id={object._id}
@@ -100,11 +85,11 @@ const ExportModal = ({
 					</div>
 					<hr />
 					<div className="input-group">
-						<input
+						<Form.Control
 							readOnly
 							disabled
 							value={embedCode}
-							className="form-control text-bg-dark"
+							className="text-bg-dark"
 						/>
 						<button
 							className={`btn btn-sm ${copiedEmbed ? "btn-success" : "btn-outline-secondary"}`}
@@ -114,79 +99,13 @@ const ExportModal = ({
 						</button>
 					</div>
 					<hr />
-					<EmailShareButton subject={object?.title} body={object?.text}>
-						<EmailIcon size={iconSize} />
-					</EmailShareButton>
-					<FacebookShareButton
+					<ShareButtons
 						url={presentationUrl}
-						title={
-							object.title
-								? `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object.title
-								: `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object._id
-						}
-					>
-						<FacebookIcon size={iconSize} />
-					</FacebookShareButton>
-					<XShareButton
-						url={presentationUrl}
-						title={
-							object.title
-								? `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object.title
-								: `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object._id
-						}
-					>
-						<TwitterIcon size={iconSize} />
-					</XShareButton>
-					<RedditShareButton
-						url={presentationUrl}
-						title={
-							object.title
-								? `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object.title
-								: `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object._id
-						}
-					>
-						<RedditIcon size={iconSize} />
-					</RedditShareButton>
-					<WhatsappShareButton
-						url={presentationUrl}
-						title={
-							object.title
-								? `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object.title
-								: `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object._id
-						}
-					>
-						<WhatsappIcon size={iconSize} />
-					</WhatsappShareButton>
-					<PinterestShareButton
-						url={presentationUrl}
-						title={
-							object.title
-								? `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object.title
-								: `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object._id
-						}
-					>
-						<PinterestIcon size={iconSize} />
-					</PinterestShareButton>
-					<LinkedinShareButton
-						url={presentationUrl}
-						title={
-							object.title
-								? `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object.title
-								: `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object._id
-						}
-					>
-						<LinkedinIcon size={iconSize} />
-					</LinkedinShareButton>
-					<TelegramShareButton
-						url={presentationUrl}
-						title={
-							object.title
-								? `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object.title
-								: `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ` + object._id
-						}
-					>
-						<TelegramIcon size={iconSize} />
-					</TelegramShareButton>
+						title={shareTitle}
+						text={object?.text}
+						media={object?.files?.avatar?.location?.secure_location}
+						size={iconSize}
+					/>
 				</div>
 			</Modal>
 		</>

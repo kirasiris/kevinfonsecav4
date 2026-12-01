@@ -59,11 +59,14 @@ const ReportModal = ({
 	return (
 		<>
 			<button
-				className="btn btn-secondary btn-sm"
+				className="btn btn-secondary btn-sm d-flex align-items-center gap-1"
 				type="button"
 				onClick={() => setReportModal(!reportModal)}
 			>
-				<i className={`fas fa-exclamation-triangle me-1`} aria-hidden />
+				<i
+					className={`fas fa-exclamation-triangle align-middle me-1`}
+					aria-hidden
+				/>
 				Report Item
 			</button>
 			<Modal

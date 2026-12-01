@@ -23,10 +23,10 @@ const NumericPagination = ({
 	const page = Number(searchParams.page) || 1;
 	const limit = Number(searchParams.limit) || 10;
 	const sort = searchParams.sort || "-createdAt";
+	const keyword = searchParams.keyword || "";
 	const decrypt = searchParams.decrypt || "";
 	const random = searchParams.random || "";
 	const email = searchParams.email || "";
-	const keyword = searchParams.keyword || "";
 	const posttype = searchParams.postType || "";
 
 	// Fixes the string concatenation bug

@@ -30,6 +30,7 @@ import {
 const BOARD_STYLE = {
 	height: "max(28rem, calc(100vh - 20rem))",
 	scrollSnapType: "x proximity",
+	contain: "inline-size",
 };
 
 const OTHER_COLUMNS = Object.fromEntries(

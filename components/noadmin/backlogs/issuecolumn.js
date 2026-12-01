@@ -4,7 +4,6 @@ import IssueComposer from "./issuecomposer";
 
 const COLUMN_STYLE = {
 	flex: "1 0 15.5rem",
-	maxWidth: "24rem",
 	scrollSnapAlign: "start",
 };
 

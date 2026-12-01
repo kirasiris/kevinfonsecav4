@@ -29,6 +29,7 @@ const STATUS_ACTIONS = {
 };
 
 const MENU_POPPER = { strategy: "fixed" };
+const MENU_STYLE = { position: "fixed" };
 const CARD_SHADOW = "0 1px 2px rgba(31, 35, 40, 0.08)";
 const DROP_BEFORE = `0 -0.5rem 0 -0.3125rem var(--bs-primary), ${CARD_SHADOW}`;
 const DROP_AFTER = `0 0.5rem 0 -0.3125rem var(--bs-primary), ${CARD_SHADOW}`;
@@ -143,7 +144,7 @@ const Single = ({
 								<i aria-hidden className="fa-solid fa-ellipsis" />
 							)}
 						</Dropdown.Toggle>
-						<Dropdown.Menu popperConfig={MENU_POPPER}>
+						<Dropdown.Menu popperConfig={MENU_POPPER} style={MENU_STYLE}>
 							<Link href={readHref} className="dropdown-item">
 								View&nbsp;It
 							</Link>

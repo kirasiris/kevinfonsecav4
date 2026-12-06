@@ -1,5 +1,5 @@
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminStatusesMenu from "@/components/noadmin/adminstatusesmenu";
+import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/changelogs/list";
 
 async function getChangelogs(params) {

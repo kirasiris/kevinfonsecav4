@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { fetchurl } from "@/helpers/setTokenOnServer";
 import Sidebar from "@/layout/auth/sidebar";
 import Globalcontent from "@/layout/content";
 import Loading from "@/app/blog/loading";
+import RequestStripeOnboardingLinkForm from "@/forms/auth/requeststripeonboardinglinkform";
+import StripePayoutSettingsForm from "@/forms/auth/stripepayoutsettingsform";
 import Head from "@/app/head";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
@@ -14,31 +15,6 @@ const StripeSettings = async ({ params, searchParams }) => {
 	// Redirect if user is not logged in
 	(auth?.error?.statusCode === 401 || !auth?.data?.isOnline) &&
 		redirect(`/auth/login`);
-
-	const assignStripeOnBoardingLink = async (formData) => {
-		"use server";
-		// const rawFormData = {};
-		await fetchurl(
-			`/extras/stripe/accounts/${auth.data._id}/assignstripeonboardinglink`,
-			"PUT",
-			"no-cache",
-			{
-				website: process.env.NEXT_PUBLIC_WEBSITE_NAME,
-			},
-		);
-		revalidatePath(`/auth/stripe`);
-	};
-
-	const fetchStripeAccountSettings = async (formData) => {
-		"use server";
-		// const rawFormData = {}
-		const res = await fetchurl(
-			`/extras/stripe/accounts/payoutsettings`,
-			"GET",
-			"no-cache",
-		);
-		redirect(res.data.url);
-	};
 
 	return (
 		<>
@@ -76,14 +52,9 @@ const StripeSettings = async ({ params, searchParams }) => {
 											{(auth.data.stripe.stripeOnboardingLink === "" ||
 												auth.data.stripe.stripeOnboardingLink === undefined ||
 												auth.data.stripe.stripeOnboardingLink === null) && (
-												<form action={assignStripeOnBoardingLink}>
-													<button
-														type="submit"
-														className="btn btn-secondary btn-sm"
-													>
-														Request OnBoardLink
-													</button>
-												</form>
+												<RequestStripeOnboardingLinkForm
+													userId={auth.data._id}
+												/>
 											)}
 										</div>
 									</div>
@@ -132,14 +103,7 @@ const StripeSettings = async ({ params, searchParams }) => {
 											<p className="m-0">
 												Update&nbsp;your&nbsp;Stripe&nbsp;account&nbsp;details&nbsp;or&nbsp;view&nbsp;your&nbsp;previous&nbsp;payouts.
 											</p>
-											<form action={fetchStripeAccountSettings}>
-												<button
-													type="submit"
-													className="btn btn-secondary btn-sm my-2"
-												>
-													Payout&nbsp;settings
-												</button>
-											</form>
+											<StripePayoutSettingsForm />
 											<p className="m-0">
 												You&nbsp;have&nbsp;to&nbsp;
 												<b className="text-bg-primary text-decoration-underline">

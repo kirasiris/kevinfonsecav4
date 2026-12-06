@@ -11,7 +11,7 @@ import {
 	shakeElement,
 } from "@/components/global/actionfeedback";
 
-const CreateeQuoteForm = () => {
+const CreateQuoteForm = () => {
 	const router = useRouter();
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
@@ -165,4 +165,4 @@ const CreateeQuoteForm = () => {
 	);
 };
 
-export default CreateeQuoteForm;
+export default CreateQuoteForm;

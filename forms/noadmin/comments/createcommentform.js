@@ -1,25 +1,19 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import {
+	isFailure,
+	safeFetch,
+	toLocalInputValue,
+} from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-
-const toLocalInputValue = (date) => {
-	const d = new Date(date);
-	if (Number.isNaN(d.getTime())) return "";
-	return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-		.toISOString()
-		.slice(0, 16);
-};
-
-const isFailedResponse = (res) =>
-	!res ||
-	res instanceof Error ||
-	res.status === "error" ||
-	res.status === "fail" ||
-	res.success === false;
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const INITIAL_STATUS = "draft";
 const INITIAL_SCHEDULED_AT = null;
@@ -31,8 +25,11 @@ const CreateCommentForm = ({
 	searchParams = {},
 }) => {
 	const router = useRouter();
-
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const [currentStatus, setCurrentStatus] = useState(INITIAL_STATUS);
 	const selectRef = useRef(null);
@@ -60,8 +57,7 @@ const CreateCommentForm = ({
 
 	const addComment = async (e) => {
 		e.preventDefault();
-		if (isSubmitting) return;
-		setIsSubmitting(true);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -77,6 +73,9 @@ const CreateCommentForm = ({
 			text: formData.get("text"),
 			mentions: JSON.parse(formData.get("text_users") || "[]"),
 			tags: JSON.parse(formData.get("text_hashtags") || "[]"),
+			files: {
+				extras: JSON.parse(formData.get("text_files") || "[]"),
+			},
 			status: status,
 			scheduledAt:
 				status === "scheduled" && scheduledAtLocal
@@ -87,7 +86,11 @@ const CreateCommentForm = ({
 			onModel: searchParams.onModel,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/comments`,
 			"POST",
 			"no-cache",
@@ -97,18 +100,22 @@ const CreateCommentForm = ({
 			false,
 		);
 
-		if (isFailedResponse(res)) {
-			toast.error(res?.message || "Something went wrong");
-			setIsSubmitting(false);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the comment"));
+			shakeElement(form);
 			return;
 		}
 
 		toast.success(`Comment created`);
-		router.push(`/noadmin/comments`);
+		startLeaving(() => router.push(`/noadmin/comments`));
 	};
 
 	return (
-		<form className="row" onSubmit={addComment}>
+		<form className="row" onSubmit={addComment} onReset={() => setError("")}>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -219,7 +226,12 @@ const CreateCommentForm = ({
 					/>
 				</div>
 				<br />
-				<FormButtons pending={isSubmitting} />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

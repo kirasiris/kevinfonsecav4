@@ -1,41 +1,47 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import {
+	isFailure,
+	safeFetch,
+	idOf,
+	toMention,
+} from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import FormButtons from "@/components/global/formbuttons";
-
-const toId = (value) => {
-	if (!value) {
-		return "";
-	}
-	if (typeof value === "string" || typeof value === "number") {
-		return String(value);
-	}
-	return String(value._id || value.id || "");
-};
-
-const toMention = (value) =>
-	typeof value === "string" || typeof value === "number"
-		? { id: String(value), username: "" }
-		: { id: toId(value), username: value?.username || "" };
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateProductForm = ({ object = {}, token = "", auth = {} }) => {
 	const router = useRouter();
 
 	const [showCategories, setShowCategories] = useState(object?.data?.category);
 
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const savedFiles = Array.isArray(object?.data?.files?.extras)
 		? object?.data?.files.extras
 		: [];
 
+	const rawSubCategories = object?.data?.sub_category;
+	const defaultSubCategories = Array.isArray(rawSubCategories)
+		? rawSubCategories
+		: rawSubCategories
+			? [rawSubCategories]
+			: [];
+
 	const upgradeProduct = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -72,7 +78,7 @@ const UpdateProductForm = ({ object = {}, token = "", auth = {} }) => {
 				avatar: formData.get("file") || undefined,
 				extras:
 					bodyUnchanged && !extras.length
-						? savedFiles.map(toId).filter(Boolean)
+						? savedFiles.map(idOf).filter(Boolean)
 						: extras,
 			},
 			variants: {},
@@ -99,7 +105,11 @@ const UpdateProductForm = ({ object = {}, token = "", auth = {} }) => {
 			commented: formData.get("commented"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/stripe/products/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -108,22 +118,32 @@ const UpdateProductForm = ({ object = {}, token = "", auth = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the product"));
+			shakeElement(form);
 			return;
 		}
 		toast.success("Product updated");
-		router.push(`/nfabusiness/products`);
+		startLeaving(() => router.push(`/nfabusiness/products`));
+	};
+
+	const resetProduct = () => {
+		setError("");
+		setShowCategories(object?.data?.category);
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeProduct}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeProduct}
+			onReset={resetProduct}
+		>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -288,7 +308,7 @@ const UpdateProductForm = ({ object = {}, token = "", auth = {} }) => {
 							<select
 								id="sub_category"
 								name="sub_category"
-								defaultValue={[object?.data?.sub_category]}
+								defaultValue={defaultSubCategories}
 								className="form-select mb-3"
 								multiple
 							>
@@ -312,7 +332,7 @@ const UpdateProductForm = ({ object = {}, token = "", auth = {} }) => {
 							<select
 								id="sub_category"
 								name="sub_category"
-								defaultValue={[object?.data?.sub_category]}
+								defaultValue={defaultSubCategories}
 								className="form-select mb-3"
 								multiple
 							>
@@ -538,7 +558,12 @@ const UpdateProductForm = ({ object = {}, token = "", auth = {} }) => {
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

@@ -1,18 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import FormButtons from "@/components/global/formbuttons";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdatePasswordForm = ({ auth = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const upgradePassword = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -25,12 +33,16 @@ const UpdatePasswordForm = ({ auth = {} }) => {
 		};
 
 		if (rawFormData.newpassword !== rawFormData.newpassword2) {
-			toast.error(`Passwords do not match`);
-			setBtnText(btnText);
+			setError("Passwords do not match");
+			shakeElement(form);
 			return;
 		}
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/auth/updatepassword`,
 			"PUT",
 			"no-cache",
@@ -40,27 +52,21 @@ const UpdatePasswordForm = ({ auth = {} }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
 
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update your password"));
+			shakeElement(form);
 			return;
 		}
 		toast.success("Account has been updated");
-		router.push(`/auth/profile`);
-	};
-
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+		startLeaving(() => router.push(`/auth/profile`));
 	};
 
 	return (
-		<form onSubmit={upgradePassword}>
+		<form onSubmit={upgradePassword} onReset={() => setError("")}>
 			<label htmlFor="currentpassword" className="form-label">
 				Current&nbsp;Password
 			</label>
@@ -88,7 +94,7 @@ const UpdatePasswordForm = ({ auth = {} }) => {
 				type="password"
 				className="form-control mb-3"
 			/>
-			{auth.data.twoFactorTokenEnabled && (
+			{auth?.data?.twoFactorTokenEnabled && (
 				<div className="form-group">
 					<label htmlFor="token" className="form-label">
 						Token
@@ -105,16 +111,12 @@ const UpdatePasswordForm = ({ auth = {} }) => {
 					</div>
 				</div>
 			)}
-			<button type="submit" className="btn btn-secondary btn-sm float-start">
-				{btnText}
-			</button>
-			<button
-				type="reset"
-				onClick={resetForm}
-				className="btn btn-secondary btn-sm float-end"
-			>
-				Reset
-			</button>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting || isLeaving} />
 		</form>
 	);
 };

@@ -9,10 +9,13 @@ const QRC = ({
 	imgsrc = "",
 	imgwidth = 30,
 	imgheight = 30,
+	title = "",
 }) => {
 	return (
 		<QRCodeSVG
 			value={value}
+			title={title}
+			style={{ maxWidth: "100%", height: "auto" }}
 			marginSize={qrmargin || 4}
 			size={qrcodesize || 200}
 			level={securitylevel || `L`}

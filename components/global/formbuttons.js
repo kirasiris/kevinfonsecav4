@@ -1,7 +1,11 @@
 "use client";
 import { useFormStatus } from "react-dom";
 
-const FormButtons = ({ classList = "float-start", pending: pendingProp }) => {
+const FormButtons = ({
+	classList = "float-start",
+	pending: pendingProp,
+	disabled = false,
+}) => {
 	const formStatus = useFormStatus();
 	const pending = pendingProp ?? formStatus.pending;
 
@@ -14,8 +18,8 @@ const FormButtons = ({ classList = "float-start", pending: pendingProp }) => {
 			<button
 				type="submit"
 				className={`btn btn-secondary btn-sm ${classList}`}
-				aria-disabled={pending}
-				disabled={pending}
+				aria-disabled={pending || disabled}
+				disabled={pending || disabled}
 			>
 				{pending ? "Processing..." : "Submit"}
 			</button>

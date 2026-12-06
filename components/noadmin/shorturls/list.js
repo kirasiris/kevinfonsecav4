@@ -49,11 +49,14 @@ const List = ({
 		list,
 		endpoint: "/noadmin/extras/tools/urls/regression",
 		noun: "short URL",
-		nounPlural: "short URLs",
 		statusFilter,
 		bulkBody: { postType },
 	});
 
+	// The page fetches one postType, but the bulk routes act on every URL
+	// their body matches, so without a postType they could reach URLs this
+	// List doesn't show (same guard as the categories List). AdminCardHeaderMenu
+	// hides a bulk button whose handler is "".
 	const canRunBulk = postType !== "";
 
 	const emptyText =
@@ -75,9 +78,6 @@ const List = ({
 				handleTrashAllFunction={canRunBulk ? handleTrashAll : ""}
 				handleDeleteAllFunction={canRunBulk ? handleDeleteAll : ""}
 				classList=""
-				handleAllUsageCountEnabled={false}
-				handleAllUsageCount={undefined}
-				countingAll={false}
 				// isDirty={isDirty}
 				// saving={saving}
 				// handleSave={handleSave}

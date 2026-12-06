@@ -1,9 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import NumericPagination from "@/layout/numericpagination";
 import Single from "./questionsingle";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const List = ({
 	object = {},
@@ -12,6 +17,11 @@ const List = ({
 	searchParams = {},
 }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 	const [selectedOptionsData, setSelectedOptionsData] = useState({
 		name: "",
 		email: "",
@@ -50,27 +60,45 @@ const List = ({
 		return () => clearInterval(interval); // Cleanup interval on component unmount
 	}, []);
 
+	const pending = isSubmitting || isLeaving;
+	const hasContact =
+		selectedOptionsData.name.length > 0 && selectedOptionsData.email.length > 0;
+
 	const addScore = async (e) => {
 		e.preventDefault();
-		try {
-			const res = await fetchurl(
-				`/global/quizresults`,
-				"POST",
-				"no-cache",
-				{
-					...selectedOptionsData,
-					resourceId: params.id,
-					onModel: "Quiz",
-					website: process.env.NEXT_PUBLIC_WEBSITE_NAME, // Needed for DB mass email functionality
-				},
-				undefined,
-				false,
-				false,
-			);
-			router.push(`/quiz/results/${res?.data?._id}`);
-		} catch (err) {
-			console.log(err);
+		if (submittingRef.current) return;
+		const form = e.target;
+
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
+			`/global/quizresults`,
+			"POST",
+			"no-cache",
+			{
+				...selectedOptionsData,
+				resourceId: params.id,
+				onModel: "Quiz",
+				website: process.env.NEXT_PUBLIC_WEBSITE_NAME, // Needed for DB mass email functionality
+			},
+			undefined,
+			false,
+			false,
+		);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		const resultId = res?.data?._id;
+		if (isFailure(res) || !resultId) {
+			setError(actionMessage(res, "Could not send your answers"));
+			shakeElement(form);
+			return;
 		}
+		startLeaving(() => router.push(`/quiz/results/${resultId}`));
 	};
 
 	return (
@@ -135,18 +163,24 @@ const List = ({
 						</>
 					)}
 					{objects?.countAll === objects?.pagination?.current && (
-						<button
-							className="btn btn-secondary btn-sm w-100 mt-3"
-							type="submit"
-							disabled={
-								selectedOptionsData.name.length > 0 &&
-								selectedOptionsData.email.length > 0
-									? !true
-									: !false
-							}
-						>
-							Submit
-						</button>
+						<>
+							{error && (
+								<div
+									className="alert alert-danger py-2 px-3 mt-3 mb-0 small"
+									role="alert"
+								>
+									{error}
+								</div>
+							)}
+							<button
+								className="btn btn-secondary btn-sm w-100 mt-3"
+								type="submit"
+								aria-disabled={pending || !hasContact}
+								disabled={pending || !hasContact}
+							>
+								{pending ? "Processing..." : "Submit"}
+							</button>
+						</>
 					)}
 				</form>
 				<NumericPagination

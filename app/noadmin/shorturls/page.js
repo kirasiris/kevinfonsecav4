@@ -45,10 +45,7 @@ const AdminShortUrlsIndex = async ({ params, searchParams }) => {
 			/>
 			<div className="row">
 				<div className="col">
-					<CreateShortUrlForm
-						auth={auth}
-						currentpage={`/noadmin/shorturls?page=${page}&limit=${limit}&sort=${sort}`}
-					/>
+					<CreateShortUrlForm auth={auth} />
 				</div>
 				<div className="col-lg-10">
 					<div className="card rounded-0">

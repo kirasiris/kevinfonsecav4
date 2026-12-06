@@ -1,36 +1,47 @@
 "use client";
-import { useEffect, useState } from "react";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { useId, useRef, useState } from "react";
+import useSWR from "swr";
 import { toast } from "react-toastify";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
+
+const COUNT_URL = `/global/newslettersubscribers?select=_id&limit=1`;
+
+const fetchSubscriberCount = async (url) => {
+	const res = await safeFetch(
+		url,
+		"GET",
+		"no-cache",
+		{},
+		undefined,
+		false,
+		false,
+	);
+	return isFailure(res) ? 0 : Number(res?.countAll) || 0;
+};
 
 const NewsletterForm = ({
 	sectionClassList = `py-5`,
 	headingClassList = `my-5`,
 }) => {
-	const [newsletters, setNewsletters] = useState([]);
+	const fieldId = useId();
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [error, setError] = useState("");
 
-	useEffect(() => {
-		const fetchNewsletters = async (params = "") => {
-			const res = await fetchurl(
-				`/global/newslettersubscribers${params}`,
-				"GET",
-				"no-cache",
-				{},
-				undefined,
-				false,
-				false,
-			);
-			setNewsletters(res?.data);
-		};
-		fetchNewsletters(`?`);
-	}, []);
-
-	const [emailBtnTxt, setEmailBtnTxt] = useState("Subscribe Now");
+	const { data: subscriberCount = 0, mutate } = useSWR(
+		COUNT_URL,
+		fetchSubscriberCount,
+	);
 
 	const subscribeToNewsletter = async (e) => {
 		e.preventDefault();
-		setEmailBtnTxt("...");
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -42,12 +53,16 @@ const NewsletterForm = ({
 		};
 
 		if (rawFormData.captcha !== "5") {
-			toast.error("There was an error, try again");
-			setBtnText("Submit");
+			setError("Wrong captcha answer, try again");
+			shakeElement(form);
 			return;
 		}
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/global/newslettersubscribers`,
 			"POST",
 			"no-cache",
@@ -57,25 +72,18 @@ const NewsletterForm = ({
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setEmailBtnTxt("Submit");
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not subscribe you, try again"));
+			shakeElement(form);
 			return;
 		}
-
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setEmailBtnTxt("Submit");
-			return;
-		}
-
-		// await fetchNewsletters(``);
-		setEmailBtnTxt(emailBtnTxt);
-		resetForm();
-	};
-
-	const resetForm = () => {
-		e.target.closest("form").reset();
+		toast.success(`Thanks for subscribing!`);
+		form.reset();
+		mutate();
 	};
 
 	return (
@@ -87,30 +95,41 @@ const NewsletterForm = ({
 					Newsletter
 				</h2>
 				<p>
-					Join&nbsp;other&nbsp;{newsletters?.length || "0"}
+					Join&nbsp;other&nbsp;{subscriberCount}
 					&nbsp;subscribers!
 				</p>
-				<form onSubmit={subscribeToNewsletter}>
+				<form onSubmit={subscribeToNewsletter} onReset={() => setError("")}>
+					<label htmlFor={`${fieldId}-name`} className="visually-hidden">
+						Name
+					</label>
 					<input
-						id="name"
+						id={`${fieldId}-name`}
 						name="name"
 						defaultValue=""
 						type="text"
 						className="form-control mb-3"
 						required
+						autoComplete="name"
 						placeholder="Enter your name"
 					/>
+					<label htmlFor={`${fieldId}-email`} className="visually-hidden">
+						Email
+					</label>
 					<input
-						id="email"
+						id={`${fieldId}-email`}
 						name="email"
 						defaultValue=""
 						type="email"
 						className="form-control mb-3"
 						required
+						autoComplete="email"
 						placeholder="Enter your email"
 					/>
+					<label htmlFor={`${fieldId}-captcha`} className="visually-hidden">
+						Captcha: 3+2?
+					</label>
 					<input
-						id="captcha"
+						id={`${fieldId}-captcha`}
 						name="captcha"
 						defaultValue=""
 						type="number"
@@ -118,8 +137,21 @@ const NewsletterForm = ({
 						required
 						placeholder="3+2 = ?"
 					/>
-					<button className="btn btn-secondary btn-sm w-100" type="submit">
-						{emailBtnTxt}
+					{error && (
+						<div
+							className="alert alert-danger py-2 px-3 mb-3 small"
+							role="alert"
+						>
+							{error}
+						</div>
+					)}
+					<button
+						className="btn btn-secondary btn-sm w-100"
+						type="submit"
+						aria-disabled={isSubmitting}
+						disabled={isSubmitting}
+					>
+						{isSubmitting ? "Processing..." : "Subscribe Now"}
 					</button>
 				</form>
 				<p className="mt-3">

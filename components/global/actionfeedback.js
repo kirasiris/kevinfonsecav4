@@ -49,6 +49,19 @@ export const flashElement = (node, tone = "success") => {
 	);
 };
 
+export const runWithFeedback = async (rowRef, handler, object) => {
+	const res = await handler(object);
+	const node = rowRef.current;
+	if (!node) return res;
+	if (actionFailed(res)) {
+		flashElement(node, "error");
+		shakeElement(node);
+	} else {
+		flashElement(node, "success");
+	}
+	return res;
+};
+
 const LEAVE_MS = 320;
 const ENTER_MS = 360;
 
@@ -135,6 +148,7 @@ export function useConfirmAction({ action, failText, onSuccess, onDone }) {
 
 	const confirm = async (e) => {
 		e?.preventDefault();
+
 		if (pendingRef.current) return;
 		pendingRef.current = true;
 		setPending(true);

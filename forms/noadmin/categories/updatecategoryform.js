@@ -4,42 +4,32 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import {
+	isFailure,
+	safeFetch,
+	idOf,
+	toMention,
+} from "@/helpers/filemanagerhelpers";
 import { useIsMounted } from "@/components/global/filemanagerui";
 import {
 	actionMessage,
 	shakeElement,
 } from "@/components/global/actionfeedback";
 
-const toId = (value) => {
-	if (!value) {
-		return "";
-	}
-	if (typeof value === "string" || typeof value === "number") {
-		return String(value);
-	}
-	return String(value._id || value.id || "");
-};
-
-const toMention = (value) =>
-	typeof value === "string" || typeof value === "number"
-		? { id: String(value), username: "" }
-		: { id: toId(value), username: value?.username || "" };
-
 const resolveParent = (parentId, list) => {
-	const id = toId(parentId);
+	const id = idOf(parentId);
 	if (!id) {
 		return null;
 	}
 	if (parentId?.title) {
 		return { _id: id, title: parentId.title };
 	}
-	const inList = list.find((item) => toId(item._id) === id);
+	const inList = list.find((item) => idOf(item._id) === id);
 	if (inList) {
 		return { _id: id, title: inList.title };
 	}
 	const viaSibling = list.find(
-		(item) => toId(item.parentId) === id && item.parentId?.title,
+		(item) => idOf(item.parentId) === id && item.parentId?.title,
 	);
 	if (viaSibling) {
 		return { _id: id, title: viaSibling.parentId.title };
@@ -53,8 +43,8 @@ const selfAndDescendantIds = (categoryId, list) => {
 	while (grew) {
 		grew = false;
 		for (const item of list) {
-			const id = toId(item._id);
-			if (!ids.has(id) && ids.has(toId(item.parentId))) {
+			const id = idOf(item._id);
+			if (!ids.has(id) && ids.has(idOf(item.parentId))) {
 				ids.add(id);
 				grew = true;
 			}
@@ -75,13 +65,13 @@ const UpdateCategoryForm = ({
 	const [isLeaving, startLeaving] = useTransition();
 	const [error, setError] = useState("");
 
-	const categoryId = toId(object?.data?._id);
-	const currentParentId = toId(object?.data?.parentId);
+	const categoryId = idOf(object?.data?._id);
+	const currentParentId = idOf(object?.data?.parentId);
 	const categoryList = Array.isArray(objects?.data) ? objects.data : [];
 	const currentParent = resolveParent(object?.data?.parentId, categoryList);
 	const unavailableIds = selfAndDescendantIds(categoryId, categoryList);
 	const parentOptions = categoryList.filter((item) => {
-		const id = toId(item._id);
+		const id = idOf(item._id);
 		return !unavailableIds.has(id) && id !== currentParentId;
 	});
 
@@ -96,6 +86,7 @@ const UpdateCategoryForm = ({
 		const text = formData.get("text") || "";
 		const mentions = JSON.parse(formData.get("text_users") || "[]");
 		const tags = JSON.parse(formData.get("text_hashtags") || "[]");
+		const parentId = formData.get("parentId") || "";
 
 		const bodyUnchanged = text === (object?.data?.text || "");
 
@@ -186,7 +177,7 @@ const UpdateCategoryForm = ({
 					<option value={currentParent._id}>{currentParent.title}</option>
 				)}
 				{parentOptions.map((item) => (
-					<option key={toId(item._id)} value={toId(item._id)}>
+					<option key={idOf(item._id)} value={idOf(item._id)}>
 						{item.title}
 					</option>
 				))}

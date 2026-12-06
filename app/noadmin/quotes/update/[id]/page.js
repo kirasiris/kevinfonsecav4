@@ -36,6 +36,12 @@ const UpdateQuote = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="row">
 				<div className="col">
@@ -54,6 +60,7 @@ const UpdateQuote = async ({ params, searchParams }) => {
 							searchedKeyword=""
 							objects={quotes}
 							searchParams={awtdSearchParams}
+							statusFilter=""
 						/>
 					</div>
 				</div>

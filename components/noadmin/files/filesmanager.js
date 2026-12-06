@@ -1028,6 +1028,7 @@ const FilesManager = ({
 								text="Delete all unused permanently"
 								message="You are about to permanently delete every file that nothing uses!"
 								disabled={items.length === 0 || deletingAll}
+								allowForce={false}
 							/>
 							<DeleteAllModal
 								action={handleDeleteAll}

@@ -66,6 +66,7 @@ const List = ({
 				totalResults={visibleCountAll}
 				addLink={addLink}
 				searchOn={searchOn}
+				// A membership has no status, so the API's "trash all" changes nothing.
 				handleTrashAllFunction=""
 				handleDeleteAllFunction={handleDeleteAll}
 				classList=""

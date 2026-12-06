@@ -36,6 +36,12 @@ const UpdateCategory = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="row">
 				<div className="col">
@@ -55,9 +61,9 @@ const UpdateCategory = async ({ params, searchParams }) => {
 							searchedKeyword=""
 							objects={categories}
 							searchParams={awtdSearchParams}
-							// statusFilter=""
-							// categoryType=""
-							// handleAllUsageCountEnabled={true}
+							statusFilter=""
+							categoryType=""
+							handleAllUsageCountEnabled={true}
 						/>
 					</div>
 				</div>

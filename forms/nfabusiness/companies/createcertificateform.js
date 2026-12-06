@@ -1,8 +1,7 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
 import {
@@ -10,17 +9,21 @@ import {
 	fileUrlOf,
 	guessKind,
 	idOf,
+	isFailure,
 	kindOf,
 	readJsonList,
+	safeFetch,
 } from "@/helpers/filemanagerhelpers";
 import {
 	FileBrowserModal,
 	useFileBrowser,
 	useIsMounted,
 } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
-// The files API has no OR filter (`format_type=image,application` fails), so
-// each kind gets its own exact query and the modal switches between them.
 const FILE_KINDS = {
 	image: {
 		label: "Images",
@@ -31,8 +34,6 @@ const FILE_KINDS = {
 	pdf: { label: "PDFs", noun: "PDF", icon: "fa-file-pdf", query: "format=pdf" },
 };
 
-// Storage URLs don't always end in ".pdf", so the kind recorded when the file
-// was picked wins over guessing from the URL.
 const displayKindOf = (value) => value.kind || guessKind(value.url);
 const pickerKindOf = (value) =>
 	displayKindOf(value) === "pdf" ? "pdf" : "image";
@@ -50,9 +51,9 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
 
-	// FormButtons reads useFormStatus, which only tracks `action` forms, so this
-	// onSubmit form has to hand it the pending state itself.
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const [files, setFiles] = useState({
 		credentialURL: EMPTY_FIELD,
@@ -61,7 +62,6 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 	const fileBrowser = useFileBrowser({ kinds: FILE_KINDS });
 	const [fileTarget, setFileTarget] = useState("");
 
-	// Opens on the current file's kind so a saved PDF is visible as "Current".
 	const openFileManager = (target) => {
 		setFileTarget(target);
 		fileBrowser.openFileManager(
@@ -69,7 +69,6 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 		);
 	};
 
-	// Takes the item directly so double-click doesn't read a stale selection.
 	const applyFile = (item) => {
 		if (!item || !fileTarget) return;
 		setFiles((prev) => ({
@@ -95,21 +94,20 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 
 	const addCertificate = async (e) => {
 		e.preventDefault();
+		if (submittingRef.current) return;
+		const form = e.target;
 
 		const typedOnly = FIELDS.filter((f) => files[f].url && !files[f].id);
 		if (typedOnly.length) {
-			toast.error(
+			setError(
 				`Pick ${typedOnly
 					.map((f) => FIELD_LABELS[f])
 					.join(", ")} from Files — a typed location has no file id to save`,
 			);
+			shakeElement(form);
 			return;
 		}
 
-		if (submittingRef.current) return;
-		submittingRef.current = true;
-		setIsSubmitting(true);
-		const form = e.target;
 		const formData = new FormData(form);
 
 		const rawFormData = {
@@ -125,7 +123,11 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 			tags: readJsonList(formData, "text_hashtags"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/companies/${params.id}/certificates`,
 			"POST",
 			"no-cache",
@@ -133,20 +135,25 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 			undefined,
 			false,
 			false,
-		).catch((err) => ({
-			status: "error",
-			message: err && err.message,
-		}));
+		);
 
-		if (!res || res.status === "error" || res.status === "fail") {
-			toast.error((res && res.message) || "Something went wrong");
-			submittingRef.current = false;
-			if (isMountedRef.current) setIsSubmitting(false);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the certificate"));
+			shakeElement(form);
 			return;
 		}
 
 		toast.success(`Certificate created`);
-		router.push(`/nfabusiness/companies/read/${params.id}`);
+		startLeaving(() => router.push(`/nfabusiness/companies/read/${params.id}`));
+	};
+
+	const resetCertificate = () => {
+		setError("");
+		setFiles({ credentialURL: EMPTY_FIELD });
 	};
 
 	const fileField = (field) => {
@@ -209,10 +216,6 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 								aria-hidden="true"
 							/>
 						)}
-						{/* <span className="text-truncate">
-							{value.name || value.url}
-							{value.id ? " · " + value.id : " · manual location"}
-						</span> */}
 					</div>
 				) : (
 					<div className="mb-3" />
@@ -223,7 +226,7 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 
 	return (
 		<>
-			<form onSubmit={addCertificate}>
+			<form onSubmit={addCertificate} onReset={resetCertificate}>
 				<div className="row">
 					<div className="col">
 						<label htmlFor="name" className="form-label">
@@ -327,7 +330,12 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 						/>
 					</div>
 				</div>
-				<FormButtons pending={isSubmitting} />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</form>
 			<FileBrowserModal
 				browser={fileBrowser}

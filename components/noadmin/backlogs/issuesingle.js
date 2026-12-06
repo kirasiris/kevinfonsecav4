@@ -5,11 +5,13 @@ import Dropdown from "react-bootstrap/Dropdown";
 import DeleteModal from "@/components/global/deletemodal";
 import LocalDate from "@/components/global/localdate";
 import { useRowMotion } from "@/components/global/actionfeedback";
+import { AssigneeStack } from "./issueassignees";
 import {
 	ISSUE_LABELS,
 	ISSUE_PRIORITIES,
 	ISSUE_SIZES,
 	ISSUE_TYPES,
+	assigneeIdsOf,
 	metaOf,
 } from "@/helpers/issueboard";
 
@@ -42,6 +44,7 @@ const labelsOf = (issue) =>
 const Single = ({
 	issue = {},
 	view = "published",
+	directory = null,
 	otherColumns = [],
 	canMoveUp = false,
 	canMoveDown = false,
@@ -58,6 +61,8 @@ const Single = ({
 	onDragEnd = () => {},
 	onMove = () => {},
 	onMoveBy = () => {},
+	onView = () => {},
+	onEdit = () => {},
 	onStatus = () => {},
 	onDelete = async () => {},
 	onDeleted = () => {},
@@ -98,6 +103,14 @@ const Single = ({
 		titleRef.current?.focus();
 		onFocused();
 	}, [focus, onFocused]);
+
+	const viewFromTitle = (e) => {
+		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+			return;
+		}
+		e.preventDefault();
+		onView(issue.__key);
+	};
 
 	return (
 		<li
@@ -145,17 +158,22 @@ const Single = ({
 							)}
 						</Dropdown.Toggle>
 						<Dropdown.Menu popperConfig={MENU_POPPER} style={MENU_STYLE}>
-							<Link href={readHref} className="dropdown-item">
+							<Dropdown.Item
+								as="button"
+								type="button"
+								disabled={leaving}
+								onClick={() => onView(issue.__key)}
+							>
 								View&nbsp;It
-							</Link>
-							<Link
-								href={{
-									pathname: `/noadmin/backlogs/issue/${issue._id}/update`,
-								}}
-								className="dropdown-item"
+							</Dropdown.Item>
+							<Dropdown.Item
+								as="button"
+								type="button"
+								disabled={menuLocked}
+								onClick={() => onEdit(issue.__key)}
 							>
 								Update
-							</Link>
+							</Dropdown.Item>
 							<hr className="dropdown-divider" />
 							<h6 className="dropdown-header">Move</h6>
 							<button
@@ -207,7 +225,7 @@ const Single = ({
 								as="button"
 								size="sm"
 								classStr="dropdown-item"
-								action={() => onDelete(issue)}
+								action={(id, sId, options) => onDelete(issue, options)}
 								itemTitle={issue.title}
 								disabled={menuLocked}
 								onDeleted={() => onDeleted(issue.__key)}
@@ -220,6 +238,7 @@ const Single = ({
 				<Link
 					ref={titleRef}
 					href={readHref}
+					onClick={viewFromTitle}
 					draggable={false}
 					className="fw-semibold lh-sm text-break link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
 				>
@@ -268,7 +287,8 @@ const Single = ({
 						<span className="visually-hidden">Size: </span>
 						{size.label}
 					</span>
-					<span className="ms-auto">
+					<span className="ms-auto d-inline-flex align-items-center gap-2">
+						<AssigneeStack ids={assigneeIdsOf(issue)} directory={directory} />
 						<LocalDate value={issue.createdAt} />
 					</span>
 				</div>

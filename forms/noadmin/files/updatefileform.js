@@ -1,20 +1,28 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import Image from "next/image";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const upgradeFile = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -26,7 +34,11 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 			album: formData.get("album"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/files/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -36,18 +48,17 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the file"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`File updated`);
-		router.push(`/noadmin/files`);
+		startLeaving(() => router.push(`/noadmin/files`));
 	};
 	/*
 	 *
@@ -133,7 +144,12 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeFile}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeFile}
+			onReset={() => setError("")}
+		>
 			<div className="col-lg-6">
 				{object?.data?.format_type === "image" && imgObj(object)}
 				{object?.data?.format_type === "application" && pdfObj(object)}
@@ -263,9 +279,10 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 							id="file-dimensions"
 							name=""
 							defaultValue={
-								object?.data?.dimensions?.width +
-								"x" +
+								object?.data?.dimensions?.width &&
 								object?.data?.dimensions?.height
+									? `${object.data.dimensions.width}x${object.data.dimensions.height}`
+									: ""
 							}
 							type="text"
 							className="form-control"
@@ -281,7 +298,7 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 						<input
 							id="file-type"
 							name=""
-							defaultValue={object?.data?.format.toUpperCase()}
+							defaultValue={object?.data?.format?.toUpperCase()}
 							type="text"
 							className="form-control"
 							placeholder=""
@@ -304,7 +321,12 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 					</div>
 				</div>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

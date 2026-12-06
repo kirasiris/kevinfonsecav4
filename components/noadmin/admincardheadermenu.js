@@ -2,8 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import DeleteAllModal from "@/components/global/deleteallmodal";
-import TrashAllModal from "@/components/global/trashallmodal";
+import DeleteAllModal from "../global/deleteallmodal";
+import TrashAllModal from "../global/trashallmodal";
 
 const AdminCardHeaderMenu = ({
 	stripeChargesEnabled = false,

@@ -65,6 +65,7 @@ const List = ({
 				totalResults={visibleCountAll}
 				addLink={addLink}
 				searchOn={searchOn}
+				// Users have no status and no trash route, only permanent deletes.
 				handleTrashAllFunction=""
 				handleDeleteAllFunction={handleDeleteAll}
 				classList=""

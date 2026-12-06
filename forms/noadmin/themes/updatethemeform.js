@@ -1,26 +1,21 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import {
+	isFailure,
+	safeFetch,
+	idOf,
+	toMention,
+} from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-
-const toId = (value) => {
-	if (!value) {
-		return "";
-	}
-	if (typeof value === "string" || typeof value === "number") {
-		return String(value);
-	}
-	return String(value._id || value.id || "");
-};
-
-const toMention = (value) =>
-	typeof value === "string" || typeof value === "number"
-		? { id: String(value), username: "" }
-		: { id: toId(value), username: value?.username || "" };
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateThemeForm = ({
 	token = {},
@@ -29,8 +24,11 @@ const UpdateThemeForm = ({
 	objects = [],
 }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const savedFiles = Array.isArray(object?.data?.files?.extras)
 		? object?.data?.files.extras
@@ -38,7 +36,7 @@ const UpdateThemeForm = ({
 
 	const upgradeTheme = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -77,12 +75,16 @@ const UpdateThemeForm = ({
 				avatar: formData.get("file") || undefined,
 				extras:
 					bodyUnchanged && !extras.length
-						? savedFiles.map(toId).filter(Boolean)
+						? savedFiles.map(idOf).filter(Boolean)
 						: extras,
 			},
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/themes/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -92,22 +94,26 @@ const UpdateThemeForm = ({
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the theme"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Theme updated`);
-		router.push(`/noadmin/themes`);
+		startLeaving(() => router.push(`/noadmin/themes`));
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeTheme}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeTheme}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -183,7 +189,12 @@ const UpdateThemeForm = ({
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

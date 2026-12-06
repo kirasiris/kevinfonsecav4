@@ -11,6 +11,10 @@ import NothingFoundAlert from "@/layout/nothingfoundalert";
 
 const subscribe = () => () => {};
 
+// Same idea as LocalDate: the server (UTC on Vercel) and the hydrating browser
+// both group and date the entries in UTC, then the viewer's own time zone takes
+// over, so an entry posted late on the last day of a month can't break
+// hydration and still ends up under the month the viewer expects.
 const useDisplayTimeZone = () =>
 	useSyncExternalStore(
 		subscribe,
@@ -29,6 +33,7 @@ const monthOf = (value, timeZone) => {
 			});
 };
 
+// Each month keeps its entries in the order the API sorted them.
 const groupByMonth = (rows, timeZone) => {
 	const months = new Map();
 	for (const row of rows) {

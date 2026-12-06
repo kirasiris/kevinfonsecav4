@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
-import { formatDateWithoutTime } from "befree-utilities";
+import LocalDate from "@/components/global/localdate";
 
 const ArticleHeader = ({ object = {}, url = `#!` }) => {
 	return (
 		<div className="mb-3">
 			<h1>{object?.data?.title}</h1>
 			<div className="text-muted fst-italic mb-2">
-				Posted&nbsp;on&nbsp;{formatDateWithoutTime(object?.data?.createdAt)}
+				Posted&nbsp;on&nbsp;
+				<LocalDate value={object?.data?.createdAt} />
 				{object?.data?.user?.username && (
 					<>
 						&nbsp;by&nbsp;

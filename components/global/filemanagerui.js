@@ -15,6 +15,7 @@ import {
 	buildKey,
 	fileNameOf,
 	fileUrlOf,
+	forceQuery,
 	idOf,
 	isEmptyPage,
 	isFailure,
@@ -1051,9 +1052,9 @@ export function useListActions({
 	const handleTrashIt = changeStatus("trash");
 	const handleScheduleIt = changeStatus("schedule");
 
-	const handleDeleteIt = async (item) => {
+	const handleDeleteIt = async (item, options) => {
 		const res = await runRowAction(item, "delete", [
-			`${endpoint}/${item?._id}/permanently`,
+			`${endpoint}/${item?._id}/permanently${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 			{},
@@ -1098,9 +1099,9 @@ export function useListActions({
 		return res;
 	};
 
-	const handleDeleteAll = async () => {
+	const handleDeleteAll = async (options) => {
 		const res = await runBulk(setDeletingAll, [
-			`${endpoint}/deleteall/permanently`,
+			`${endpoint}/deleteall/permanently${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 			bulkBody,
@@ -1149,14 +1150,14 @@ export function useFileActions({ list = {} } = {}) {
 
 	const isDeleting = (key) => deletingKeys.has(key);
 
-	const handleDeleteIt = async (item) => {
+	const handleDeleteIt = async (item, options) => {
 		if (!item?._id) return { status: "error", message: "This file has no id" };
 		if (deletingKeysRef.current.has(item.__key)) {
 			return { status: "error", message: "This file is still being deleted" };
 		}
 		setDeleting(item.__key, true);
 		const res = await safeFetch(
-			`/noadmin/files/${item._id}/permanently`,
+			`/noadmin/files/${item._id}/permanently${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 			{},
@@ -1193,8 +1194,11 @@ export function useFileActions({ list = {} } = {}) {
 		return res;
 	};
 
-	const handleDeleteAll = async () => {
-		const res = await runBulk(setDeletingAll, "/noadmin/files/deleteall");
+	const handleDeleteAll = async (options) => {
+		const res = await runBulk(
+			setDeletingAll,
+			`/noadmin/files/deleteall${forceQuery(options)}`,
+		);
 		if (!isMountedRef.current || isFailure(res)) return res;
 
 		clearList?.();

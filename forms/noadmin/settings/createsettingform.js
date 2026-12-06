@@ -1,8 +1,7 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
 import {
@@ -10,11 +9,18 @@ import {
 	fileUrlOf,
 	guessKind,
 	idOf,
+	isFailure,
+	safeFetch,
 } from "@/helpers/filemanagerhelpers";
 import {
 	FileBrowserModal,
 	useFileBrowser,
+	useIsMounted,
 } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const FIELD_LABELS = {
 	showcase_image: "Showcase Image",
@@ -28,11 +34,14 @@ const EMPTY_FIELD = { url: "", id: "", name: "" };
 
 const CreateSettingForm = ({ token = {}, auth = {} }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
 
 	// FormButtons reads useFormStatus, which only tracks `action` forms, so this
 	// onSubmit form has to hand it the pending state itself.
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const [files, setFiles] = useState({
 		showcase_image: EMPTY_FIELD,
@@ -74,34 +83,35 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 
 	const addSetting = async (e) => {
 		e.preventDefault();
+		if (submittingRef.current) return;
+		const form = e.target;
 
 		const typedOnly = FIELDS.filter((f) => files[f].url && !files[f].id);
 		if (typedOnly.length) {
-			toast.error(
+			setError(
 				`Pick ${typedOnly
 					.map((f) => FIELD_LABELS[f])
 					.join(", ")} from Files — a typed location has no file id to save`,
 			);
+			shakeElement(form);
 			return;
 		}
 
-		if (submittingRef.current) return;
-		submittingRef.current = true;
-		setIsSubmitting(true);
-		const form = e.target;
 		const formData = new FormData(form);
 
+		// favicon, logo and showcase_image are ObjectId paths, so "" fails the
+		// cast: an empty field is left out.
 		const rawFormData = {
 			author: formData.get("author"),
 			author_email: formData.get("author_email"),
 			site_url: formData.get("site_url"),
 			home_url: formData.get("home_url"),
-			favicon: formData.get("faviconId"),
-			logo: formData.get("logoId"),
+			favicon: formData.get("faviconId") || undefined,
+			logo: formData.get("logoId") || undefined,
 			charset: formData.get("charset"),
 			title: formData.get("title"),
 			text: formData.get("text"),
-			showcase_image: formData.get("showcase_imageId"),
+			showcase_image: formData.get("showcase_imageId") || undefined,
 			maintenance: formData.get("maintenance"),
 			address: formData.get("address"),
 			language: formData.get("language"),
@@ -131,7 +141,11 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 			},
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/settings`,
 			"POST",
 			"no-cache",
@@ -139,19 +153,28 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 			undefined,
 			false,
 			false,
-		).catch((err) => ({
-			status: "error",
-			message: err && err.message,
-		}));
+		);
 
-		if (!res || res.status === "error" || res.status === "fail") {
-			toast.error((res && res.message) || "Something went wrong");
-			setIsSubmitting(false);
-			submittingRef.current = false;
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the setting"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Setting created`);
-		router.push(`/noadmin/settings`);
+		startLeaving(() => router.push(`/noadmin/settings`));
+	};
+
+	const resetSetting = () => {
+		setError("");
+		setFiles({
+			showcase_image: EMPTY_FIELD,
+			favicon: EMPTY_FIELD,
+			logo: EMPTY_FIELD,
+		});
 	};
 
 	const fileField = (field) => {
@@ -224,7 +247,7 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 
 	return (
 		<>
-			<form className="row" onSubmit={addSetting}>
+			<form className="row" onSubmit={addSetting} onReset={resetSetting}>
 				<div className="col">
 					<label htmlFor="title" className="form-label">
 						Title
@@ -583,7 +606,15 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 						</div>
 					</div>
 					<br />
-					<FormButtons pending={isSubmitting} />
+					{error && (
+						<div
+							className="alert alert-danger py-2 px-3 mb-3 small"
+							role="alert"
+						>
+							{error}
+						</div>
+					)}
+					<FormButtons pending={isSubmitting || isLeaving} />
 				</div>
 			</form>
 			<FileBrowserModal

@@ -1,19 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const CreateChangelogForm = ({ token = {}, auth = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const addChangelog = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -28,7 +35,11 @@ const CreateChangelogForm = ({ token = {}, auth = {} }) => {
 			project: formData.get("project"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/changelogs`,
 			"POST",
 			"no-cache",
@@ -38,22 +49,20 @@ const CreateChangelogForm = ({ token = {}, auth = {} }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the changelog"));
+			shakeElement(form);
 			return;
 		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		setBtnText(btnText);
-		router.push(`/noadmin/changelogs`);
+		startLeaving(() => router.push(`/noadmin/changelogs`));
 	};
 
 	return (
-		<form className="row" onSubmit={addChangelog}>
+		<form className="row" onSubmit={addChangelog} onReset={() => setError("")}>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -156,7 +165,12 @@ const CreateChangelogForm = ({ token = {}, auth = {} }) => {
 					<option value={`trash`}>Trash</option>
 				</select>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

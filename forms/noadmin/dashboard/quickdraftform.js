@@ -2,9 +2,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const idOf = (value) => {
 	if (!value) return "";
@@ -83,26 +88,12 @@ const flattenCategoryTree = (list) => {
 
 const indentLabel = (node) => "\u2014\u00A0".repeat(node.depth) + node.title;
 
-const isFailedResponse = (res) =>
-	!res ||
-	res instanceof Error ||
-	res.status === "error" ||
-	res.status === "fail" ||
-	res.success === false;
-
 const CreateQuickDraftBlogForm = ({ token = {}, auth = {}, objects = [] }) => {
 	const router = useRouter();
-	const [isSubmitting, setIsSubmitting] = useState(false);
-
-	const isMountedRef = useRef(true);
+	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
-
-	useEffect(() => {
-		isMountedRef.current = true;
-		return () => {
-			isMountedRef.current = false;
-		};
-	}, []);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [error, setError] = useState("");
 
 	const blogCategories = useMemo(
 		() => toCategoryArray(objects).filter((c) => c.categoryType === "blog"),
@@ -120,11 +111,9 @@ const CreateQuickDraftBlogForm = ({ token = {}, auth = {}, objects = [] }) => {
 
 	const addBlog = async (e) => {
 		e.preventDefault();
-		if (isSubmitting.current) return;
+		if (submittingRef.current) return;
 		const form = e.currentTarget;
 		const formData = new FormData(form);
-		submittingRef.current = true;
-		setIsSubmitting(true);
 
 		const rawFormData = {
 			title: formData.get("title"),
@@ -146,37 +135,37 @@ const CreateQuickDraftBlogForm = ({ token = {}, auth = {}, objects = [] }) => {
 			postType: "blog",
 		};
 
-		try {
-			const res = await fetchurl(
-				`/noadmin/blogs`,
-				"POST",
-				"no-cache",
-				rawFormData,
-				undefined,
-				false,
-				false,
-			);
-			if (!isMountedRef.current) return;
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
 
-			if (isFailedResponse(res)) {
-				toast.error((res && res.message) || "Couldn't create the blog.");
-				return;
-			}
+		const res = await safeFetch(
+			`/noadmin/blogs`,
+			"POST",
+			"no-cache",
+			rawFormData,
+			undefined,
+			false,
+			false,
+		);
 
-			toast.success(`Blog created`);
-			form.reset();
-			router.refresh();
-		} catch (err) {
-			if (!isMountedRef.current) return;
-			toast.error((err && err.message) || "Couldn't create the blog.");
-		} finally {
-			submittingRef.current = false;
-			if (isMountedRef.current) setIsSubmitting(false);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the blog"));
+			shakeElement(form);
+			return;
 		}
+
+		toast.success(`Blog created`);
+		form.reset();
+		router.refresh();
 	};
 
 	return (
-		<form className="form" onSubmit={addBlog}>
+		<form className="form" onSubmit={addBlog} onReset={() => setError("")}>
 			<label htmlFor="blog-title" className="form-label">
 				Title
 			</label>
@@ -211,6 +200,11 @@ const CreateQuickDraftBlogForm = ({ token = {}, auth = {}, objects = [] }) => {
 				allowCreate={true}
 				categoryType="blog"
 			/>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
 			<FormButtons pending={isSubmitting} />
 		</form>
 	);
@@ -370,7 +364,7 @@ function CategoryField({
 			if (categoryType) body.categoryType = categoryType;
 
 			// fetchurl(url, method, cache, bodyData, signal, multipart, isRemote)
-			const res = await fetchurl(
+			const res = await safeFetch(
 				`/noadmin/categories`,
 				"POST",
 				"no-cache",
@@ -380,7 +374,7 @@ function CategoryField({
 				false,
 			);
 			if (!isMountedRef.current) return;
-			if (isFailedResponse(res)) {
+			if (isFailure(res)) {
 				throw new Error(
 					(res && res.message) || "Couldn't create the category.",
 				);

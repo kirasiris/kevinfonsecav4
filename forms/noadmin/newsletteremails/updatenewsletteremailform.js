@@ -1,10 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateNewsletterEmailForm = ({
 	token = {},
@@ -14,11 +19,15 @@ const UpdateNewsletterEmailForm = ({
 }) => {
 	const router = useRouter();
 
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const upgradeEmail = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -29,7 +38,11 @@ const UpdateNewsletterEmailForm = ({
 			status: formData.get("status"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/contactemails/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -39,22 +52,26 @@ const UpdateNewsletterEmailForm = ({
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the newsletter email"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Newsletter email updated`);
-		router.push(`/noadmin/newsletteremails`);
+		startLeaving(() => router.push(`/noadmin/newsletteremails`));
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeEmail}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeEmail}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="recipients" className="form-label">
 					To
@@ -62,11 +79,15 @@ const UpdateNewsletterEmailForm = ({
 				<select
 					id="recipients"
 					name="recipients"
-					defaultValue={object?.data?.users}
+					defaultValue={
+						Array.isArray(object?.data?.recipients)
+							? object.data.recipients
+							: []
+					}
 					className="form-select"
 					multiple
 				>
-					{objects?.data
+					{(objects?.data || [])
 						.filter((user) => user.email !== auth?.email)
 						.map((user) => (
 							<option key={user._id} value={user.name + "|" + user.email}>
@@ -116,7 +137,12 @@ const UpdateNewsletterEmailForm = ({
 					<option value={`trash`}>Trash</option>
 				</select>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

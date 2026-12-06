@@ -1,45 +1,29 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import {
+	isFailure,
+	safeFetch,
+	idOf,
+	toMention,
+	toLocalInputValue,
+} from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-
-const toId = (value) => {
-	if (!value) {
-		return "";
-	}
-	if (typeof value === "string" || typeof value === "number") {
-		return String(value);
-	}
-	return String(value._id || value.id || "");
-};
-
-const toMention = (value) =>
-	typeof value === "string" || typeof value === "number"
-		? { id: String(value), username: "" }
-		: { id: toId(value), username: value?.username || "" };
-
-const toLocalInputValue = (date) => {
-	const d = new Date(date);
-	if (Number.isNaN(d.getTime())) return "";
-	return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-		.toISOString()
-		.slice(0, 16);
-};
-
-const isFailedResponse = (res) =>
-	!res ||
-	res instanceof Error ||
-	res.status === "error" ||
-	res.status === "fail" ||
-	res.success === false;
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 	const router = useRouter();
-
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const recordId = object?.data?._id;
 	const initialStatus = object?.data?.status || "draft";
@@ -58,14 +42,20 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 		input.value = value;
 	}, [recordId, initialScheduledAt]);
 
-	useEffect(() => {
+	const statusSource = `${recordId}:${initialStatus}`;
+	const [syncedStatusSource, setSyncedStatusSource] = useState(statusSource);
+	if (syncedStatusSource !== statusSource) {
+		setSyncedStatusSource(statusSource);
 		setCurrentStatus(initialStatus);
+	}
+
+	useEffect(() => {
 		const form = selectRef.current?.form;
 		if (!form) return;
 		const onReset = () => setCurrentStatus(initialStatus);
 		form.addEventListener("reset", onReset);
 		return () => form.removeEventListener("reset", onReset);
-	}, [recordId, initialStatus]);
+	}, [initialStatus]);
 
 	const isScheduled = currentStatus === "scheduled";
 
@@ -75,8 +65,7 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 
 	const upgradeReview = async (e) => {
 		e.preventDefault();
-		if (isSubmitting) return;
-		setIsSubmitting(true);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -85,7 +74,7 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 		const tags = JSON.parse(formData.get("text_hashtags") || "[]");
 		const extras = JSON.parse(formData.get("text_files") || "[]");
 
-		const bodyUnchanged = text === (object.data.text || "");
+		const bodyUnchanged = text === (object?.data?.text || "");
 
 		const status = formData.get("status");
 		const scheduledAtLocal = formData.get("scheduledAt");
@@ -105,7 +94,7 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 			files: {
 				extras:
 					bodyUnchanged && !extras.length
-						? savedFiles.map(toId).filter(Boolean)
+						? savedFiles.map(idOf).filter(Boolean)
 						: extras,
 			},
 			status: status,
@@ -117,7 +106,11 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 			onModel: object?.data?.onModel,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/reviews/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -127,18 +120,27 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 			false,
 		);
 
-		if (isFailedResponse(res)) {
-			toast.error(res?.message || "Something went wrong");
-			setIsSubmitting(false);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the review"));
+			shakeElement(form);
 			return;
 		}
 
 		toast.success(`Review upgraded`);
-		router.push(`/nfabusiness/reviews`);
+		startLeaving(() => router.push(`/nfabusiness/reviews`));
 	};
 
 	return (
-		<form key={recordId} className="row" onSubmit={upgradeReview}>
+		<form
+			key={recordId}
+			className="row"
+			onSubmit={upgradeReview}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -174,7 +176,7 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 				<input
 					id="user"
 					name="user"
-					defaultValue={object?.data.user?._id || undefined}
+					defaultValue={object?.data?.user?._id || undefined}
 					type="text"
 					className="form-control mb-3"
 					placeholder="0123456789"
@@ -250,7 +252,12 @@ const UpdateReviewForm = ({ token = {}, auth = {}, object = {} }) => {
 					/>
 				</div>
 				<br />
-				<FormButtons pending={isSubmitting} />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

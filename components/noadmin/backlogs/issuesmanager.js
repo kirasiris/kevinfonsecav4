@@ -3,10 +3,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import Single from "./issuesingle";
 import IssueColumn from "./issuecolumn";
+import IssueEditModal from "./issueeditmodal";
+import IssueReadModal from "./issuereadmodal";
+import { useUserDirectory } from "./issueassignees";
 import { actionMessage } from "@/components/global/actionfeedback";
 import { useIsMounted } from "@/components/global/filemanagerui";
 import {
 	SEARCH_DELAY_MS,
+	forceQuery,
 	isEmptyPage,
 	isFailure,
 	safeFetch,
@@ -14,10 +18,13 @@ import {
 import {
 	ISSUES_PER_PAGE,
 	ISSUE_COLUMNS,
+	ISSUE_DEFAULT_TEXT,
 	ISSUE_VIEWS,
+	assigneeIdsOf,
 	boardKeys,
 	columnOfIssue,
 	emptyColumn,
+	issueByKey,
 	liveItems,
 	mergePage,
 	planMove,
@@ -101,9 +108,15 @@ const syncUrl = ({ view, keyword }) => {
 	);
 };
 
-const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
+const IssuesManager = ({
+	object = {},
+	objects = {},
+	users,
+	searchParams = {},
+}) => {
 	const isMountedRef = useIsMounted();
 	const backlogId = object?._id;
+	const directory = useUserDirectory(users);
 
 	const columnsRef = useRef(null);
 	if (columnsRef.current === null) columnsRef.current = seedColumns(objects);
@@ -256,6 +269,22 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 		[updateColumn],
 	);
 
+	const patchIssue = useCallback(
+		(key, patch) => {
+			const id = columnOfIssue(columnsRef.current, key);
+			if (!id) return;
+			updateColumn(id, (current) => ({
+				...current,
+				items: current.items.map((t) => {
+					if (t.__key !== key) return t;
+					const changes = typeof patch === "function" ? patch(t) : patch;
+					return changes ? { ...t, ...changes } : t;
+				}),
+			}));
+		},
+		[updateColumn],
+	);
+
 	const composeBlockedReason = (id) => {
 		if (filter.keyword) return "Clear the search to add issues.";
 		if (saving) return "Saving the last move...";
@@ -286,7 +315,7 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 				resourceId: backlogId,
 				onModel: "Backlog",
 				title: fields.title,
-				text: "No description",
+				text: ISSUE_DEFAULT_TEXT,
 				status: filterRef.current.view === "draft" ? "draft" : "published",
 				commented: false,
 				backlogStatus: id,
@@ -310,7 +339,12 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 								[id]: {
 									...current[id],
 									items: [
-										{ ...issue, __key: issue._id, __entering: true },
+										{
+											...issue,
+											text: ISSUE_DEFAULT_TEXT,
+											__key: issue._id,
+											__entering: true,
+										},
 										...current[id].items,
 									],
 									total:
@@ -352,7 +386,7 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 	);
 
 	const deleteIssue = useCallback(
-		async (issue) => {
+		async (issue, options) => {
 			const key = issue.__key;
 			if (busyRef.current.has(key) || savingRef.current) {
 				return {
@@ -362,7 +396,7 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 			}
 			setIssueBusy(key, "delete");
 			const res = await safeFetch(
-				`/noadmin/issues/${issue._id}/permanently`,
+				`/noadmin/issues/${issue._id}/permanently${forceQuery(options)}`,
 				"DELETE",
 				"no-cache",
 			);
@@ -375,10 +409,133 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 		[setIssueBusy],
 	);
 
+	const saveIssue = useCallback(
+		async (issue, fields, mentions) => {
+			const key = issue.__key;
+			if (busyRef.current.has(key) || savingRef.current) {
+				return {
+					status: "error",
+					message: "Wait for the current change to finish.",
+				};
+			}
+			setIssueBusy(key, "update");
+			const res = await safeFetch(
+				`/noadmin/issues/${issue._id}`,
+				"PUT",
+				"no-cache",
+				{
+					resourceId: issue.resourceId || backlogId,
+					onModel: issue.onModel || "Backlog",
+					...fields,
+					...(mentions === undefined ? {} : { mentions }),
+				},
+			);
+			setIssueBusy(key, null);
+			if (!isMountedRef.current || isFailure(res)) return res;
+			patchIssue(key, {
+				...fields,
+				slug: res?.data?.slug ?? issue.slug,
+				updatedAt: res?.data?.updatedAt ?? issue.updatedAt,
+			});
+			toast.success(`"${fields.title}" was updated.`);
+			setAnnouncement(`Updated "${fields.title}".`);
+			return res;
+		},
+		[backlogId, isMountedRef, patchIssue, setIssueBusy],
+	);
+
+	const assignIssue = useCallback(
+		async (issue, userId, assign) => {
+			const res = assign
+				? await safeFetch(
+						`/noadmin/issues/${issue._id}/assignees`,
+						"PUT",
+						"no-cache",
+						{ assignee: userId },
+					)
+				: await safeFetch(
+						`/noadmin/issues/${issue._id}/assignees/${userId}`,
+						"DELETE",
+						"no-cache",
+					);
+			if (!isMountedRef.current || isFailure(res)) return res;
+			patchIssue(issue.__key, (current) => {
+				const ids = assigneeIdsOf(current);
+				if (assign) {
+					return ids.includes(userId) ? null : { assignees: [...ids, userId] };
+				}
+				return ids.includes(userId)
+					? { assignees: ids.filter((id) => id !== userId) }
+					: null;
+			});
+			return res;
+		},
+		[isMountedRef, patchIssue],
+	);
+
 	/* ---------------------------------- Moves ------------------------------- */
 
 	const [focusKey, setFocusKey] = useState(null);
 	const clearFocusKey = useCallback(() => setFocusKey(null), []);
+
+	const [editing, setEditing] = useState(null);
+
+	const openEditor = useCallback((key) => {
+		const issue = issueByKey(columnsRef.current, key);
+		if (!issue || issue.__leaving) return;
+		setEditing({ key, issue, open: true });
+	}, []);
+
+	const closeEditor = useCallback(
+		() =>
+			setEditing((current) =>
+				current ? { ...current, open: false } : current,
+			),
+		[],
+	);
+
+	const handleEditorExited = () => {
+		const key = editing?.key;
+		setEditing(null);
+		const issue = key ? issueByKey(columnsRef.current, key) : null;
+		if (!issue || issue.__leaving) return;
+		if (issue.status && issue.status !== filterRef.current.view) {
+			markLeaving(key);
+		} else {
+			setFocusKey(key);
+		}
+	};
+
+	const editingIssue = editing
+		? issueByKey(columns, editing.key) || editing.issue
+		: null;
+
+	const [viewing, setViewing] = useState(null);
+
+	const openViewer = useCallback((key) => {
+		const issue = issueByKey(columnsRef.current, key);
+		if (!issue || issue.__leaving) return;
+		setViewing({ key, issue, open: true });
+	}, []);
+
+	const closeViewer = useCallback(
+		() =>
+			setViewing((current) =>
+				current ? { ...current, open: false } : current,
+			),
+		[],
+	);
+
+	const handleViewerExited = () => {
+		const key = viewing?.key;
+		setViewing(null);
+		const issue = key ? issueByKey(columnsRef.current, key) : null;
+		if (issue && !issue.__leaving) setFocusKey(key);
+	};
+
+	const viewingIssue = viewing
+		? issueByKey(columns, viewing.key) || viewing.issue
+		: null;
 
 	const moveIssue = useCallback(
 		async (key, toColumn, toIndex, { focus = false } = {}) => {
@@ -580,6 +737,7 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 										key={issue.__key}
 										issue={issue}
 										view={filter.view}
+										directory={directory.byId}
 										otherColumns={OTHER_COLUMNS[column.id]}
 										canMoveUp={index > 0}
 										canMoveDown={index < state.items.length - 1}
@@ -598,6 +756,8 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 										onDragEnd={handleDragEnd}
 										onMove={moveTo}
 										onMoveBy={moveBy}
+										onView={openViewer}
+										onEdit={openEditor}
 										onStatus={changeStatus}
 										onDelete={deleteIssue}
 										onDeleted={markLeaving}
@@ -613,6 +773,22 @@ const IssuesManager = ({ object = {}, objects = {}, searchParams = {} }) => {
 					{announcement}
 				</p>
 			</div>
+			<IssueReadModal
+				issue={viewingIssue}
+				show={Boolean(viewing?.open)}
+				directory={directory}
+				onHide={closeViewer}
+				onExited={handleViewerExited}
+			/>
+			<IssueEditModal
+				issue={editingIssue}
+				show={Boolean(editing?.open)}
+				directory={directory}
+				onHide={closeEditor}
+				onExited={handleEditorExited}
+				onSave={saveIssue}
+				onAssign={assignIssue}
+			/>
 		</div>
 	);
 };

@@ -1,11 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
-import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateBacklogForm = ({
 	token = {},
@@ -15,11 +19,15 @@ const UpdateBacklogForm = ({
 }) => {
 	const router = useRouter();
 
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const upgradeBacklog = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -30,7 +38,11 @@ const UpdateBacklogForm = ({
 			viewtype: formData.get("viewtype"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/backlogs/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -40,22 +52,26 @@ const UpdateBacklogForm = ({
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the backlog"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Backlog updated`);
-		router.push(`/noadmin/backlogs`);
+		startLeaving(() => router.push(`/noadmin/backlogs`));
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeBacklog}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeBacklog}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="blog-title" className="form-label">
 					Title
@@ -79,7 +95,7 @@ const UpdateBacklogForm = ({
 					name="text"
 					defaultValue={object?.data?.text}
 					defaultFiles={[]}
-					onModel="Playlist"
+					onModel="Backlog"
 					advancedTextEditor={false}
 					customPlaceholder="No description"
 					charactersLimit={99999}
@@ -116,7 +132,12 @@ const UpdateBacklogForm = ({
 					<option value={`roadmap`}>Roadmap</option>
 				</select>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

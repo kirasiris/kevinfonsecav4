@@ -1,11 +1,16 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateQuestionForm = ({
 	token = {},
@@ -15,11 +20,18 @@ const UpdateQuestionForm = ({
 }) => {
 	const router = useRouter();
 
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
+
+	const savedAnswers = object?.data?.answers || {};
+	const pollId = object?.data?.resourceId?._id || object?.data?.resourceId;
 
 	const upgradeQuestion = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -29,11 +41,15 @@ const UpdateQuestionForm = ({
 		answers.forEach((text, index) => {
 			if (text.trim()) {
 				const key = String.fromCharCode(65 + index); // Generate keys: 'A', 'B', 'C', etc.
-				options[key] = {
-					text,
-					votes: 0, // Initialize with 0 votes
-					voters: [], // Initialize with no voters
-				};
+				const saved = savedAnswers[key];
+				options[key] =
+					saved?.text === text
+						? { text, votes: saved.votes || 0, voters: saved.voters || [] }
+						: {
+								text,
+								votes: 0, // Initialize with 0 votes
+								voters: [], // Initialize with no voters
+							};
 			}
 		});
 
@@ -58,7 +74,11 @@ const UpdateQuestionForm = ({
 			answers: options,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/questions/${params.id}`,
 			"PUT",
 			"no-cache",
@@ -68,22 +88,28 @@ const UpdateQuestionForm = ({
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the poll question"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Poll question updated`);
-		router.push(`/noadmin/polls/read/${object?.data?.resourceId?._id}`);
+		startLeaving(() =>
+			router.push(pollId ? `/noadmin/polls/read/${pollId}` : `/noadmin/polls`),
+		);
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeQuestion}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeQuestion}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -119,7 +145,7 @@ const UpdateQuestionForm = ({
 						<input
 							id="answersA"
 							name="answers"
-							defaultValue={object?.data?.answers?.A?.text}
+							defaultValue={savedAnswers.A?.text}
 							type="text"
 							className="form-control mb-3"
 							placeholder=""
@@ -130,7 +156,7 @@ const UpdateQuestionForm = ({
 						<input
 							id="answersB"
 							name="answers"
-							defaultValue={object?.data?.answers?.A?.text}
+							defaultValue={savedAnswers.B?.text}
 							type="text"
 							className="form-control mb-3"
 							placeholder=""
@@ -143,7 +169,7 @@ const UpdateQuestionForm = ({
 						<input
 							id="answersC"
 							name="answers"
-							defaultValue={object?.data?.answers?.A?.text}
+							defaultValue={savedAnswers.C?.text}
 							type="text"
 							className="form-control mb-3"
 							placeholder=""
@@ -154,7 +180,7 @@ const UpdateQuestionForm = ({
 						<input
 							id="answersD"
 							name="answers"
-							defaultValue={object?.data?.answers?.A?.text}
+							defaultValue={savedAnswers.D?.text}
 							type="text"
 							className="form-control mb-3"
 							placeholder=""
@@ -180,7 +206,12 @@ const UpdateQuestionForm = ({
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

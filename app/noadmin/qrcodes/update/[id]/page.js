@@ -1,7 +1,14 @@
 import { notFound } from "next/navigation";
+import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import UpdateQRCodeForm from "@/forms/noadmin/qrcodes/updateqrcodeform";
 import List from "@/components/noadmin/qrcodes/list";
+
+async function getQRCode(params) {
+	const res = await fetchurl(`/global/qrcodes${params}`, "GET", "no-cache");
+	if (!res?.success) notFound();
+	return res;
+}
 
 async function getQRCodes(params) {
 	const res = await fetchurl(`/global/qrcodes${params}`, "GET", "no-cache");
@@ -16,13 +23,9 @@ const UpdateQRCode = async ({ params, searchParams }) => {
 	const sort = awtdSearchParams.sort || "-createdAt";
 
 	const [qrcode, qrcodes] = await Promise.all([
-		getQRCodes(`/${awtdParams.id}`),
+		getQRCode(`/${awtdParams.id}`),
 		getQRCodes(`?page=${page}&limit=${limit}&sort=${sort}`),
 	]);
-
-	if (!qrcode?.success) {
-		notFound();
-	}
 
 	return (
 		<div className="container-fluid px-0">
@@ -35,6 +38,12 @@ const UpdateQRCode = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="row">
 				<div className="col">
@@ -53,6 +62,7 @@ const UpdateQRCode = async ({ params, searchParams }) => {
 							searchedKeyword=""
 							objects={qrcodes}
 							searchParams={awtdSearchParams}
+							statusFilter=""
 						/>
 					</div>
 				</div>

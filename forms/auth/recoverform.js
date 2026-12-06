@@ -1,19 +1,28 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import FormButtons from "@/components/global/formbuttons";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { safeReturnPage } from "@/helpers/returnpage";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const RecoverForm = () => {
 	const router = useRouter();
 	const awtdSearchParams = useSearchParams();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const recoverAccount = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -22,7 +31,11 @@ const RecoverForm = () => {
 			website: process.env.NEXT_PUBLIC_WEBSITE_NAME,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/auth/forgotpassword`,
 			"POST",
 			"no-cache",
@@ -32,31 +45,27 @@ const RecoverForm = () => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not send the recovery email"));
+			shakeElement(form);
 			return;
 		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		setBtnText(btnText);
 		toast.success(
 			`An email has been sent to ${rawFormData.email} associated with this account`,
-			"bottom",
 		);
-		let returnpage = awtdSearchParams.get("returnpage");
-		router.push(returnpage || `/auth/profile`);
-	};
-
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+		const returnpage = safeReturnPage(
+			awtdSearchParams.get("returnpage"),
+			`/auth/profile`,
+		);
+		startLeaving(() => router.push(returnpage));
 	};
 
 	return (
-		<form onSubmit={recoverAccount}>
+		<form onSubmit={recoverAccount} onReset={() => setError("")}>
 			<label htmlFor="email" className="form-label">
 				Email
 			</label>
@@ -69,16 +78,12 @@ const RecoverForm = () => {
 				required
 				placeholder="john@doe.com"
 			/>
-			<button type="submit" className="btn btn-secondary btn-sm float-start">
-				{btnText}
-			</button>
-			<button
-				type="reset"
-				onClick={resetForm}
-				className="btn btn-secondary btn-sm float-end"
-			>
-				Reset
-			</button>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting || isLeaving} />
 		</form>
 	);
 };

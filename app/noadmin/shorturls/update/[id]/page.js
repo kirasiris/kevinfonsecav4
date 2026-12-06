@@ -40,12 +40,18 @@ const UpdateShortUrl = async ({ params, searchParams }) => {
 				filledLink=""
 				categoriesLink=""
 				categoryType=""
+				pendingLink=""
+				fbiDeniedLink=""
+				acquiredLink=""
+				disposedLink=""
+				activatedLink=""
+				disactivatedLink=""
 			/>
 			<div className="row">
 				<div className="col">
 					<UpdateShortUrlForm
-						currentpage={`/noadmin/shorturls?page=${page}&limit=${limit}&sort=${sort}`}
 						object={shorturl}
+						currentpage={`/noadmin/shorturls?page=${page}&limit=${limit}&sort=${sort}`}
 					/>
 				</div>
 				<div className="col-lg-10">
@@ -58,6 +64,7 @@ const UpdateShortUrl = async ({ params, searchParams }) => {
 							searchedKeyword=""
 							objects={shorturls}
 							searchParams={awtdSearchParams}
+							statusFilter=""
 							postType="short"
 						/>
 					</div>

@@ -1,15 +1,12 @@
 "use client";
 import { useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import DropdownButton from "react-bootstrap/DropdownButton";
 import LocalDate from "@/components/global/localdate";
 import DeleteModal from "@/components/global/deletemodal";
 import {
-	actionFailed,
-	flashElement,
-	shakeElement,
 	useRowMotion,
+	runWithFeedback,
 } from "@/components/global/actionfeedback";
 
 const Single = ({
@@ -50,17 +47,7 @@ const Single = ({
 
 	useRowMotion(rowRef, { id, leaving, entering, onLeft, onEntered });
 
-	const run = async (handler) => {
-		const res = await handler(object);
-		const node = rowRef.current;
-		if (!node) return;
-		if (actionFailed(res)) {
-			flashElement(node, "error");
-			shakeElement(node);
-		} else {
-			flashElement(node, "success");
-		}
-	};
+	const run = (handler) => runWithFeedback(rowRef, handler, object);
 
 	return (
 		<li
@@ -193,7 +180,7 @@ const Single = ({
 								as="button"
 								size="sm"
 								classStr={`dropdown-item`}
-								action={() => handleDelete(object)}
+								action={(id, sId, options) => handleDelete(object, options)}
 								itemTitle={object.title}
 								disabled={isBusy}
 								onDeleted={() => onDeleted(id)}

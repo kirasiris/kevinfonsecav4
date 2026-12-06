@@ -1,8 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
@@ -10,19 +10,22 @@ import {
 	MediaFilePicker,
 	useIsMounted,
 } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const CreateChapterForm = ({ token = {}, auth = {}, params = {} }) => {
 	const router = useRouter();
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
-
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const addChapter = async (e) => {
 		e.preventDefault();
 		if (submittingRef.current) return;
-		submittingRef.current = true;
-		setIsSubmitting(true);
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -72,7 +75,11 @@ const CreateChapterForm = ({ token = {}, auth = {}, params = {} }) => {
 			onModel: "Playlist",
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/videos`,
 			"POST",
 			"no-cache",
@@ -80,23 +87,23 @@ const CreateChapterForm = ({ token = {}, auth = {}, params = {} }) => {
 			undefined,
 			false,
 			false,
-		).catch((err) => ({
-			status: "error",
-			message: err && err.message,
-		}));
+		);
 
-		if (!res || res.status === "error" || res.status === "fail") {
-			toast.error((res && res.message) || "Something went wrong");
-			submittingRef.current = false;
-			if (isMountedRef.current) setIsSubmitting(false);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the chapter"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Anime chapter created`);
-		router.push(`/noadmin/animes/read/${params.id}`);
+		startLeaving(() => router.push(`/noadmin/animes/read/${params.id}`));
 	};
 
 	return (
-		<form className="row" onSubmit={addChapter}>
+		<form className="row" onSubmit={addChapter} onReset={() => setError("")}>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -434,7 +441,12 @@ const CreateChapterForm = ({ token = {}, auth = {}, params = {} }) => {
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons pending={isSubmitting} />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

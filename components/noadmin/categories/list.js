@@ -59,6 +59,9 @@ const List = ({
 		usageCountAllEndpoint: "/noadmin/maintenanceops/categories/allusagecount",
 	});
 
+	// The bulk routes act on every category their body matches, so without a
+	// categoryType they would reach the other types too. AdminCardHeaderMenu
+	// hides a bulk button whose handler is "".
 	const canRunBulk = categoryType !== "";
 
 	const emptyText =

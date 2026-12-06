@@ -1,21 +1,29 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import LiveCode from "@/components/noadmin/snippets/livecode";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const CreateSnippetForm = ({}) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const addSnippet = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -38,7 +46,11 @@ const CreateSnippetForm = ({}) => {
 					: null,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/snippets`,
 			"POST",
 			"no-cache",
@@ -48,22 +60,21 @@ const CreateSnippetForm = ({}) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the snippet"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Snippet created`);
-		router.push(`/noadmin/snippets`);
+		startLeaving(() => router.push(`/noadmin/snippets`));
 	};
 
 	return (
-		<form className="row" onSubmit={addSnippet}>
+		<form className="row" onSubmit={addSnippet} onReset={() => setError("")}>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -110,7 +121,12 @@ const CreateSnippetForm = ({}) => {
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 			<div className="mt-3 mb-3" />
 			<div className="col-lg-12">

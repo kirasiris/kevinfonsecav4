@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { revalidatePath } from "next/cache";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { redirect } from "next/navigation";
 import Sidebar from "@/layout/auth/sidebar";
 import Globalcontent from "@/layout/content";
 import Loading from "@/app/blog/loading";
 import QRC from "@/components/global/qrcode";
+import UpdateTwoFactorAuthenticationForm from "@/forms/auth/updatetwofactorauthenticationform";
 import Head from "@/app/head";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
@@ -15,24 +15,6 @@ const UpdateTwoFactorAuthentication = async ({ params, searchParams }) => {
 	// Redirect if user is not logged in
 	(auth?.error?.statusCode === 401 || !auth?.data?.isOnline) &&
 		redirect(`/auth/login`);
-
-	const activate = async (formData) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/auth/2fa/enable`, "PUT", "no-cache", {
-			website: "beFree",
-		});
-		revalidatePath(`/auth/edittwofactorauthentication`);
-	};
-
-	const disactivate = async (formData) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/auth/2fa/disable`, "PUT", "no-cache", {
-			website: "beFree",
-		});
-		revalidatePath(`/auth/edittwofactorauthentication`);
-	};
 
 	return (
 		<>
@@ -164,26 +146,9 @@ const UpdateTwoFactorAuthentication = async ({ params, searchParams }) => {
 													</p>
 												</>
 											)}
-										<form
-											action={
-												!auth?.data?.twoFactorTokenEnabled
-													? activate
-													: disactivate
-											}
-										>
-											<button
-												type={`submit`}
-												className={`btn btn-${
-													!auth?.data?.twoFactorTokenEnabled
-														? `secondary`
-														: `success`
-												} btn-sm float-start`}
-											>
-												{auth?.data?.twoFactorTokenEnabled
-													? "Enabled"
-													: "Disabled"}
-											</button>
-										</form>
+										<UpdateTwoFactorAuthenticationForm
+											enabled={Boolean(auth?.data?.twoFactorTokenEnabled)}
+										/>
 									</div>
 								</div>
 							</Globalcontent>

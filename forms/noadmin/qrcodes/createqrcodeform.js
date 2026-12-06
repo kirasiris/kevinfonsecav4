@@ -21,7 +21,7 @@ const emptyQrCode = {
 	imageheight: 100,
 };
 
-const CreateQrCodeForm = ({ auth = {} }) => {
+const CreateQRCodeForm = ({ auth = {} }) => {
 	const router = useRouter();
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
@@ -257,4 +257,4 @@ const CreateQrCodeForm = ({ auth = {} }) => {
 	);
 };
 
-export default CreateQrCodeForm;
+export default CreateQRCodeForm;

@@ -39,8 +39,6 @@ const toPlainText = (html) =>
 
 const excerpt = (html) => {
 	const text = toPlainText(html);
-	// Cut by code point: half an emoji is a lone surrogate, and
-	// encodeURIComponent throws on those.
 	const chars = Array.from(text);
 	if (chars.length <= EMAIL_EXCERPT_LENGTH) return text;
 	const cut = chars.slice(0, EMAIL_EXCERPT_LENGTH).join("");
@@ -124,8 +122,6 @@ const SHARE_NETWORKS = {
 const DEFAULT_NETWORKS = Object.keys(SHARE_NETWORKS);
 
 const openSharePopup = (event, { width, height }) => {
-	// Modified clicks keep the browser's new tab/window behavior, and touch
-	// devices keep the plain link so WhatsApp or Telegram can open their app.
 	const modified =
 		event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 	if (

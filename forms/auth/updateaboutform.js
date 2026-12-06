@@ -1,23 +1,35 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import FormButtons from "@/components/global/formbuttons";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 import MyTextArea from "@/components/global/myfinaltextarea";
 
 const UpdateAboutForm = ({ auth = {}, profiles = [] }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const [showPartner, setShowPartner] = useState(
 		auth?.data?.relationshipStatus === "taken",
 	);
 
-	const [btnText, setBtnText] = useState("Submit");
+	const partners = (profiles?.data || []).filter(
+		(excludedUser) => excludedUser._id !== auth?.data?._id,
+	);
 
 	const upgradeAbout = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -34,7 +46,11 @@ const UpdateAboutForm = ({ auth = {}, profiles = [] }) => {
 			tags: formData.get("tags"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/auth/updateabout`,
 			"PUT",
 			"no-cache",
@@ -43,26 +59,27 @@ const UpdateAboutForm = ({ auth = {}, profiles = [] }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update your account"));
+			shakeElement(form);
 			return;
 		}
 		toast.success("Account has been updated");
-		router.push(`/auth/profile`);
+		startLeaving(() => router.push(`/auth/profile`));
 	};
 
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+	const resetAbout = () => {
+		setError("");
+		setShowPartner(auth?.data?.relationshipStatus === "taken");
 	};
 
 	return (
-		<form onSubmit={upgradeAbout}>
+		<form onSubmit={upgradeAbout} onReset={resetAbout}>
 			<label htmlFor="name" className="form-label">
 				Name
 			</label>
@@ -130,7 +147,7 @@ const UpdateAboutForm = ({ auth = {}, profiles = [] }) => {
 						<option value="divorced">Divorced</option>
 					</select>
 				</div>
-				{showPartner && profiles.data.length >= 1 && (
+				{showPartner && partners.length >= 1 && (
 					<div className="col">
 						<label htmlFor="inRelationshipWith" className="form-label">
 							In&nbsp;Relationship&nbsp;With?
@@ -141,13 +158,11 @@ const UpdateAboutForm = ({ auth = {}, profiles = [] }) => {
 							defaultValue={auth?.data?.inRelationshipWith?._id}
 							className="form-select mb-3"
 						>
-							{profiles.data
-								.filter((excludedUser) => excludedUser._id !== auth.data._id)
-								.map((user) => (
-									<option key={user._id} value={user._id}>
-										{user.username}
-									</option>
-								))}
+							{partners.map((user) => (
+								<option key={user._id} value={user._id}>
+									{user.username}
+								</option>
+							))}
 						</select>
 					</div>
 				)}
@@ -214,16 +229,12 @@ const UpdateAboutForm = ({ auth = {}, profiles = [] }) => {
 				required
 				placeholder="html, css, javascript, php, etc"
 			/>
-			<button type="submit" className="btn btn-secondary btn-sm float-start">
-				{btnText}
-			</button>
-			<button
-				type="reset"
-				onClick={resetForm}
-				className="btn btn-secondary btn-sm float-end"
-			>
-				Reset
-			</button>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting || isLeaving} />
 		</form>
 	);
 };

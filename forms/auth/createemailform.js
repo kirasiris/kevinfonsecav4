@@ -1,18 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import FormButtons from "@/components/global/formbuttons";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const CreateEmailForm = ({}) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const addEmail = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -21,7 +29,11 @@ const CreateEmailForm = ({}) => {
 			website: process.env.NEXT_PUBLIC_WEBSITE_NAME,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/auth/emails/add`,
 			"PUT",
 			"no-cache",
@@ -31,28 +43,21 @@ const CreateEmailForm = ({}) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not add the email"));
+			shakeElement(form);
 			return;
 		}
-
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-
 		toast.success("Account has been updated");
-		router.push(`/auth/editsecurity`);
-	};
-
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+		startLeaving(() => router.push(`/auth/editsecurity`));
 	};
 
 	return (
-		<form onSubmit={addEmail}>
+		<form onSubmit={addEmail} onReset={() => setError("")}>
 			<label htmlFor="email" className="form-label">
 				Email
 			</label>
@@ -64,16 +69,12 @@ const CreateEmailForm = ({}) => {
 				className="form-control mb-3"
 				placeholder="john.doe@demo.com"
 			/>
-			<button type="submit" className="btn btn-secondary btn-sm float-start">
-				{btnText}
-			</button>
-			<button
-				type="reset"
-				onClick={resetForm}
-				className="btn btn-secondary btn-sm float-end"
-			>
-				Reset
-			</button>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting || isLeaving} />
 		</form>
 	);
 };

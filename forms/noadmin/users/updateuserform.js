@@ -1,38 +1,31 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch, toMention } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-
-const toId = (value) => {
-	if (!value) {
-		return "";
-	}
-	if (typeof value === "string" || typeof value === "number") {
-		return String(value);
-	}
-	return String(value._id || value.id || "");
-};
-
-const toMention = (value) =>
-	typeof value === "string" || typeof value === "number"
-		? { id: String(value), username: "" }
-		: { id: toId(value), username: value?.username || "" };
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const [showPartner, setShowPartner] = useState(
 		object?.data?.relationshipStatus === "taken",
 	);
 
-	const [btnText, setBtnText] = useState(`Submit`);
-
 	const upgradeUser = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -40,7 +33,7 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 		const mentions = JSON.parse(formData.get("text_users") || "[]");
 		const tags = JSON.parse(formData.get("text_hashtags") || "[]");
 
-		const bodyUnchanged = text === (object?.data?.text || "");
+		const bodyUnchanged = text === (object?.data?.bio || "");
 
 		const rawFormData = {
 			username: formData.get("username"),
@@ -64,20 +57,22 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 			tags: bodyUnchanged && !tags.length ? object?.data?.tags || [] : tags,
 			website: formData.get("website"),
 			// files: { avatar: formData.get("file") || undefined },
-			social: {
-				twitter: formData.get("twitter"),
-				facebook: formData.get("facebook"),
-				youtube: formData.get("youtube"),
-				instagram: formData.get("instagram"),
-				linkedin: formData.get("linkedin"),
-				steamId: formData.get("steamId"),
-				xboxId: formData.get("xboxId"),
-				indeed: formData.get("indeed"),
-			},
+			twitter: formData.get("twitter"),
+			facebook: formData.get("facebook"),
+			youtube: formData.get("youtube"),
+			instagram: formData.get("instagram"),
+			linkedin: formData.get("linkedin"),
+			steamId: formData.get("steamId"),
+			xboxId: formData.get("xboxId"),
+			indeed: formData.get("indeed"),
 			registeredFrom: process.env.NEXT_PUBLIC_WEBSITE_NAME,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/users/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -87,22 +82,26 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the user"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`User updated`);
-		router.push(`/noadmin/users`);
+		startLeaving(() => router.push(`/noadmin/users`));
+	};
+
+	const resetUser = () => {
+		setError("");
+		setShowPartner(object?.data?.relationshipStatus === "taken");
 	};
 
 	return (
-		<form key={object?.data?._id} onSubmit={upgradeUser}>
+		<form key={object?.data?._id} onSubmit={upgradeUser} onReset={resetUser}>
 			<div className="col">
 				<div className="col">
 					<label htmlFor="username" className="form-label">
@@ -177,7 +176,7 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 					<select
 						id="role"
 						name="role"
-						defaultValue={[object?.data?.role]}
+						defaultValue={object?.data?.role ?? []}
 						className="form-select"
 						multiple
 					>
@@ -195,6 +194,7 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 						<option value={`teacher`}>Teacher</option>
 						<option value={`student`}>Student</option>
 						<option value={`producer`}>Producer</option>
+						<option value={`developer`}>Developer</option>
 					</select>
 				</div>
 				<div className="col">
@@ -274,7 +274,7 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 						<option value={`divorced`}>Divorced</option>
 					</select>
 				</div>
-				{showPartner && objects.data.length >= 1 && (
+				{showPartner && objects?.data?.length >= 1 && (
 					<div className="col">
 						<label htmlFor="inRelationshipWith" className="form-label">
 							In Relationship With?
@@ -421,7 +421,7 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 					<input
 						id="linkedin"
 						name="linkedin"
-						defaultValue={object?.data?.social?.linkedin}
+						defaultValue={object?.data?.social?.linkedIn}
 						type="text"
 						className="form-control mb-3"
 						placeholder="https://www.linkedin.com/in/john-doe-12345678a/"
@@ -468,7 +468,12 @@ const UpdateUserForm = ({ auth = {}, object = {}, objects = [] }) => {
 				</div>
 			</div>
 			<br />
-			<FormButtons />
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting || isLeaving} />
 		</form>
 	);
 };

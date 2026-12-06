@@ -48,7 +48,6 @@ const List = ({
 		list,
 		endpoint: "/noadmin/qrcodes",
 		noun: "QR code",
-		nounPlural: "QR codes",
 		statusFilter,
 	});
 
@@ -71,9 +70,6 @@ const List = ({
 				handleTrashAllFunction={handleTrashAll}
 				handleDeleteAllFunction={handleDeleteAll}
 				classList=""
-				handleAllUsageCountEnabled={false}
-				handleAllUsageCount={undefined}
-				countingAll={false}
 				// isDirty={isDirty}
 				// saving={saving}
 				// handleSave={handleSave}

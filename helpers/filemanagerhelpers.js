@@ -39,6 +39,11 @@ export const idOf = (value) => {
 	return String(value);
 };
 
+export const toMention = (value) =>
+	typeof value === "string" || typeof value === "number"
+		? { id: String(value), username: "" }
+		: { id: idOf(value), username: value?.username || "" };
+
 export const toFileObject = (value) => {
 	if (!value) return null;
 	if (typeof value === "object") return idOf(value) ? value : null;
@@ -71,7 +76,6 @@ export const guessKind = (url, mime) => {
 	if (/\.(png|jpe?g|jfif|gif|webp|avif|svg|bmp)(\?|$)/.test(u)) return "image";
 	if (/\.(mp4|m4v|webm|mov|ogv)(\?|$)/.test(u)) return "video";
 	if (/\.(mp3|wav|m4a|aac|flac|oga|opus)(\?|$)/.test(u)) return "audio";
-	// .ogg can hold either; callers decide which player it gets.
 	if (/\.ogg(\?|$)/.test(u)) return "ogg";
 	if (/\.pdf(\?|$)/.test(u)) return "pdf";
 	return "file";
@@ -157,6 +161,9 @@ export const isFailure = (res) =>
 
 export const isEmptyPage = (res) =>
 	res?.status === "fail" && /does not exist/i.test(res?.message || "");
+
+export const forceQuery = (options) =>
+	options?.force === true ? "?force=true" : "";
 
 export const generateId = () => Math.random().toString(36).slice(2, 9);
 
@@ -278,6 +285,33 @@ export const uploadFileToServer = ({
 	return { res, xhr };
 };
 
+export const uploadInOrder = async (items, token, fields, onProgress) => {
+	const totalBytes = items.reduce((sum, item) => sum + item.blob.size, 0) || 1;
+	const stored = [];
+	let sentBytes = 0;
+	for (const item of items) {
+		const { res } = uploadFileToServer({
+			blob: item.blob,
+			filename: item.filename,
+			token,
+			fields: { ...fields, album: item.album },
+			onProgress: (percent) =>
+				onProgress(
+					Math.round(
+						((sentBytes + (item.blob.size * percent) / 100) * 100) / totalBytes,
+					),
+				),
+		});
+		const { file } = await res;
+		if (!file?.data?._id) {
+			throw new Error("The upload finished but no file came back");
+		}
+		stored.push(file.data);
+		sentBytes += item.blob.size;
+	}
+	return stored;
+};
+
 export const buildUploadedRecordEntry = ({
 	uploaded,
 	record,
@@ -343,6 +377,14 @@ export const scheduledAtFrom = (formData) => {
 	if (formData.get("status") !== "scheduled" || !local) return null;
 	const date = new Date(local);
 	return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
+export const toLocalInputValue = (date) => {
+	const d = new Date(date);
+	if (Number.isNaN(d.getTime())) return "";
+	return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+		.toISOString()
+		.slice(0, 16);
 };
 
 export const boolString = (value, fallback = true) => String(value ?? fallback);

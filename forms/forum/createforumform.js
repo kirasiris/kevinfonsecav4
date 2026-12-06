@@ -1,19 +1,27 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
-const CreateForumForm = ({ params, searchParams }) => {
+const CreateForumForm = ({ params = {}, searchParams = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const addForum = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -28,7 +36,11 @@ const CreateForumForm = ({ params, searchParams }) => {
 			commented: true,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/protected/forums`,
 			"POST",
 			"no-cache",
@@ -38,22 +50,21 @@ const CreateForumForm = ({ params, searchParams }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the forum"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Forum created`);
-		router.push(`/forum`);
+		startLeaving(() => router.push(`/forum`));
 	};
 
 	return (
-		<form className="row mb-5" onSubmit={addForum}>
+		<form className="row mb-5" onSubmit={addForum} onReset={() => setError("")}>
 			<div className="col">
 				<label htmlFor="blog-title" className="form-label">
 					Title
@@ -82,7 +93,12 @@ const CreateForumForm = ({ params, searchParams }) => {
 					isRequired={true}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

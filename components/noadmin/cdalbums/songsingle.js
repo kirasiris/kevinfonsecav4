@@ -231,7 +231,7 @@ const Single = ({
 								as="button"
 								size="sm"
 								classStr=""
-								action={() => handleDelete(object.raw)}
+								action={(id, sId, options) => handleDelete(object.raw, options)}
 								itemTitle={object.raw.title}
 								disabled={isBusy}
 								onDeleted={() => onDeleted(object.key)}

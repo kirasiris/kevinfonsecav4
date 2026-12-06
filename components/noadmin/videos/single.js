@@ -132,6 +132,7 @@ const Single = ({
 								size="sm"
 								classStr={`dropdown-item`}
 								action={handleDelete}
+								allowForce={false}
 								action2={() => {}}
 								objects={objects}
 								setObjects={setObjects}

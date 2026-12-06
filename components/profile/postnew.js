@@ -1,9 +1,15 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { toast } from "react-toastify";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 import UseDropzone from "./post/postdropzone";
 
 const PostNew = ({
@@ -15,54 +21,93 @@ const PostNew = ({
 	revalidateUrl = "",
 }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
+	const [formKey, setFormKey] = useState(0);
+	const [files, setFiles] = useState([]);
 
 	const [postData, setPostData] = useState({
-		postedto: auth?.data?._id !== params.id ? params.id : undefined,
 		privacy: "public",
 		title: "",
 		text: "",
 		address: "",
-		subType: searchParams.subType || undefined,
-		files: [],
 		commented: true,
 		status: "published",
 	});
 
 	const { privacy, title, text, address } = postData;
+	const pending = isSubmitting || isLeaving;
 
 	const resetForm = () => {
 		setPostData({
-			postedto: auth?.data?._id !== params.id ? params.id : undefined,
 			privacy: "public",
 			title: "",
 			text: "",
 			address: "",
-			subType: searchParams.subType || undefined,
-			files: [],
 			commented: true,
 			status: "published",
 		});
+		setFiles([]);
+		// The inputs only take a defaultValue and the dropzone keeps its own
+		// previews, so remounting the form is what empties them.
+		setFormKey((key) => key + 1);
 	};
 
-	const randomId = Math.random();
+	// The dropzone hands back the list it saw when the drop started plus the
+	// new uploads, so merge it: files that finished meanwhile stay.
+	const addUploadedFiles = ({ files: uploaded = [] }) => {
+		setFiles((current) => [
+			...new Set([...current, ...uploaded.filter(Boolean)]),
+		]);
+	};
 
 	const addPost = async (e) => {
 		e.preventDefault();
-		await fetchurl(
+		if (submittingRef.current) return;
+		const form = e.target;
+
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/protected/posts`,
 			"POST",
 			"no-cache",
-			postData,
+			{
+				...postData,
+				// The API calls postedto.toString() unconditionally and clears it
+				// itself on your own profile, so it always gets the profile's id.
+				postedto: params.id,
+				subType: searchParams.subType || undefined,
+				files: { extras: files.map((id) => ({ id })) },
+			},
 			undefined,
 			false,
 			false,
 		);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not share your post"));
+			shakeElement(form);
+			return;
+		}
+		toast.success("Post shared");
 		resetForm();
-		router.push(`${revalidateUrl}&new=${randomId}`, { scroll: false });
+		startLeaving(() =>
+			router.push(`${revalidateUrl}&new=${Math.random()}`, { scroll: false }),
+		);
 	};
 
 	return auth?.data?._id !== undefined ? (
-		<form onSubmit={addPost}>
+		<form key={formKey} onSubmit={addPost}>
 			<div className="card">
 				<div className="card-header">
 					<div className="float-start">
@@ -108,6 +153,7 @@ const PostNew = ({
 							id="privacy"
 							name="privacy"
 							className="form-control"
+							aria-label="Who can see this post"
 							defaultValue={privacy}
 							onChange={(e) => {
 								setPostData({
@@ -138,11 +184,13 @@ const PostNew = ({
 						type="text"
 						className="form-control mb-3"
 						placeholder="Untitled"
+						aria-label="Title"
 					/>
 					<textarea
 						id="text"
 						name="text"
 						className="form-control"
+						aria-label="Post text"
 						rows="5"
 						placeholder="Share something new. Now with #hashtags support, YAY!!!"
 						defaultValue={text}
@@ -163,8 +211,8 @@ const PostNew = ({
 							multipleFiles={true}
 							onModel="User"
 							object={object?.data}
-							objectData={postData}
-							setObjectData={setPostData}
+							objectData={{ files }}
+							setObjectData={addUploadedFiles}
 						/>
 					)}
 					{searchParams.subType === "videos" && (
@@ -177,8 +225,8 @@ const PostNew = ({
 							multipleFiles={false}
 							onModel="User"
 							object={object?.data}
-							objectData={postData}
-							setObjectData={setPostData}
+							objectData={{ files }}
+							setObjectData={addUploadedFiles}
 						/>
 					)}
 					{searchParams.subType === "audios" && <>Audios</>}
@@ -197,16 +245,26 @@ const PostNew = ({
 							type="text"
 							className="form-control mt-3"
 							placeholder="Enter address"
+							aria-label="Address"
 						/>
 					)}
 				</div>
 				<div className="card-footer">
+					{error && (
+						<div
+							className="alert alert-danger py-2 px-3 mb-2 small"
+							role="alert"
+						>
+							{error}
+						</div>
+					)}
 					<button
 						type="submit"
 						className="btn btn-secondary btn-sm"
-						disabled={title.length > 0 && text.length > 0 ? !true : !false}
+						aria-disabled={pending || !title || !text}
+						disabled={pending || !title || !text}
 					>
-						Submit
+						{pending ? "Processing..." : "Submit"}
 					</button>
 				</div>
 			</div>

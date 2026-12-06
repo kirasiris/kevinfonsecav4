@@ -5,7 +5,7 @@ import CreateShortUrlForm from "@/forms/noadmin/shorturls/createshorturlform";
 
 async function getShortUrls(params) {
 	const res = await fetchurl(
-		`/global/extras/shorturls${params}&postType=short`,
+		`/global/extras/tools/urls/regression${params}&postType=short`,
 		"GET",
 		"no-cache",
 	);
@@ -48,10 +48,7 @@ const AdminShortUrlsSearchIndex = async ({ params, searchParams }) => {
 			/>
 			<div className="row">
 				<div className="col">
-					<CreateShortUrlForm
-						auth={auth}
-						currentpage={`/noadmin/shorturls/search?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`}
-					/>
+					<CreateShortUrlForm auth={auth} />
 				</div>
 				<div className="col-lg-10">
 					<div className="card rounded-0">

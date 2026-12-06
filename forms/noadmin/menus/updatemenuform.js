@@ -1,20 +1,28 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateMenuForm = ({ object = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const upgradeMenu = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -38,7 +46,11 @@ const UpdateMenuForm = ({ object = {} }) => {
 					: null,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/menus/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -48,22 +60,26 @@ const UpdateMenuForm = ({ object = {} }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the menu"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Menu updated`);
-		router.push(`/noadmin/menus`);
+		startLeaving(() => router.push(`/noadmin/menus`));
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeMenu}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeMenu}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -123,7 +139,12 @@ const UpdateMenuForm = ({ object = {} }) => {
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

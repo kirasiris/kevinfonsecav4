@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import {
+	forceQuery,
 	isEmptyPage,
 	isFailure,
 	positiveNumber,
@@ -405,9 +406,9 @@ export function useAdminListActions({
 	);
 	const handleAssignReferralCode = rowAction("assignReferralCode");
 
-	const handleDeleteIt = async (item) => {
+	const handleDeleteIt = async (item, options) => {
 		const res = await runRowAction(item, "delete", [
-			`${endpoint}/${item?._id}/permanently`,
+			`${endpoint}/${item?._id}/permanently${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 		]);
@@ -450,9 +451,9 @@ export function useAdminListActions({
 		return res;
 	};
 
-	const handleDeleteAll = async () => {
+	const handleDeleteAll = async (options) => {
 		const res = await runBulk(setDeletingAll, [
-			`${endpoint}/deleteall/permanently`,
+			`${endpoint}/deleteall/permanently${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 			bulkBody,

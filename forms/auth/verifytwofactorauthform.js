@@ -1,18 +1,24 @@
 "use client";
-import { useState } from "react";
-import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { useRef, useState } from "react";
+import FormButtons from "@/components/global/formbuttons";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const VerifyTwoFactorAuthenticationForm = ({ auth = {} }) => {
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [error, setError] = useState("");
 	const [displayToken, setDisplayToken] = useState("");
 	const [displayText, setDisplayText] = useState(false);
 
-	const [btnText, setBtnText] = useState("Submit");
-
 	const verifyTFA = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -22,12 +28,16 @@ const VerifyTwoFactorAuthenticationForm = ({ auth = {} }) => {
 		};
 
 		if (!rawFormData.token) {
-			toast.error("Token cannot be empty");
-			setBtnText(btnText);
+			setError("Token cannot be empty");
+			shakeElement(form);
 			return;
 		}
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/auth/2fa/verify/${auth?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -36,28 +46,23 @@ const VerifyTwoFactorAuthenticationForm = ({ auth = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not verify the token"));
+			shakeElement(form);
 			return;
 		}
 		setDisplayText(true);
 		setDisplayToken(res?.data);
-		setBtnText(btnText);
-		resetForm();
-	};
-
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+		form.reset();
 	};
 
 	return (
-		<form onSubmit={verifyTFA}>
+		<form onSubmit={verifyTFA} onReset={() => setError("")}>
 			<div className="form-group">
 				<label htmlFor="token" className="form-label">
 					Token
@@ -75,27 +80,21 @@ const VerifyTwoFactorAuthenticationForm = ({ auth = {} }) => {
 				</div>
 			</div>
 			{displayText && (
-				<>
-					<p>
-						Please keep this code in a safe but accessible area. This is your{" "}
-						<b>BACKUP</b> code:
-						<br />
-						<code>{displayToken}</code>
-						<hr />
-						<b>You can now close this window</b>
-					</p>
-				</>
+				<div className="mb-3">
+					Please keep this code in a safe but accessible area. This is your{" "}
+					<b>BACKUP</b> code:
+					<br />
+					<code>{displayToken}</code>
+					<hr />
+					<b>You can now close this window</b>
+				</div>
 			)}
-			<button type="submit" className="btn btn-secondary btn-sm float-start">
-				{btnText}
-			</button>
-			<button
-				type="reset"
-				onClick={resetForm}
-				className="btn btn-secondary btn-sm float-end"
-			>
-				Reset
-			</button>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting} />
 		</form>
 	);
 };

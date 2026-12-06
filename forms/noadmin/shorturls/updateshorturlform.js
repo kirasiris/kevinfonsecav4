@@ -4,27 +4,12 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { isFailure, safeFetch, toMention } from "@/helpers/filemanagerhelpers";
 import { useIsMounted } from "@/components/global/filemanagerui";
 import {
 	actionMessage,
 	shakeElement,
 } from "@/components/global/actionfeedback";
-
-const toId = (value) => {
-	if (!value) {
-		return "";
-	}
-	if (typeof value === "string" || typeof value === "number") {
-		return String(value);
-	}
-	return String(value._id || value.id || "");
-};
-
-const toMention = (value) =>
-	typeof value === "string" || typeof value === "number"
-		? { id: String(value), username: "" }
-		: { id: toId(value), username: value?.username || "" };
 
 const UpdateShortUrlForm = ({ object = {}, currentpage = "" }) => {
 	const router = useRouter();

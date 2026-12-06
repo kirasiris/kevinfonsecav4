@@ -1,8 +1,11 @@
 "use client";
-import { useId } from "react";
+import { useId, useState } from "react";
 import Button from "react-bootstrap/Button";
 import Modal from "react-bootstrap/Modal";
 import { useConfirmAction } from "@/components/global/actionfeedback";
+import ForceDeleteSwitch, {
+	asksForForce,
+} from "@/components/global/forcedeleteswitch";
 
 const DeleteModal = ({
 	id = null,
@@ -20,8 +23,10 @@ const DeleteModal = ({
 	itemTitle = ``,
 	disabled = false,
 	onDeleted = () => {},
+	allowForce = true,
 }) => {
 	const titleId = useId();
+	const [force, setForce] = useState(false);
 
 	const runFollowUp = () => {
 		if (typeof action2 !== `function`) return;
@@ -34,7 +39,7 @@ const DeleteModal = ({
 
 	const { show, pending, error, bodyRef, open, close, confirm, handleExited } =
 		useConfirmAction({
-			action: () => action(id, sId),
+			action: () => action(id, sId, { force: allowForce && force }),
 			failText: "Could not delete it. Please try again.",
 			onSuccess: () => {
 				runFollowUp();
@@ -45,12 +50,22 @@ const DeleteModal = ({
 			onDone: onDeleted,
 		});
 
+	const openModal = () => {
+		setForce(false);
+		open();
+	};
+
+	const handleModalExited = () => {
+		setForce(false);
+		handleExited();
+	};
+
 	return (
 		<>
 			<Button
 				variant={`danger`}
 				size={size}
-				onClick={open}
+				onClick={openModal}
 				data-target={`deleteModal#${id}`}
 				as={as}
 				className={classStr}
@@ -65,7 +80,7 @@ const DeleteModal = ({
 			<Modal
 				show={show}
 				onHide={close}
-				onExited={handleExited}
+				onExited={handleModalExited}
 				backdrop={pending ? "static" : true}
 				keyboard={!pending}
 				animation={true}
@@ -86,12 +101,25 @@ const DeleteModal = ({
 					) : (
 						id
 					)}
+					{allowForce && (
+						<ForceDeleteSwitch
+							checked={force}
+							onChange={setForce}
+							disabled={pending}
+							help="Detaches it from every document that still references it, then deletes it."
+						/>
+					)}
 					{error && (
 						<div
 							className="alert alert-danger py-2 px-3 mt-3 mb-0 small"
 							role="alert"
 						>
 							{error}
+							{allowForce && !force && asksForForce(error) && (
+								<div className="mt-1">
+									Turn on <strong>Force delete</strong>, then try again.
+								</div>
+							)}
 						</div>
 					)}
 				</div>

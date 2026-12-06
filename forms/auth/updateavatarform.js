@@ -6,10 +6,16 @@ import { getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
 import {
 	isFailure,
 	safeFetch,
-	uploadFileToServer,
 	uploaderFields,
+	uploadInOrder,
 } from "@/helpers/filemanagerhelpers";
 import UseProgress from "@/components/global/useprogress";
+import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 import PictureEditor, {
 	isSamePictureEdit,
 	loadPictureImage,
@@ -41,33 +47,6 @@ const savedAvatarOf = (auth) => {
 	};
 };
 
-const uploadInOrder = async (items, token, fields, onProgress) => {
-	const totalBytes = items.reduce((sum, item) => sum + item.blob.size, 0) || 1;
-	const stored = [];
-	let sentBytes = 0;
-	for (const item of items) {
-		const { res } = uploadFileToServer({
-			blob: item.blob,
-			filename: item.filename,
-			token,
-			fields: { ...fields, album: item.album },
-			onProgress: (percent) =>
-				onProgress(
-					Math.round(
-						((sentBytes + (item.blob.size * percent) / 100) * 100) / totalBytes,
-					),
-				),
-		});
-		const { file } = await res;
-		if (!file?.data?._id) {
-			throw new Error("The upload finished but no file came back");
-		}
-		stored.push(file.data);
-		sentBytes += item.blob.size;
-	}
-	return stored;
-};
-
 const UpdateAvatarForm = ({ auth = {} }) => {
 	const router = useRouter();
 	const saved = useMemo(() => savedAvatarOf(auth), [auth]);
@@ -81,9 +60,10 @@ const UpdateAvatarForm = ({ auth = {} }) => {
 	const [editorStatus, setEditorStatus] = useState("loading");
 	const [uploadPercentage, setUploadPercentage] = useState(0);
 	const [isSubmitting, setIsSubmitting] = useState(false);
-	const [btnText, setBtnText] = useState("Submit");
 	const [error, setError] = useState("");
 
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
 	const fileInputRef = useRef(null);
 	const selectionRef = useRef(0);
 
@@ -135,14 +115,15 @@ const UpdateAvatarForm = ({ auth = {} }) => {
 
 	const upgradeAvatar = async (e) => {
 		e.preventDefault();
-		if (!canSave) return;
+		if (!canSave || submittingRef.current) return;
+		const form = e.target;
+		submittingRef.current = true;
 		selectionRef.current += 1;
 		setIsSubmitting(true);
 		setError("");
 		setUploadPercentage(0);
 		let picture;
 		try {
-			setBtnText("Preparing...");
 			picture = await loadPictureImage(source.url);
 			const settings = normalizePictureEdit(edit);
 			const avatar = await renderPicture(picture.image, settings, {
@@ -154,7 +135,6 @@ const UpdateAvatarForm = ({ auth = {} }) => {
 				? await preparePictureFile(source.file, picture.image)
 				: null;
 
-			setBtnText("Uploading...");
 			const token = await getAuthTokenOnServer();
 			const stored = await uploadInOrder(
 				[
@@ -167,43 +147,48 @@ const UpdateAvatarForm = ({ auth = {} }) => {
 			);
 			const originalId = original ? stored[0]._id : source.originalId;
 
-			setBtnText("Saving...");
 			const res = await safeFetch(`/auth/updateavatar`, "PUT", "no-cache", {
 				avatar: stored.at(-1)._id,
 				edit: { ...settings, original: originalId },
 			});
 			if (isFailure(res)) {
-				throw new Error(
-					res?.message || res?.error || "Your avatar could not be saved",
-				);
+				throw new Error(actionMessage(res, "Your avatar could not be saved"));
 			}
+			if (!isMountedRef.current) return;
 
 			setSource((current) => ({ ...current, originalId, file: null }));
 			if (fileInputRef.current) fileInputRef.current.value = "";
 			toast.success("Avatar updated");
 			router.refresh();
 		} catch (err) {
-			const message = err?.message || "Something went wrong during upload";
-			setError(message);
-			toast.error(message);
+			if (!isMountedRef.current) return;
+			setError(err?.message || "Something went wrong during upload");
+			shakeElement(form);
 		} finally {
+			submittingRef.current = false;
 			picture?.release();
 			setIsSubmitting(false);
-			setBtnText("Submit");
 		}
 	};
 
-	const resetForm = () => {
+	const resetAvatar = (e) => {
+		if (submittingRef.current) {
+			e.preventDefault();
+			return;
+		}
 		selectionRef.current += 1;
 		setSource({ url: saved.url, originalId: saved.originalId, file: null });
 		setEdit(saved.edit);
 		setError("");
-		if (fileInputRef.current) fileInputRef.current.value = "";
 	};
 
 	return (
 		<div className="card-body">
-			<form onSubmit={upgradeAvatar} aria-busy={isSubmitting}>
+			<form
+				onSubmit={upgradeAvatar}
+				onReset={resetAvatar}
+				aria-busy={isSubmitting}
+			>
 				<PictureEditor
 					src={source.url}
 					alt={`${auth?.data?.username || "Your"} avatar`}
@@ -234,28 +219,18 @@ const UpdateAvatarForm = ({ auth = {} }) => {
 					JPG, PNG, WebP or GIF of at least {MIN_AVATAR_SIZE} ×{" "}
 					{MIN_AVATAR_SIZE} px. Big photos are resized before uploading.
 				</div>
-				{error ? (
-					<div className="alert alert-danger py-2" role="alert">
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
 						{error}
 					</div>
-				) : null}
+				)}
 				<UseProgress percentage={uploadPercentage} />
 				<div className="d-flex justify-content-between">
-					<button
-						type="submit"
-						className="btn btn-secondary btn-sm"
+					<FormButtons
+						classList=""
+						pending={isSubmitting}
 						disabled={!canSave}
-					>
-						{btnText}
-					</button>
-					<button
-						type="button"
-						className="btn btn-secondary btn-sm"
-						onClick={resetForm}
-						disabled={isSubmitting}
-					>
-						Reset
-					</button>
+					/>
 				</div>
 			</form>
 		</div>

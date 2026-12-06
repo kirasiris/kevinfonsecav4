@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { fetchurl } from "@/helpers/setTokenOnServer";
+import { useIsMounted } from "@/components/global/filemanagerui";
 
 const API = "/api/v1/fediverse";
 
@@ -25,12 +26,23 @@ const request = async (url, method = "GET", body) => {
 };
 
 function HostedProfile({ data, pending, onToggle }) {
-	const [copied, setCopied] = useState(false);
+	const isMountedRef = useIsMounted();
+	const copyTimerRef = useRef(null);
+	const [copyLabel, setCopyLabel] = useState("Copy");
+
+	useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
 	const onCopy = async () => {
-		await navigator.clipboard.writeText(data.handle);
-		setCopied(true);
-		setTimeout(() => setCopied(false), 2000);
+		let label = "Copied";
+		try {
+			await navigator.clipboard.writeText(data.handle);
+		} catch {
+			label = "Copy failed";
+		}
+		if (!isMountedRef.current) return;
+		clearTimeout(copyTimerRef.current);
+		setCopyLabel(label);
+		copyTimerRef.current = setTimeout(() => setCopyLabel("Copy"), 2000);
 	};
 
 	return (
@@ -68,7 +80,7 @@ function HostedProfile({ data, pending, onToggle }) {
 							onClick={onCopy}
 						>
 							<i className="fa-regular fa-copy me-1" aria-hidden="true" />
-							{copied ? "Copied" : "Copy"}
+							{copyLabel}
 						</button>
 					</div>
 					<p className="text-muted small mb-0">
@@ -124,9 +136,13 @@ function ConnectForm({ pending, onConnect, label }) {
 
 const ConnectFediverseForm = ({ auth = {} }) => {
 	const params = useSearchParams();
-	const { data, mutate, isLoading } = useSWR(`${API}/status`, (url) =>
-		request(url),
-	);
+	const {
+		data,
+		error: loadError,
+		mutate,
+		isLoading,
+		isValidating,
+	} = useSWR(`${API}/status`, (url) => request(url));
 	const [error, setError] = useState(ERRORS[params.get("error")] || "");
 	const [pending, setPending] = useState(false);
 	const justConnected = params.get("connected") === "mastodon";
@@ -181,6 +197,28 @@ const ConnectFediverseForm = ({ auth = {} }) => {
 	};
 
 	if (isLoading) return <p className="text-muted">Loading…</p>;
+
+	if (loadError && !data) {
+		return (
+			<>
+				<h2 className="h5 card-title">Fediverse (Mastodon, Threads…)</h2>
+				<div
+					className="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0"
+					role="alert"
+				>
+					<span>{loadError.message}</span>
+					<button
+						type="button"
+						className="btn btn-outline-danger btn-sm"
+						onClick={() => mutate()}
+						disabled={isValidating}
+					>
+						{isValidating ? "Retrying…" : "Try again"}
+					</button>
+				</div>
+			</>
+		);
+	}
 
 	const connected = data?.connected;
 

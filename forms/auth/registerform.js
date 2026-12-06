@@ -1,19 +1,27 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import FormButtons from "@/components/global/formbuttons";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const RegisterForm = () => {
 	const router = useRouter();
 	const awtdSearchParams = useSearchParams();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const registerAccount = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -29,18 +37,22 @@ const RegisterForm = () => {
 		};
 
 		if (rawFormData.captcha !== "5") {
-			toast.error("There was an error, try again");
-			setBtnText(btnText);
+			setError("There was an error, try again");
+			shakeElement(form);
 			return;
 		}
 
 		if (rawFormData.password !== rawFormData.password2) {
-			toast.error(`Passwords do not match`);
-			setBtnText(btnText);
+			setError("Passwords do not match");
+			shakeElement(form);
 			return;
 		}
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/auth/register`,
 			"POST",
 			"no-cache",
@@ -50,32 +62,24 @@ const RegisterForm = () => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
 
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create your account"));
+			shakeElement(form);
 			return;
 		}
-		setBtnText(btnText);
 		toast.success("Account registered");
 		toast.success(
 			`An email has been sent to ${rawFormData.email}. Please verify account`,
 		);
-
-		router.push(`/auth/login`);
-	};
-
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+		startLeaving(() => router.push(`/auth/login`));
 	};
 
 	return (
-		<form onSubmit={registerAccount}>
+		<form onSubmit={registerAccount} onReset={() => setError("")}>
 			<label htmlFor="username" className="form-label">
 				Username
 			</label>
@@ -145,16 +149,12 @@ const RegisterForm = () => {
 				required
 				placeholder="0"
 			/>
-			<button type="submit" className="btn btn-secondary btn-sm float-start">
-				{btnText}
-			</button>
-			<button
-				type="reset"
-				onClick={resetForm}
-				className="btn btn-secondary btn-sm float-end"
-			>
-				Reset
-			</button>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting || isLeaving} />
 		</form>
 	);
 };

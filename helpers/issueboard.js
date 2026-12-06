@@ -42,6 +42,12 @@ export const ISSUE_VIEWS = [
 export const viewOf = (value) =>
 	ISSUE_VIEWS.some((view) => view.id === value) ? value : ISSUE_VIEWS[0].id;
 
+export const ISSUE_STATUSES = [
+	{ id: "published", label: "Published" },
+	{ id: "draft", label: "Draft" },
+	{ id: "trash", label: "Trash" },
+];
+
 export const ISSUE_TYPES = [
 	{ id: "task", label: "Task", icon: "fa-regular fa-circle-dot" },
 	{ id: "bug", label: "Bug", icon: "fa-solid fa-bug" },
@@ -116,10 +122,36 @@ export const issueColumnQuery = ({
 		sort: ISSUE_SORT,
 		skip: String(skip),
 		limit: String(limit),
+		decrypt: "true",
 	});
 	const literal = keyword.trim();
 	if (literal) params.set("keyword", escapeRegex(literal));
 	return `?${params}`;
+};
+
+export const ISSUE_DEFAULT_TEXT = "No description";
+
+export const USERS_PER_PAGE = 100;
+
+export const userDirectoryQuery = (page = 1) =>
+	`?${new URLSearchParams({
+		select: "name,username,files",
+		sort: "username",
+		page: String(page),
+		limit: String(USERS_PER_PAGE),
+	})}`;
+
+export const assigneeIdsOf = (issue) =>
+	(Array.isArray(issue?.assignees) ? issue.assignees : [])
+		.map((entry) => (typeof entry === "string" ? entry : entry?._id))
+		.filter(Boolean);
+
+export const issueByKey = (columns, key) => {
+	for (const column of Object.values(columns)) {
+		const issue = column.items.find((t) => t.__key === key);
+		if (issue) return issue;
+	}
+	return null;
 };
 
 export const emptyColumn = (overrides = {}) => ({

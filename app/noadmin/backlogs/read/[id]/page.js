@@ -2,7 +2,12 @@ import { notFound } from "next/navigation";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import IssuesManager from "@/components/noadmin/backlogs/issuesmanager";
-import { ISSUE_COLUMNS, issueColumnQuery, viewOf } from "@/helpers/issueboard";
+import {
+	ISSUE_COLUMNS,
+	issueColumnQuery,
+	userDirectoryQuery,
+	viewOf,
+} from "@/helpers/issueboard";
 
 async function getBacklog(params) {
 	const res = await fetchurl(`/global/backlogs${params}`, "GET", "no-cache");
@@ -12,6 +17,11 @@ async function getBacklog(params) {
 
 async function getIssues(params) {
 	const res = await fetchurl(`/global/issues${params}`, "GET", "no-cache");
+	return res instanceof Error ? { success: false, message: res.message } : res;
+}
+
+async function getUsers(params) {
+	const res = await fetchurl(`/global/users${params}`, "GET", "no-cache");
 	return res instanceof Error ? { success: false, message: res.message } : res;
 }
 
@@ -26,8 +36,9 @@ const ReadBacklog = async ({ params, searchParams }) => {
 			: "";
 
 	const backlog = await getBacklog(`/${awtdParams.id}`);
-	const pages = await Promise.all(
-		ISSUE_COLUMNS.map((column) =>
+	const [users, ...pages] = await Promise.all([
+		getUsers(userDirectoryQuery()),
+		...ISSUE_COLUMNS.map((column) =>
 			getIssues(
 				issueColumnQuery({
 					backlogId: backlog?.data?._id,
@@ -37,7 +48,7 @@ const ReadBacklog = async ({ params, searchParams }) => {
 				}),
 			),
 		),
-	);
+	]);
 	const issues = Object.fromEntries(
 		ISSUE_COLUMNS.map((column, index) => [column.id, pages[index]]),
 	);
@@ -57,6 +68,7 @@ const ReadBacklog = async ({ params, searchParams }) => {
 					<IssuesManager
 						object={backlog?.data}
 						objects={issues}
+						users={users}
 						searchParams={awtdSearchParams}
 					/>
 				</div>

@@ -1,17 +1,23 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const ContactForm = () => {
-	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [error, setError] = useState("");
 
 	const createContact = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 
 		const form = e.target;
 		const formData = new FormData(form);
@@ -26,12 +32,16 @@ const ContactForm = () => {
 		};
 
 		if (rawFormData.captcha !== "5") {
-			toast.error("There was an error, try again");
-			setBtnText(btnText);
+			setError("Wrong captcha answer, try again");
+			shakeElement(form);
 			return;
 		}
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/global/contactemails`,
 			"POST",
 			"no-cache",
@@ -40,28 +50,26 @@ const ContactForm = () => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		setBtnText(btnText);
-		toast.success("Email sent");
-		resetForm();
-		router.push(`/contact`);
-	};
 
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not send the email"));
+			shakeElement(form);
+			return;
+		}
+		toast.success("Email sent");
+		form.reset();
 	};
 
 	return (
-		<form className="card" onSubmit={createContact}>
+		<form
+			className="card"
+			onSubmit={createContact}
+			onReset={() => setError("")}
+		>
 			<div className="card-header">Contact form</div>
 			<div className="card-body">
 				<div className="row">
@@ -134,18 +142,17 @@ const ContactForm = () => {
 					required
 					placeholder="0"
 				/>
+				{error && (
+					<div
+						className="alert alert-danger py-2 px-3 mt-3 mb-0 small"
+						role="alert"
+					>
+						{error}
+					</div>
+				)}
 			</div>
 			<div className="card-footer">
-				<button type="submit" className="btn btn-secondary btn-sm float-start">
-					{btnText}
-				</button>
-				<button
-					type="reset"
-					onClick={resetForm}
-					className="btn btn-secondary btn-sm float-end"
-				>
-					Reset
-				</button>
+				<FormButtons pending={isSubmitting} />
 			</div>
 		</form>
 	);

@@ -1,8 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
 import {
@@ -10,17 +9,21 @@ import {
 	fileUrlOf,
 	guessKind,
 	idOf,
+	isFailure,
 	kindOf,
 	readJsonList,
+	safeFetch,
 } from "@/helpers/filemanagerhelpers";
 import {
 	FileBrowserModal,
 	useFileBrowser,
 	useIsMounted,
 } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
-// The files API has no OR filter (`format_type=image,application` fails), so
-// each kind gets its own exact query and the modal switches between them.
 const FILE_KINDS = {
 	image: {
 		label: "Images",
@@ -31,8 +34,6 @@ const FILE_KINDS = {
 	pdf: { label: "PDFs", noun: "PDF", icon: "fa-file-pdf", query: "format=pdf" },
 };
 
-// Storage URLs don't always end in ".pdf", so the kind recorded when the file
-// was picked wins over guessing from the URL.
 const displayKindOf = (value) => value.kind || guessKind(value.url);
 const pickerKindOf = (value) =>
 	displayKindOf(value) === "pdf" ? "pdf" : "image";
@@ -59,7 +60,6 @@ const hydrateFields = (data) => ({
 	credentialURL: normalizeFileValue(data && data.credentialURL),
 });
 
-// Dates are stored at UTC midnight, so format in UTC or the day can shift.
 const toDateInput = (value) =>
 	value ? new Date(value).toLocaleDateString("en-CA", { timeZone: "UTC" }) : "";
 
@@ -73,30 +73,23 @@ const UpdateCertificateForm = ({
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
 
-	// FormButtons reads useFormStatus, which only tracks `action` forms, so this
-	// onSubmit form has to hand it the pending state itself.
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const certificateId = object?.data?._id;
 
-	// Prefilled synchronously so populated refs never flash an empty input
 	const [files, setFiles] = useState(() => hydrateFields(object?.data));
 
 	const fileBrowser = useFileBrowser({ kinds: FILE_KINDS });
 	const [fileTarget, setFileTarget] = useState("");
 
-	/* ---- Prefill from the DB record ---------------------------------------- */
-
-	// Re-seed the controlled inputs if the record arrives (or changes) after mount
 	useEffect(() => {
 		if (!object?.data) return;
 		setFiles(hydrateFields(object.data));
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [certificateId]);
 
-	/* ---- File manager ------------------------------------------------------ */
-
-	// Opens on the current file's kind so a saved PDF is visible as "Current".
 	const openFileManager = (target) => {
 		setFileTarget(target);
 		fileBrowser.openFileManager(
@@ -104,7 +97,6 @@ const UpdateCertificateForm = ({
 		);
 	};
 
-	// Takes the item directly so double-click doesn't read a stale selection.
 	const applyFile = (item) => {
 		if (!item || !fileTarget) return;
 		setFiles((prev) => ({
@@ -133,7 +125,6 @@ const UpdateCertificateForm = ({
 		setFiles((prev) => ({ ...prev, [field]: original }));
 	};
 
-	// Compares urls too, so a typed location (no id) still offers Undo.
 	const isDirty = (field) => {
 		const original = normalizeFileValue(object?.data?.[field]);
 		return files[field].id !== original.id || files[field].url !== original.url;
@@ -141,20 +132,20 @@ const UpdateCertificateForm = ({
 
 	const upgradeCertificate = async (e) => {
 		e.preventDefault();
+		if (submittingRef.current) return;
+		const form = e.target;
+
 		const typedOnly = FIELDS.filter((f) => files[f].url && !files[f].id);
 		if (typedOnly.length) {
-			toast.error(
+			setError(
 				`Pick ${typedOnly
 					.map((f) => FIELD_LABELS[f])
 					.join(", ")} from Files — a typed location has no file id to save`,
 			);
+			shakeElement(form);
 			return;
 		}
 
-		if (submittingRef.current) return;
-		submittingRef.current = true;
-		setIsSubmitting(true);
-		const form = e.target;
 		const formData = new FormData(form);
 
 		const rawFormData = {
@@ -170,7 +161,11 @@ const UpdateCertificateForm = ({
 			tags: readJsonList(formData, "text_hashtags"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/companies/${params.id}/certificates/${certificateId}`,
 			"PUT",
 			"no-cache",
@@ -178,19 +173,24 @@ const UpdateCertificateForm = ({
 			undefined,
 			false,
 			false,
-		).catch((err) => ({
-			status: "error",
-			message: err && err.message,
-		}));
+		);
 
-		if (!res || res.status === "error" || res.status === "fail") {
-			toast.error((res && res.message) || "Something went wrong");
-			submittingRef.current = false;
-			if (isMountedRef.current) setIsSubmitting(false);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the certificate"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Certificate updated`);
-		router.push(`/nfabusiness/companies/read/${params.id}`);
+		startLeaving(() => router.push(`/nfabusiness/companies/read/${params.id}`));
+	};
+
+	const resetCertificate = () => {
+		setError("");
+		setFiles(hydrateFields(object?.data));
 	};
 
 	const fileField = (field) => {
@@ -267,10 +267,6 @@ const UpdateCertificateForm = ({
 								aria-hidden="true"
 							/>
 						)}
-						{/* <span className="text-truncate">
-							{value.name || value.url}
-							{value.id ? " · " + value.id : " · manual location"}
-						</span> */}
 					</div>
 				) : (
 					<div className="mb-3 small text-body-secondary">No file selected</div>
@@ -281,7 +277,11 @@ const UpdateCertificateForm = ({
 
 	return (
 		<>
-			<form key={certificateId} onSubmit={upgradeCertificate}>
+			<form
+				key={certificateId}
+				onSubmit={upgradeCertificate}
+				onReset={resetCertificate}
+			>
 				<div className="row">
 					<div className="col">
 						<label htmlFor="name" className="form-label">
@@ -385,7 +385,12 @@ const UpdateCertificateForm = ({
 						/>
 					</div>
 				</div>
-				<FormButtons pending={isSubmitting} />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</form>
 			<FileBrowserModal
 				browser={fileBrowser}

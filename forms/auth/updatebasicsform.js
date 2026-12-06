@@ -1,18 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import FormButtons from "@/components/global/formbuttons";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateBasicsForm = ({ auth = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const upgradeBasics = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
-
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -24,13 +32,17 @@ const UpdateBasicsForm = ({ auth = {} }) => {
 			twitter: formData.get("twitter"),
 			youtube: formData.get("youtube"),
 			instagram: formData.get("instagram"),
-			linkedin: formData.get("linkedin"),
+			linkedIn: formData.get("linkedIn"),
 			steamId: formData.get("steamId"),
 			xboxId: formData.get("xboxId"),
 			indeed: formData.get("indeed"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/auth/updatebasics`,
 			"PUT",
 			"no-cache",
@@ -39,26 +51,22 @@ const UpdateBasicsForm = ({ auth = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update your account"));
+			shakeElement(form);
 			return;
 		}
 		toast.success("Account has been updated");
-		router.push(`/auth/profile`);
-	};
-
-	const resetForm = (e) => {
-		e.target.closest("form").reset();
+		startLeaving(() => router.push(`/auth/profile`));
 	};
 
 	return (
-		<form onSubmit={upgradeBasics}>
+		<form onSubmit={upgradeBasics} onReset={() => setError("")}>
 			<label htmlFor="username" className="form-label">
 				Username
 			</label>
@@ -167,13 +175,13 @@ const UpdateBasicsForm = ({ auth = {} }) => {
 					/>
 				</div>
 				<div className="col">
-					<label htmlFor="linkedin" className="form-label">
+					<label htmlFor="linkedIn" className="form-label">
 						LinkedIn
 					</label>
 					<input
-						id="linkedin"
-						name="linkedin"
-						defaultValue={auth?.data?.social?.linkedin}
+						id="linkedIn"
+						name="linkedIn"
+						defaultValue={auth?.data?.social?.linkedIn}
 						type="text"
 						className="form-control mb-3"
 						placeholder="https://www.linkedin.com/in/john-doe-12345678a/"
@@ -221,16 +229,12 @@ const UpdateBasicsForm = ({ auth = {} }) => {
 					/>
 				</div>
 			</div>
-			<button type="submit" className="btn btn-secondary btn-sm float-start">
-				{btnText}
-			</button>
-			<button
-				type="reset"
-				onClick={resetForm}
-				className="btn btn-secondary btn-sm float-end"
-			>
-				Reset
-			</button>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
+			<FormButtons pending={isSubmitting || isLeaving} />
 		</form>
 	);
 };

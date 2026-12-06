@@ -1,19 +1,27 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const CreateAcquisitionDisposalForm = ({ token = "", auth = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const addAcquisitionDisposal = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -35,11 +43,18 @@ const CreateAcquisitionDisposalForm = ({ token = "", auth = {} }) => {
 			text: formData.get("text"),
 			mentions: JSON.parse(formData.get("text_users") || "[]"),
 			tags: JSON.parse(formData.get("text_hashtags") || "[]"),
+			files: {
+				extras: JSON.parse(formData.get("text_files") || "[]"),
+			},
 			status: formData.get("status"),
 			orderingNumber: formData.get("orderingNumber"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/weaponacquisitionsdisposals`,
 			"POST",
 			"no-cache",
@@ -48,22 +63,31 @@ const CreateAcquisitionDisposalForm = ({ token = "", auth = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(
+				actionMessage(
+					res,
+					"Could not create the weapon acquisition and disposal",
+				),
+			);
+			shakeElement(form);
 			return;
 		}
 		toast.success("Weapon acquistion and disposal created");
-		router.push(`/nfabusiness/acquisitionsdisposals`);
+		startLeaving(() => router.push(`/nfabusiness/acquisitionsdisposals`));
 	};
 
 	return (
-		<form className="row" onSubmit={addAcquisitionDisposal}>
+		<form
+			className="row"
+			onSubmit={addAcquisitionDisposal}
+			onReset={() => setError("")}
+		>
 			<div className="col-lg-6">
 				<h6 className="display-6">Description</h6>
 				<label htmlFor="manufacturer" className="form-label">
@@ -306,7 +330,12 @@ const CreateAcquisitionDisposalForm = ({ token = "", auth = {} }) => {
 						/>
 					</div>
 				</div>
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

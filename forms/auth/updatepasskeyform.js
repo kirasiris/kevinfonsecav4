@@ -1,23 +1,38 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
 import { startRegistration } from "@simplewebauthn/browser";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
+
+const passkeyErrorMessage = (err) => {
+	if (err?.name === "NotAllowedError") {
+		return "The passkey setup was cancelled or not permitted. Make sure FaceID, fingerprint, or PIN is set up on this device.";
+	}
+	if (err?.name === "InvalidStateError") {
+		return "This device already has a passkey for your account.";
+	}
+	return err?.message || "Your passkey could not be created";
+};
 
 const UpdatePasskeyForm = ({ auth = {} }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
-	const [btnText, setBtnText] = useState("Submit");
+	const biometricsEnabled = Boolean(auth?.data?.biometricsEnabled);
+	const pending = isSubmitting || isLeaving;
 
-	const activate = async (e) => {
-		e.preventDefault();
-		setBtnText(`Processing...`);
-
-		// const form = e.target;
-		// const formData = new FormData(form);
-
-		const res = await fetchurl(
+	const activate = async () => {
+		const res = await safeFetch(
 			`/auth/2fa/passkey/enable`,
 			"PUT",
 			"no-cache",
@@ -26,22 +41,23 @@ const UpdatePasskeyForm = ({ auth = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
+		if (isFailure(res)) {
+			return actionMessage(res, "Could not start the passkey setup");
 		}
 
-		// Pull biometricOptions from user
-		const attestResponse = await startRegistration(res?.biometricOptions);
+		let attestResponse;
+
+		try {
+			// Pull biometricOptions from user
+			attestResponse = await startRegistration({
+				optionsJSON: res?.biometricOptions,
+			});
+		} catch (err) {
+			return passkeyErrorMessage(err);
+		}
 
 		// Verify
-		const passkeyVerification = await fetchurl(
+		const passkeyVerification = await safeFetch(
 			`/auth/2fa/passkey/validate/${auth?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -53,31 +69,21 @@ const UpdatePasskeyForm = ({ auth = {} }) => {
 			false,
 			false,
 		);
-
-		if (passkeyVerification.status === "error") {
-			toast.error(passkeyVerification.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (passkeyVerification.status === "fail") {
-			toast.error(passkeyVerification.message);
-			setBtnText(btnText);
-			return;
+		if (isFailure(passkeyVerification)) {
+			return actionMessage(
+				passkeyVerification,
+				"Your passkey could not be verified",
+			);
 		}
 
 		if (passkeyVerification.data) {
 			toast.success("Passkey registered");
 		}
-
-		toast.success("Account has been updated");
-		router.push(`/auth/profile`);
+		return "";
 	};
 
-	const disactivate = async (e) => {
-		e.preventDefault();
-		setBtnText(`Processing`);
-
-		const res = await fetchurl(
+	const disactivate = async () => {
+		const res = await safeFetch(
 			`/auth/2fa/passkey/disable`,
 			"PUT",
 			"no-cache",
@@ -88,28 +94,49 @@ const UpdatePasskeyForm = ({ auth = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
+		return isFailure(res)
+			? actionMessage(res, "Could not turn off your passkey")
+			: "";
+	};
 
+	const togglePasskey = async (e) => {
+		e.preventDefault();
+		if (submittingRef.current) return;
+		const form = e.target;
+
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const failure = await (biometricsEnabled ? disactivate() : activate());
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (failure) {
+			setError(failure);
+			shakeElement(form);
+			return;
+		}
 		toast.success("Account has been updated");
-		router.push(`/auth/profile`);
+		startLeaving(() => router.push(`/auth/profile`));
 	};
 
 	return (
-		<form onSubmit={!auth?.data?.biometricsEnabled ? activate : disactivate}>
+		<form onSubmit={togglePasskey}>
+			{error && (
+				<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+					{error}
+				</div>
+			)}
 			<button
 				type="submit"
-				className={`btn btn-${!auth?.data?.biometricsEnabled ? `secondary` : `success`} btn-sm float-start`}
+				className={`btn btn-${!biometricsEnabled ? `secondary` : `success`} btn-sm float-start`}
+				aria-disabled={pending}
+				disabled={pending}
 			>
-				{auth?.data?.biometricsEnabled ? "Enabled" : "Disabled"}
+				{pending ? "Processing..." : biometricsEnabled ? "Enabled" : "Disabled"}
 			</button>
 		</form>
 	);

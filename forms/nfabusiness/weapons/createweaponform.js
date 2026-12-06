@@ -1,10 +1,15 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const CreateWeaponForm = ({ token = "", auth = {} }) => {
 	const router = useRouter();
@@ -13,7 +18,11 @@ const CreateWeaponForm = ({ token = "", auth = {} }) => {
 		files: [""],
 	});
 
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const { files } = rawFiles;
 
@@ -41,9 +50,14 @@ const CreateWeaponForm = ({ token = "", auth = {} }) => {
 		});
 	};
 
+	const handleReset = () => {
+		setError("");
+		setRawFiles({ files: [""] });
+	};
+
 	const addWeapon = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -56,10 +70,17 @@ const CreateWeaponForm = ({ token = "", auth = {} }) => {
 			nfaClassification: formData.get("nfaClassification"),
 			text: formData.get("text"),
 			tags: JSON.parse(formData.get("text_hashtags") || "[]"),
-			files: formData.getAll("files[]"),
+			files: formData
+				.getAll("files[]")
+				.map((url) => url.trim())
+				.filter(Boolean),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/weapons`,
 			"POST",
 			"no-cache",
@@ -68,22 +89,22 @@ const CreateWeaponForm = ({ token = "", auth = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the weapon"));
+			shakeElement(form);
 			return;
 		}
 		toast.success("Weapon created");
-		router.push(`/nfabusiness/weapons`);
+		startLeaving(() => router.push(`/nfabusiness/weapons`));
 	};
 
 	return (
-		<form className="row" onSubmit={addWeapon}>
+		<form className="row" onSubmit={addWeapon} onReset={handleReset}>
 			<div className="col">
 				<div className="row">
 					<div className="col">
@@ -249,7 +270,12 @@ const CreateWeaponForm = ({ token = "", auth = {} }) => {
 					charactersLimit={99999}
 					isRequired={false}
 				/>
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

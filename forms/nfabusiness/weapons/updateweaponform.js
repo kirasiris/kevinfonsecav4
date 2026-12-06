@@ -1,19 +1,33 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateWeaponForm = ({ token = "", auth = {}, object = {} }) => {
 	const router = useRouter();
 
+	const initialFiles =
+		Array.isArray(object?.data?.files) && object.data.files.length > 0
+			? object.data.files
+			: [""];
+
 	const [rawFiles, setRawFiles] = useState({
-		files: object?.data?.files,
+		files: initialFiles,
 	});
 
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const { files } = rawFiles;
 
@@ -41,9 +55,14 @@ const UpdateWeaponForm = ({ token = "", auth = {}, object = {} }) => {
 		});
 	};
 
+	const handleReset = () => {
+		setError("");
+		setRawFiles({ files: initialFiles });
+	};
+
 	const upgradeWeapon = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -56,10 +75,17 @@ const UpdateWeaponForm = ({ token = "", auth = {}, object = {} }) => {
 			nfaClassification: formData.get("nfaClassification"),
 			text: formData.get("text"),
 			tags: JSON.parse(formData.get("text_hashtags") || "[]"),
-			files: formData.getAll("files[]"),
+			files: formData
+				.getAll("files[]")
+				.map((url) => url.trim())
+				.filter(Boolean),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/weapons/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -68,22 +94,27 @@ const UpdateWeaponForm = ({ token = "", auth = {}, object = {} }) => {
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the weapon"));
+			shakeElement(form);
 			return;
 		}
 		toast.success("Weapon updated");
-		router.push(`/nfabusiness/weapons`);
+		startLeaving(() => router.push(`/nfabusiness/weapons`));
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeWeapon}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeWeapon}
+			onReset={handleReset}
+		>
 			<div className="col">
 				<div className="row">
 					<div className="col">
@@ -226,14 +257,19 @@ const UpdateWeaponForm = ({ token = "", auth = {}, object = {} }) => {
 					token={token}
 					id="text"
 					name="text"
-					defaultValue="No description..."
+					defaultValue={object?.data?.text}
 					onModel="Weapon"
 					advancedTextEditor={false}
 					customPlaceholder="No description"
 					charactersLimit={99999}
 					isRequired={false}
 				/>
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

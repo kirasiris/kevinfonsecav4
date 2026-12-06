@@ -23,20 +23,11 @@ import {
 	uploaderFields,
 } from "@/helpers/filemanagerhelpers";
 
-/* -------------------------------------------------------------------------- */
-/* Upload helpers                                                             */
-/* -------------------------------------------------------------------------- */
-
 const ACCEPTED_FILE_TYPES = "image/*,application/pdf,.pdf";
 
-// Some systems report an empty MIME type for PDFs, so fall back to the name.
 const isAcceptedFile = (file) =>
 	matchesAccept(file, ACCEPTED_FILE_TYPES) ||
 	(!file?.type && getExtension(file?.name) === "pdf");
-
-/* -------------------------------------------------------------------------- */
-/* Component                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const AcquisitionDisposalsMediaManager = ({
 	auth = {},
@@ -45,8 +36,6 @@ const AcquisitionDisposalsMediaManager = ({
 	objects = [],
 	searchParams = {},
 }) => {
-	/* ------------------------------ Paging setup ---------------------------- */
-
 	const {
 		sentinelRef,
 		newobjects,
@@ -66,11 +55,7 @@ const AcquisitionDisposalsMediaManager = ({
 		failMessage: "Failed to retrieve files",
 	});
 
-	/* ------------------------------- List state ----------------------------- */
-
 	const isMountedRef = useRef(false);
-
-	/* ------------------------------ Upload state ---------------------------- */
 
 	const [files, setFiles] = useState([]);
 	const [showCamera, setShowCamera] = useState(false);
@@ -85,15 +70,11 @@ const AcquisitionDisposalsMediaManager = ({
 	const startingMediaRef = useRef(false);
 	const attachQueueRef = useRef(Promise.resolve());
 
-	/* -------------------------------- Lifecycle ----------------------------- */
-
 	useEffect(() => {
 		uploadsRef.current = files;
 	}, [files]);
 
 	useEffect(() => {
-		// Strict Mode runs this cleanup on its fake unmount, so the flag has to
-		// be set back to true on every setup.
 		isMountedRef.current = true;
 		const stream = streamRef;
 		const xhrs = uploadXhrsRef;
@@ -106,15 +87,9 @@ const AcquisitionDisposalsMediaManager = ({
 		};
 	}, []);
 
-	/* ------------------------------- Object URLs ---------------------------- */
-
 	const { createObjectUrl, revokeObjectUrl, keepObjectUrl } = useObjectUrls();
 
-	/* ------------------------------- Row actions ---------------------------- */
-
 	const { isDeleting, handleDeleteIt } = useFileActions();
-
-	/* ------------------------------- Derived list --------------------------- */
 
 	const items = useMemo(
 		() =>
@@ -129,10 +104,6 @@ const AcquisitionDisposalsMediaManager = ({
 		[newobjects],
 	);
 
-	/* -------------------------------- Uploading ----------------------------- */
-
-	// Uploads run in parallel, but the record is updated one file at a time so
-	// two requests never read and save the same document concurrently.
 	const attachFileToRecord = useCallback(
 		(fileId) => {
 			const run = () =>
@@ -147,7 +118,7 @@ const AcquisitionDisposalsMediaManager = ({
 							false,
 						)
 					: { status: "error", message: "Missing record or file id" };
-			// safeFetch never rejects, so one failure cannot break the chain.
+
 			const next = attachQueueRef.current.then(run);
 			attachQueueRef.current = next;
 			return next;
@@ -158,8 +129,7 @@ const AcquisitionDisposalsMediaManager = ({
 	const finishUpload = useCallback(
 		(fileObj, serverObj) => {
 			const loc = serverObj.location || {};
-			// With no remote URL the list keeps showing the local preview, so
-			// that URL has to outlive the tray card.
+
 			if (loc.secure_location) {
 				revokeObjectUrl(fileObj.url);
 			} else {
@@ -207,8 +177,7 @@ const AcquisitionDisposalsMediaManager = ({
 				const message =
 					res?.message || "Could not attach the file to the acquisition";
 				toast.error(message);
-				// The upload itself succeeded, so keep the server file for a retry
-				// instead of uploading the same bytes again.
+
 				setFiles((prev) =>
 					prev.map((f) =>
 						f.id === fileObj.id
@@ -269,7 +238,7 @@ const AcquisitionDisposalsMediaManager = ({
 					if (!serverObj._id) {
 						throw new Error("Upload finished but the server sent no file id");
 					}
-					// The bytes are on the server; aborting now would cancel nothing.
+
 					uploadXhrsRef.current.delete(fileObj.id);
 					return attachAndFinish(fileObj, serverObj);
 				})
@@ -297,7 +266,6 @@ const AcquisitionDisposalsMediaManager = ({
 	);
 
 	const handleFileUpload = (e) => {
-		// Copied before the input is reset, which empties its FileList.
 		const selected = Array.from(e.target.files || []);
 		if (fileInputRef.current) {
 			fileInputRef.current.value = "";
@@ -306,14 +274,14 @@ const AcquisitionDisposalsMediaManager = ({
 		if (accepted.length < selected.length) {
 			toast.error("Only image and PDF files can be uploaded here.");
 		}
-		// A File already is a Blob, so it is uploaded as-is.
+
 		accepted.forEach((file) => {
 			addAndUploadFile({
 				id: generateId(),
 				blob: file,
 				url: createObjectUrl(file),
 				name: file.name,
-				// Only images and PDFs get past isAcceptedFile, so the rest are PDFs.
+
 				type: getFileType(file.type, "document"),
 				size: file.size,
 			});
@@ -330,8 +298,7 @@ const AcquisitionDisposalsMediaManager = ({
 			xhr.abort();
 			uploadXhrsRef.current.delete(id);
 		}
-		// Revoked outside the state updater: updaters must stay pure (Strict Mode
-		// runs them twice).
+
 		const fileToRemove = uploadsRef.current.find((f) => f.id === id);
 		if (fileToRemove) {
 			revokeObjectUrl(fileToRemove.url);
@@ -345,8 +312,6 @@ const AcquisitionDisposalsMediaManager = ({
 		}
 	};
 
-	/* ------------------------------- Permissions ---------------------------- */
-
 	const grantAndStart = async (type) => {
 		const ok = await startMediaStream(type);
 		if (ok) {
@@ -356,13 +321,11 @@ const AcquisitionDisposalsMediaManager = ({
 	};
 
 	const requestPermission = async (type) => {
-		// Skip the modal if permission was already granted this session.
 		if (permissions[type]) {
 			startMediaStream(type);
 			return;
 		}
-		// The in-memory flag resets on remount, but the browser persists the
-		// grant. Query the Permissions API so an approved user isn't re-prompted.
+
 		try {
 			if (navigator.permissions?.query) {
 				const states = await Promise.all(
@@ -378,9 +341,7 @@ const AcquisitionDisposalsMediaManager = ({
 					return;
 				}
 			}
-		} catch {
-			// Permissions API unsupported for these names — fall back to the modal.
-		}
+		} catch {}
 		if (!isMountedRef.current) {
 			return;
 		}
@@ -403,19 +364,14 @@ const AcquisitionDisposalsMediaManager = ({
 		setPendingMediaType(null);
 	};
 
-	/* --------------------------------- Capture ------------------------------ */
-
 	const startMediaStream = async (type) => {
-		// Two quick clicks would otherwise open two streams, and the first one
-		// would keep the camera light on with nothing left to stop it.
 		if (startingMediaRef.current || streamRef.current) {
 			return false;
 		}
 		startingMediaRef.current = true;
 		try {
-			// Photos only, so the microphone is never requested.
 			const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-			// The user may have left the page while the browser prompt was open.
+
 			if (!isMountedRef.current) {
 				stream.getTracks().forEach((track) => track.stop());
 				return false;
@@ -450,7 +406,7 @@ const AcquisitionDisposalsMediaManager = ({
 		if (!video || !streamRef.current) {
 			return;
 		}
-		// Before the first frame arrives the size is 0x0 and toBlob gives null.
+
 		if (!video.videoWidth || !video.videoHeight) {
 			toast.info("The camera is still starting. Try again in a moment.");
 			return;
@@ -484,8 +440,6 @@ const AcquisitionDisposalsMediaManager = ({
 		setShowCamera(false);
 	};
 
-	/* ----------------------------- Reorder uploads -------------------------- */
-
 	const {
 		draggedIndex,
 		dragOverIndex,
@@ -496,8 +450,6 @@ const AcquisitionDisposalsMediaManager = ({
 		handleDragEnd,
 	} = useUploadReorder(setFiles, uploadsRef);
 
-	/* --------------------------------- Search ------------------------------- */
-
 	const {
 		keyword,
 		setKeyword,
@@ -506,8 +458,6 @@ const AcquisitionDisposalsMediaManager = ({
 		clearSearch,
 		displayedItems,
 	} = useListSearch(items, (item) => item?.raw?.title || item.filename);
-
-	/* --------------------------------- Render ------------------------------- */
 
 	const permissionLabel = "camera";
 	const totalSize = files.reduce((acc, f) => acc + (f.size || 0), 0);
@@ -521,7 +471,6 @@ const AcquisitionDisposalsMediaManager = ({
 
 	return (
 		<>
-			{/* FILE UPLOADER */}
 			<div className="mb-1">
 				{showPermissionModal && (
 					<div
@@ -619,7 +568,6 @@ const AcquisitionDisposalsMediaManager = ({
 							</div>
 						</div>
 
-						{/* Live capture panel */}
 						{showCamera && (
 							<div className="card mb-3 border-2 border-primary">
 								<div className="card-body">
@@ -821,7 +769,6 @@ const AcquisitionDisposalsMediaManager = ({
 				</div>
 			</div>
 
-			{/* GET API ENDPOINT ERRORS */}
 			{error && (
 				<div
 					className="alert alert-danger d-flex justify-content-between align-items-center"
@@ -873,8 +820,6 @@ const AcquisitionDisposalsMediaManager = ({
 
 			{items.length > 0 && (
 				<>
-					{/* Dismissed through state: Bootstrap's data-bs-dismiss would remove
-              nodes React still owns. */}
 					{debouncedKeyword && displayedItems.length === 0 && (
 						<div
 							className="alert alert-info alert-dismissible rounded-0 mb-1"
@@ -904,7 +849,6 @@ const AcquisitionDisposalsMediaManager = ({
 				</>
 			)}
 
-			{/* Sentinel + status row */}
 			<div ref={sentinelRef} className="text-center py-4">
 				{loading && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">

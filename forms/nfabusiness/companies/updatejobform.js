@@ -1,16 +1,24 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateJobForm = ({ token = {}, auth = {}, object = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const rawExperienceLevels = object?.data?.experience_level;
 	const defaultExperienceLevels = Array.isArray(rawExperienceLevels)
@@ -42,7 +50,7 @@ const UpdateJobForm = ({ token = {}, auth = {}, object = {} }) => {
 
 	const upgradeJob = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -77,7 +85,11 @@ const UpdateJobForm = ({ token = {}, auth = {}, object = {} }) => {
 					: null,
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/jobs/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -87,22 +99,30 @@ const UpdateJobForm = ({ token = {}, auth = {}, object = {} }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the job"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Job updated`);
-		router.push(`/nfabusiness/companies/read/${object?.data?.resourceId?._id}`);
+		startLeaving(() =>
+			router.push(
+				`/nfabusiness/companies/read/${object?.data?.resourceId?._id}`,
+			),
+		);
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeJob}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeJob}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="blog-title" className="form-label">
 					Title
@@ -309,7 +329,12 @@ const UpdateJobForm = ({ token = {}, auth = {}, object = {} }) => {
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

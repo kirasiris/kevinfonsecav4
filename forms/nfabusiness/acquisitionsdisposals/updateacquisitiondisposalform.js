@@ -1,25 +1,20 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import {
+	isFailure,
+	safeFetch,
+	idOf,
+	toMention,
+} from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-
-const toId = (value) => {
-	if (!value) {
-		return "";
-	}
-	if (typeof value === "string" || typeof value === "number") {
-		return String(value);
-	}
-	return String(value._id || value.id || "");
-};
-
-const toMention = (value) =>
-	typeof value === "string" || typeof value === "number"
-		? { id: String(value), username: "" }
-		: { id: toId(value), username: value?.username || "" };
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateAcquisitionDisposalForm = ({
 	object = {},
@@ -28,7 +23,11 @@ const UpdateAcquisitionDisposalForm = ({
 }) => {
 	const router = useRouter();
 
-	const [btnText, setBtnText] = useState("Submit");
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const savedFiles = Array.isArray(object?.data?.files?.extras)
 		? object?.data?.files.extras
@@ -36,7 +35,7 @@ const UpdateAcquisitionDisposalForm = ({
 
 	const upgradeAcquisitionDisposal = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -68,11 +67,21 @@ const UpdateAcquisitionDisposalForm = ({
 					? (object?.data?.mentions || []).map(toMention)
 					: mentions,
 			tags: bodyUnchanged && !tags.length ? object?.data?.tags || [] : tags,
+			files: {
+				extras:
+					bodyUnchanged && !extras.length
+						? savedFiles.map(idOf).filter(Boolean)
+						: extras,
+			},
 			status: formData.get("status"),
 			orderingNumber: formData.get("orderingNumber"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/weaponacquisitionsdisposals/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -81,18 +90,23 @@ const UpdateAcquisitionDisposalForm = ({
 			false,
 			false,
 		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(
+				actionMessage(
+					res,
+					"Could not update the weapon acquisition and disposal",
+				),
+			);
+			shakeElement(form);
 			return;
 		}
 		toast.success("Weapon acquistion and disposal updated");
-		router.push(`/nfabusiness/acquisitionsdisposals`);
+		startLeaving(() => router.push(`/nfabusiness/acquisitionsdisposals`));
 	};
 
 	return (
@@ -100,6 +114,7 @@ const UpdateAcquisitionDisposalForm = ({
 			key={object?.data?._id}
 			className="row"
 			onSubmit={upgradeAcquisitionDisposal}
+			onReset={() => setError("")}
 		>
 			<div className="col-lg-6">
 				<h6 className="display-6">Description</h6>
@@ -344,7 +359,12 @@ const UpdateAcquisitionDisposalForm = ({
 						/>
 					</div>
 				</div>
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

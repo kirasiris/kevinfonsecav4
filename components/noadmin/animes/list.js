@@ -17,7 +17,6 @@ const List = ({
 	objects = [],
 	searchParams = {},
 	statusFilter = "",
-	onairType = "",
 }) => {
 	const list = usePagedList({ objects, searchParams });
 	const {
@@ -51,12 +50,8 @@ const List = ({
 		list,
 		endpoint: "/noadmin/playlists",
 		noun: "anime",
-		nounPlural: "animes",
 		statusFilter,
-		bulkBody: { onairType },
 	});
-
-	const canRunBulk = onairType !== "";
 
 	const emptyText =
 		loadError ||
@@ -74,12 +69,11 @@ const List = ({
 				totalResults={visibleCountAll}
 				addLink={addLink}
 				searchOn={searchOn}
-				handleTrashAllFunction={canRunBulk ? handleTrashAll : ""}
-				handleDeleteAllFunction={canRunBulk ? handleDeleteAll : ""}
+				handleTrashAllFunction={handleTrashAll}
+				handleDeleteAllFunction={handleDeleteAll}
 				classList=""
 				handleAllUsageCountEnabled={false}
 				handleAllUsageCount={undefined}
-				countingAll={false}
 				// isDirty={isDirty}
 				// saving={saving}
 				// handleSave={handleSave}

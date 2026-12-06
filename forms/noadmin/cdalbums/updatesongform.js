@@ -1,24 +1,33 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-import { MediaFilePicker } from "@/components/global/filemanagerui";
+import {
+	MediaFilePicker,
+	useIsMounted,
+} from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateSongForm = ({ token = {}, auth = {}, object = {} }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
-	const [btnText, setBtnText] = useState(`Submit`);
+	const albumId = object?.data?.resourceId?._id || object?.data?.resourceId;
 
 	const upgradeSong = async (e) => {
 		e.preventDefault();
 		if (submittingRef.current) return;
-		submittingRef.current = true;
-		setBtnText(`Processing...`);
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -51,9 +60,15 @@ const UpdateSongForm = ({ token = {}, auth = {}, object = {} }) => {
 				avatar: formData.get("file") || undefined,
 				audio_url: formData.get("audio_url") || undefined,
 			},
+			resourceId: albumId,
+			onModel: object?.data?.onModel || "Playlist",
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/songs/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
@@ -61,23 +76,28 @@ const UpdateSongForm = ({ token = {}, auth = {}, object = {} }) => {
 			undefined,
 			false,
 			false,
-		).catch((err) => ({
-			status: "error",
-			message: err && err.message,
-		}));
+		);
 
-		if (!res || res.status === "error" || res.status === "fail") {
-			toast.error((res && res.message) || "Something went wrong");
-			setBtnText(btnText);
-			submittingRef.current = false;
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the song"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Song updated`);
-		router.push(`/noadmin/cdalbums/read/${object?.data?.resourceId?._id}`);
+		startLeaving(() => router.push(`/noadmin/cdalbums/read/${albumId}`));
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeSong}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeSong}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="blog-title" className="form-label">
 					Title
@@ -191,7 +211,12 @@ const UpdateSongForm = ({ token = {}, auth = {}, object = {} }) => {
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

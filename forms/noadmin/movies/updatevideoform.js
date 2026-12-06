@@ -1,24 +1,31 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-import { MediaFilePicker } from "@/components/global/filemanagerui";
+import {
+	MediaFilePicker,
+	useIsMounted,
+} from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const UpdateVideoForm = ({ token = {}, auth = {}, object = {} }) => {
 	const router = useRouter();
+	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
-
-	const [btnText, setBtnText] = useState(`Submit`);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const upgradeVideo = async (e) => {
 		e.preventDefault();
 		if (submittingRef.current) return;
-		submittingRef.current = true;
-		setBtnText(`Processing...`);
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -71,31 +78,42 @@ const UpdateVideoForm = ({ token = {}, auth = {}, object = {} }) => {
 			},
 		};
 
-		const res = await fetchurl(
-			`/noadmin/videos/${object?.data._id}`,
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
+			`/noadmin/videos/${object?.data?._id}`,
 			"PUT",
 			"no-cache",
 			rawFormData,
 			undefined,
 			false,
 			false,
-		).catch((err) => ({
-			status: "error",
-			message: err && err.message,
-		}));
+		);
 
-		if (!res || res.status === "error" || res.status === "fail") {
-			toast.error((res && res.message) || "Something went wrong");
-			setBtnText(btnText);
-			submittingRef.current = false;
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not update the video"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Movie video updated`);
-		router.push(`/noadmin/movies/read/${object?.data?.resourceId?._id}`);
+		startLeaving(() =>
+			router.push(`/noadmin/movies/read/${object?.data?.resourceId?._id}`),
+		);
 	};
 
 	return (
-		<form key={object?.data?._id} className="row" onSubmit={upgradeVideo}>
+		<form
+			key={object?.data?._id}
+			className="row"
+			onSubmit={upgradeVideo}
+			onReset={() => setError("")}
+		>
 			<div className="col">
 				<label htmlFor="title" className="form-label">
 					Title
@@ -440,7 +458,12 @@ const UpdateVideoForm = ({ token = {}, auth = {}, object = {} }) => {
 					multiple_categories={false}
 				/>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

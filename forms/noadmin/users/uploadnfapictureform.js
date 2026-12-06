@@ -6,6 +6,12 @@ import Image from "next/image";
 import { Modal } from "react-bootstrap";
 import Webcam from "react-webcam";
 import UseProgress from "@/components/global/useprogress";
+import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 import { getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
 import {
 	isFailure,
@@ -55,9 +61,10 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 	const [edit, setEdit] = useState(normalizePictureEdit);
 	const [editorStatus, setEditorStatus] = useState("loading");
 	const [isSubmitting, setIsSubmitting] = useState(false);
-	const [btnText, setBtnText] = useState("Submit");
 	const [error, setError] = useState("");
 
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
 	const webcamRef = useRef(null);
 	const shotRef = useRef(0);
 
@@ -127,15 +134,25 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 		startCamera();
 	};
 
+	const resetAdjustments = (e) => {
+		if (submittingRef.current) {
+			e.preventDefault();
+			return;
+		}
+		setEdit(normalizePictureEdit());
+		setError("");
+	};
+
 	const upgradeAvatar = async (e) => {
 		e.preventDefault();
-		if (!capture || editorStatus !== "ready" || isSubmitting) return;
+		if (!capture || editorStatus !== "ready" || submittingRef.current) return;
+		const form = e.target;
+		submittingRef.current = true;
 		setIsSubmitting(true);
 		setError("");
 		setUploadPercentage(0);
 		let picture;
 		try {
-			setBtnText("Preparing...");
 			picture = await loadPictureImage(capture.url);
 			const photo = await renderPicture(picture.image, edit, {
 				width: NFA_AVATAR_SIZE,
@@ -143,7 +160,6 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 				name: "nfa-avatar",
 			});
 
-			setBtnText("Uploading...");
 			const token = await getAuthTokenOnServer();
 			const { res } = uploadFileToServer({
 				blob: photo.blob,
@@ -161,7 +177,6 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 				throw new Error("The upload finished but no file came back");
 			}
 
-			setBtnText("Saving...");
 			const saved = await safeFetch(
 				`/noadmin/users/${object?.data?._id}/updatenfaavatar`,
 				"PUT",
@@ -170,21 +185,22 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 			);
 			if (isFailure(saved)) {
 				throw new Error(
-					saved?.message || saved?.error || "The NFA avatar could not be saved",
+					actionMessage(saved, "The NFA avatar could not be saved"),
 				);
 			}
+			if (!isMountedRef.current) return;
 
 			toast.success("NFA Avatar uploaded");
 			setCameraModal(false);
 			router.refresh();
 		} catch (err) {
-			const message = err?.message || "Something went wrong during upload";
-			setError(message);
-			toast.error(message);
+			if (!isMountedRef.current) return;
+			setError(err?.message || "Something went wrong during upload");
+			shakeElement(form.closest(".modal-content") || form);
 		} finally {
+			submittingRef.current = false;
 			picture?.release();
 			setIsSubmitting(false);
-			setBtnText("Submit");
 		}
 	};
 
@@ -224,7 +240,11 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 				animation={true}
 				aria-labelledby={titleId}
 			>
-				<form onSubmit={upgradeAvatar} aria-busy={isSubmitting}>
+				<form
+					onSubmit={upgradeAvatar}
+					onReset={resetAdjustments}
+					aria-busy={isSubmitting}
+				>
 					<Modal.Header>
 						<Modal.Title id={titleId}>
 							{capture ? "Adjust the photo" : "Smile!"}
@@ -287,11 +307,14 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 								)}
 							</div>
 						) : null}
-						{error ? (
-							<div className="alert alert-danger py-2 mt-3 mb-0" role="alert">
+						{error && (
+							<div
+								className="alert alert-danger py-2 px-3 mt-3 mb-0 small"
+								role="alert"
+							>
 								{error}
 							</div>
-						) : null}
+						)}
 						<hr />
 						<UseProgress percentage={uploadPercentage} />
 					</Modal.Body>
@@ -318,13 +341,11 @@ const UploadPictureForm = ({ object = {}, nfaAvatar = null }) => {
 									/>
 									Retake
 								</button>
-								<button
-									className="btn btn-primary btn-sm"
-									type="submit"
-									disabled={isSubmitting || editorStatus !== "ready"}
-								>
-									{btnText}
-								</button>
+								<FormButtons
+									classList=""
+									pending={isSubmitting}
+									disabled={editorStatus !== "ready"}
+								/>
 							</>
 						) : (
 							<button

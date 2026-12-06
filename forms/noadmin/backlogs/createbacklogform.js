@@ -1,19 +1,27 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { fetchurl } from "@/helpers/setTokenOnServer";
+import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import { useIsMounted } from "@/components/global/filemanagerui";
+import {
+	actionMessage,
+	shakeElement,
+} from "@/components/global/actionfeedback";
 
 const CreateBacklogForm = ({ token = {}, auth = {} }) => {
 	const router = useRouter();
-
-	const [btnText, setBtnText] = useState(`Submit`);
+	const isMountedRef = useIsMounted();
+	const submittingRef = useRef(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [isLeaving, startLeaving] = useTransition();
+	const [error, setError] = useState("");
 
 	const addBacklog = async (e) => {
 		e.preventDefault();
-		setBtnText(`Processing...`);
+		if (submittingRef.current) return;
 		const form = e.target;
 		const formData = new FormData(form);
 
@@ -24,7 +32,11 @@ const CreateBacklogForm = ({ token = {}, auth = {} }) => {
 			viewtype: formData.get("viewtype"),
 		};
 
-		const res = await fetchurl(
+		submittingRef.current = true;
+		setIsSubmitting(true);
+		setError("");
+
+		const res = await safeFetch(
 			`/noadmin/backlogs`,
 			"POST",
 			"no-cache",
@@ -34,22 +46,21 @@ const CreateBacklogForm = ({ token = {}, auth = {} }) => {
 			false,
 		);
 
-		if (res.status === "error") {
-			toast.error(res.message);
-			setBtnText(btnText);
-			return;
-		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			setBtnText(btnText);
+		submittingRef.current = false;
+		if (!isMountedRef.current) return;
+		setIsSubmitting(false);
+
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not create the backlog"));
+			shakeElement(form);
 			return;
 		}
 		toast.success(`Backlog created`);
-		router.push(`/noadmin/backlogs`);
+		startLeaving(() => router.push(`/noadmin/backlogs`));
 	};
 
 	return (
-		<form className="row" onSubmit={addBacklog}>
+		<form className="row" onSubmit={addBacklog} onReset={() => setError("")}>
 			<div className="col">
 				<label htmlFor="blog-title" className="form-label">
 					Title
@@ -110,7 +121,12 @@ const CreateBacklogForm = ({ token = {}, auth = {} }) => {
 					<option value={`roadmap`}>Roadmap</option>
 				</select>
 				<br />
-				<FormButtons />
+				{error && (
+					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
+						{error}
+					</div>
+				)}
+				<FormButtons pending={isSubmitting || isLeaving} />
 			</div>
 		</form>
 	);

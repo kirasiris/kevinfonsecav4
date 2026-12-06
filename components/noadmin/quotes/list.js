@@ -47,7 +47,6 @@ const List = ({
 		list,
 		endpoint: "/noadmin/quotes",
 		noun: "quote",
-		nounPlural: "quotes",
 		statusFilter,
 	});
 
@@ -70,9 +69,6 @@ const List = ({
 				handleTrashAllFunction={handleTrashAll}
 				handleDeleteAllFunction={handleDeleteAll}
 				classList=""
-				handleAllUsageCountEnabled={false}
-				handleAllUsageCount={undefined}
-				countingAll={false}
 				// isDirty={isDirty}
 				// saving={saving}
 				// handleSave={handleSave}

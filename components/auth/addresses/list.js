@@ -73,6 +73,7 @@ const List = ({
 							size="sm"
 							classStr="btn btn-danger btn-sm"
 							action={handleRemoveAddress}
+							allowForce={false}
 							action2={() => {}}
 							objects={newobjects}
 							setObjects={setNewObjects}

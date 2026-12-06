@@ -410,6 +410,7 @@ const Post = ({
 									<DeleteModal
 										id={object?._id}
 										action={handleDelete}
+										allowForce={false}
 										classStr={`dropdown-item`}
 										objects={objects}
 										setObjects={setObjects}

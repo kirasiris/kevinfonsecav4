@@ -41,10 +41,6 @@ const ExportModal = ({
 		}
 	}, []);
 
-	// if (!showExportModal) {
-	// 	return null;
-	// }
-
 	const presentationUrl = `${process.env.NEXT_PUBLIC_WEBSITE_URL}${linkToShare}`;
 	const embedCode = `<iframe src="${presentationUrl}" width="100%" height="600" frameborder="0" allowfullscreen></iframe>`;
 	const shareTitle = `${process.env.NEXT_PUBLIC_WEBSITE_NAME} - ${object.title || object._id}`;
@@ -52,12 +48,11 @@ const ExportModal = ({
 	return (
 		<>
 			<button
-				className="btn btn-secondary btn-sm d-flex align-items-center gap-1"
+				className="btn btn-secondary btn-sm"
 				type="button"
 				onClick={() => setShowExportModal(true)}
 				id={object._id}
 			>
-				<i className="fa-solid fa-share-nodes align-middle me-1" aria-hidden />
 				Share
 			</button>
 			<Modal

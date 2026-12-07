@@ -6,7 +6,11 @@ const nextConfig = {
 	},
 	poweredByHeader: false,
 	reactStrictMode: true,
-	experimental: {},
+	agentRules: false,
+	experimental: {
+		agentUpgrade: false,
+		agentFeedback: false,
+	},
 	images: {
 		remotePatterns: [
 			{

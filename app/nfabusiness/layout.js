@@ -40,7 +40,7 @@ export default async function AdminLayout({ children }) {
 				locales=""
 				posType="page"
 			/>
-			<div className="nfabusiness-header p-3 d-flex align-items-center gap-3">
+			<div className="nfabusiness-header border-top p-3 d-flex align-items-center gap-3">
 				{/* Mobile menu button - visible on smaller screens */}
 				<button
 					className="btn btn-light d-lg-none"

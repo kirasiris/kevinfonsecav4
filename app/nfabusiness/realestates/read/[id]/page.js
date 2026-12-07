@@ -4,9 +4,9 @@ import { formatDateWithoutTime } from "befree-utilities";
 import { fetchurl, getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import Map from "@/components/global/map";
-import UseDropzone from "@/components/nfabusiness/realestates/filedropzone";
 import Gallery from "@/components/nfabusiness/realestates/gallery";
 import { getGlobalData } from "@/helpers/globalData";
+import RealEstatesMediaManager from "@/components/nfabusiness/realestates/realestatesmediamanager";
 
 async function getRealEstate(params) {
 	const res = await fetchurl(`/global/realestates${params}`, "GET", "no-cache");
@@ -89,13 +89,12 @@ const ReadRealEstate = async ({ params, searchParams }) => {
 							</ul>
 						</div>
 					</div>
-					<UseDropzone
+					<RealEstatesMediaManager
 						auth={auth}
 						token={token}
-						id="file"
-						name="file"
-						multipleFiles={true}
 						object={realestate?.data}
+						objects={realestate?.data?.files?.extras}
+						searchParams={awtdSearchParams}
 					/>
 					<Map object={realestate?.data} />
 				</div>

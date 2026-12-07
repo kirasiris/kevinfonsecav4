@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import Dropzone from "react-dropzone";
+// import Dropzone from "react-dropzone";
 import Image from "next/image";
 import UseProgress from "@/components/global/useprogress";
 
@@ -32,7 +32,7 @@ const UseDropzone = ({
 	return (
 		<div className="mt-3 mb-3">
 			<UseProgress percentage={uploadPercentage} />
-			<Dropzone
+			{/* <Dropzone
 				accept={accepted}
 				multiple={multipleFiles}
 				onDrop={async (acceptedFiles) => {
@@ -210,7 +210,7 @@ const UseDropzone = ({
 						</aside>
 					</div>
 				)}
-			</Dropzone>
+			</Dropzone> */}
 		</div>
 	);
 };

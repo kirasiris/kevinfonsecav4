@@ -1,7 +1,7 @@
 "use client";
 import { Suspense } from "react";
 import Link from "next/link";
-import { formatDateWithoutTime } from "befree-utilities";
+import LocalDate from "@/components/global/localdate";
 import Loading from "@/app/quiz/loading";
 
 const Single = ({ object = {} }) => {
@@ -30,7 +30,7 @@ const Single = ({ object = {} }) => {
 						{object?.score} of {object?.totalQuestions}
 					</span>
 					<span className="badge bg-secondary me-1">
-						{formatDateWithoutTime(object?.createdAt)}
+						<LocalDate value={object.createdAt} />
 					</span>
 				</div>
 			</li>

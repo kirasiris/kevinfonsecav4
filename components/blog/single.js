@@ -1,9 +1,8 @@
 "use client";
-import { Suspense } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatDateWithoutTime } from "befree-utilities";
-import Loading from "@/app/blog/loading";
+import LocalDate from "@/components/global/localdate";
 
 const Single = ({
 	object = {},
@@ -11,46 +10,55 @@ const Single = ({
 	imageWidth = "415",
 	imageHeight = "207",
 }) => {
+	const [imageLoaded, setImageLoaded] = useState(false);
+
 	return (
-		<Suspense fallback={<Loading />}>
-			<article className={`${object?._id} ${fullWidth ? "col" : "col-lg-6"}`}>
-				<div className={`card ${object?.featured && "text-bg-dark"} mb-4`}>
-					<Link
-						href={`/blog/${object?._id}/${object?.category?._id}/${object?.category?.slug}/${object?.slug}`}
-					>
-						<Image
-							src={
-								object?.files?.avatar?.location.secure_location ||
-								`https://picsum.photos/${imageWidth}/${imageHeight}?blur`
-							}
-							className="card-img-top"
-							alt={`${object?.title || "Untitled"}'s featured image`}
-							width={imageWidth}
-							height={imageHeight}
+		<article className={`${object?._id} ${fullWidth ? "col" : "col-lg-6"}`}>
+			<div className={`card ${object?.featured && "text-bg-dark"} mb-4`}>
+				<Link
+					href={`/blog/${object?._id}/${object?.category?._id}/${object?.category?.slug}/${object?.slug}`}
+					className="d-block position-relative placeholder-glow"
+				>
+					{!imageLoaded && (
+						<span
+							className="placeholder card-img-top position-absolute top-0 start-0 h-100"
+							aria-hidden="true"
 						/>
-					</Link>
-					<div className="card-body">
-						<div className="small">
-							{formatDateWithoutTime(object?.createdAt)}
-						</div>
-						<h2 className="card-title">
-							<Link
-								href={`/blog/${object?._id}/${object?.category?._id}/${object?.category?.slug}/${object?.slug}`}
-							>
-								{object?.title || "Untitled"}
-							</Link>
-						</h2>
-						<hr />
+					)}
+					<Image
+						src={
+							object?.files?.avatar?.location.secure_location ||
+							`https://picsum.photos/${imageWidth}/${imageHeight}?blur`
+						}
+						className="card-img-top position-relative"
+						alt={`${object?.title || "Untitled"}'s featured image`}
+						width={imageWidth}
+						height={imageHeight}
+						onLoad={() => setImageLoaded(true)}
+						onError={() => setImageLoaded(true)}
+					/>
+				</Link>
+				<div className="card-body">
+					<div className="small">
+						<LocalDate value={object.createdAt} />
+					</div>
+					<h2 className="card-title">
 						<Link
 							href={`/blog/${object?._id}/${object?.category?._id}/${object?.category?.slug}/${object?.slug}`}
-							className="btn btn-sm btn-secondary"
 						>
-							Read&nbsp;more
+							{object?.title || "Untitled"}
 						</Link>
-					</div>
+					</h2>
+					<hr />
+					<Link
+						href={`/blog/${object?._id}/${object?.category?._id}/${object?.category?.slug}/${object?.slug}`}
+						className="btn btn-sm btn-secondary"
+					>
+						Read&nbsp;more
+					</Link>
 				</div>
-			</article>
-		</Suspense>
+			</div>
+		</article>
 	);
 };
 

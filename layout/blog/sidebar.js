@@ -1,10 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useState } from "react";
+import useSWR from "swr";
 import { toast } from "react-toastify";
 import Globalsidebar from "../sidebar";
 import { fetchurl } from "@/helpers/setTokenOnServer";
+import { useResolved } from "@/helpers/useresolved";
+import {
+	CategoryListSkeleton,
+	ForecastSkeleton,
+	QuoteSkeleton,
+} from "@/components/blog/skeletons";
 
 const idOf = (value) => {
 	if (!value) return "";
@@ -162,17 +169,32 @@ function CategoryItem({ node, depth }) {
 	);
 }
 
-const Sidebar = ({
-	quotes = [],
-	categories = [],
-	categoryTypes,
-	includeSubcategories = true,
-}) => {
+const FORECAST_URL = `https://api.openweathermap.org/data/2.5/weather?lat=32.8009936&lon=-97.4541233&appid=0535e4c52b3e390a1d018112afd15f98&units=imperial`;
+
+const FORECAST_OPTIONS = {
+	revalidateOnFocus: false,
+	shouldRetryOnError: false,
+	dedupingInterval: 10 * 60 * 1000,
+};
+
+const fetchForecast = async (url) => {
+	const res = await fetchurl(
+		url,
+		"GET",
+		"no-cache",
+		undefined,
+		undefined,
+		false,
+		true,
+	);
+	if (res?.main?.temp === undefined) {
+		throw new Error(res?.message || "Forecast unavailable");
+	}
+	return res;
+};
+
+const SearchCard = () => {
 	const router = useRouter();
-	const [quoteList, setQuoteList] = useState(quotes?.data);
-	const [quoteIsLoading, setQuoteIsLoading] = useState(false);
-	const [forecast, setForecast] = useState({});
-	const [, setError] = useState(false);
 
 	const [searchParams, setSearchParams] = useState({
 		keyword: "",
@@ -188,182 +210,278 @@ const Sidebar = ({
 		router.push(`/blog/search?page=1&limit=10&sort=-createdAt${keywordQuery}`);
 	};
 
-	useEffect(() => {
-		const fetchForecast = async () => {
-			try {
-				const res = await fetchurl(
-					`https://api.openweathermap.org/data/2.5/weather?lat=32.8009936&lon=-97.4541233&appid=0535e4c52b3e390a1d018112afd15f98&units=imperial`,
-					"GET",
-					"no-cache",
-					undefined,
-					undefined,
-					false,
-					true,
-				);
-				setForecast(res);
-			} catch (err) {
-				setError(true);
-				toast.error(err?.response?.statusText);
-			}
-		};
-		fetchForecast();
-	}, []);
+	return (
+		<div className="card mb-4">
+			<div className="card-header">Search</div>
+			<div className="card-body">
+				<form onSubmit={searchData}>
+					<div className="input-group">
+						<input
+							id="keyword"
+							name="keyword"
+							value={keyword}
+							onChange={(e) => {
+								setSearchParams({
+									...searchParams,
+									keyword: e.target.value,
+								});
+							}}
+							type="text"
+							className="form-control"
+							placeholder="Enter search term..."
+							aria-label="Search the blog"
+						/>
+						<button
+							type="submit"
+							className="btn btn-secondary"
+							disabled={keyword.length > 0 ? !true : !false}
+						>
+							Go!
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	);
+};
+
+const QuoteCardFrame = ({
+	children,
+	busy = false,
+	refreshing = false,
+	onRefresh,
+}) => {
+	return (
+		<div className="card mb-4">
+			<div className="card-header d-flex justify-content-between align-items-center">
+				<span>Random Quote</span>
+				<button
+					type="button"
+					className="btn btn-secondary btn-sm"
+					onClick={onRefresh}
+					disabled={busy}
+					aria-label="Show another quote"
+				>
+					{refreshing ? (
+						<i
+							className="fa-solid fa-rotate fa-spin align-middle"
+							aria-hidden
+						/>
+					) : (
+						<i className="fa-solid fa-rotate align-middle" aria-hidden />
+					)}
+				</button>
+			</div>
+			<div className="card-body" aria-busy={busy} aria-live="polite">
+				{children}
+			</div>
+		</div>
+	);
+};
+
+const QuoteCardSkeleton = () => {
+	return (
+		<QuoteCardFrame busy>
+			<QuoteSkeleton />
+		</QuoteCardFrame>
+	);
+};
+
+const RandomQuoteCard = ({ quotes }) => {
+	const initialQuotes = useResolved(quotes);
+	const [quoteList, setQuoteList] = useState(initialQuotes?.data);
+	const [quoteIsLoading, setQuoteIsLoading] = useState(false);
 
 	const generateNewQuote = async () => {
 		setQuoteIsLoading(true);
-		const res = await fetchurl(
-			`/global/quotes/random`,
-			"GET",
-			"no-cache",
-			undefined,
-			undefined,
-			false,
-			false,
-		);
-		if (res.status === "error") {
-			toast.error(res.message);
-			return;
+		try {
+			const res = await fetchurl(
+				`/global/quotes/random`,
+				"GET",
+				"no-cache",
+				undefined,
+				undefined,
+				false,
+				false,
+			);
+			if (res?.data?.length > 0) {
+				setQuoteList(res.data);
+			} else {
+				toast.error(res?.message || "Could not load another quote");
+			}
+		} catch {
+			toast.error("Could not load another quote");
+		} finally {
+			setQuoteIsLoading(false);
 		}
-		if (res.status === "fail") {
-			toast.error(res.message);
-			return;
-		}
-		setQuoteIsLoading(false);
-		setQuoteList(res?.data);
 	};
 
-	const tree = buildCategoryTree(categories, {
+	if (!(quoteList?.length > 0)) return null;
+
+	return (
+		<QuoteCardFrame
+			busy={quoteIsLoading}
+			refreshing={quoteIsLoading}
+			onRefresh={generateNewQuote}
+		>
+			{quoteIsLoading ? (
+				<QuoteSkeleton />
+			) : (
+				quoteList.map((quote, index) => (
+					<figure key={quote._id} className={`m-0 ${index}`}>
+						<blockquote className="blockquote m-0">
+							<p>{quote.text.toUpperCase()}</p>
+						</blockquote>
+						<figcaption className="blockquote-footer m-0">
+							<a
+								href={quote.authorUrl || "#"}
+								target="_blank"
+								rel="noreferrer noopener"
+							>
+								{quote.authorName}
+							</a>
+							&nbsp;-&nbsp;
+							<cite title={quote.sourceWebsite}>
+								<a
+									href={quote.sourceUrl || "#"}
+									target="_blank"
+									rel="noreferrer noopener"
+								>
+									{quote.sourceWebsite}
+								</a>
+							</cite>
+						</figcaption>
+					</figure>
+				))
+			)}
+		</QuoteCardFrame>
+	);
+};
+
+const CategoriesCardFrame = ({ children, busy = false }) => {
+	return (
+		<div className="card mb-4">
+			<div className="card-header">Categories</div>
+			<div className="card-body p-0" aria-busy={busy}>
+				{children}
+			</div>
+		</div>
+	);
+};
+
+const CategoriesCardSkeleton = () => {
+	return (
+		<CategoriesCardFrame busy>
+			<CategoryListSkeleton />
+		</CategoriesCardFrame>
+	);
+};
+
+const CategoriesCard = ({
+	categories,
+	categoryTypes,
+	includeSubcategories,
+}) => {
+	const resolvedCategories = useResolved(categories);
+
+	const tree = buildCategoryTree(resolvedCategories, {
 		types: categoryTypes,
 		includeSubcategories,
 	});
-	if (tree.length === 0) {
-		return null;
-	}
+
+	if (tree.length === 0) return null;
 
 	return (
+		<CategoriesCardFrame>
+			<ul className="list-group list-group-flush">
+				{tree.map((node) => (
+					<CategoryItem key={node.id} node={node} depth={0} />
+				))}
+			</ul>
+		</CategoriesCardFrame>
+	);
+};
+
+const ForecastCardFrame = ({ children, busy = false }) => {
+	return (
+		<div className="card mb-4">
+			<div className="card-header">
+				Current&nbsp;Forecast&nbsp;(Fort Worth, TX)
+			</div>
+			<div className="card-body" aria-busy={busy}>
+				<div className="d-flex">
+					<div className="float-start">{children}</div>
+					<div className="float-end m-auto">
+						<i className="fa-solid fa-cloud fa-10x" aria-hidden />
+					</div>
+				</div>
+			</div>
+			<div className="card-footer">Based on a 3-hour forecast</div>
+		</div>
+	);
+};
+
+const ForecastCard = () => {
+	const { data: forecast, error } = useSWR(
+		FORECAST_URL,
+		fetchForecast,
+		FORECAST_OPTIONS,
+	);
+
+	return (
+		<ForecastCardFrame busy={!forecast && !error}>
+			{forecast ? (
+				<>
+					<span>City:</span>&nbsp;{forecast.name}
+					<p className="display-1">{parseInt(forecast.main?.temp)}F°</p>
+					<span>Wind:{forecast.wind?.speed}&nbsp;km/h</span>
+					<br />
+					<span>Longitude:&nbsp;{forecast.coord?.lon}</span>
+					<br />
+					<span>Latitude:&nbsp;{forecast.coord?.lat}</span>
+				</>
+			) : error ? (
+				<p className="mb-0">Forecast unavailable right now.</p>
+			) : (
+				<ForecastSkeleton />
+			)}
+		</ForecastCardFrame>
+	);
+};
+
+const Sidebar = ({
+	quotes = [],
+	categories = [],
+	categoryTypes,
+	includeSubcategories = true,
+}) => {
+	return (
 		<Globalsidebar>
-			{/* Search box */}
-			<div className="card mb-4">
-				<div className="card-header">Search</div>
-				<div className="card-body">
-					<form onSubmit={searchData}>
-						<div className="input-group">
-							<input
-								id="keyword"
-								name="keyword"
-								value={keyword}
-								onChange={(e) => {
-									setSearchParams({
-										...searchParams,
-										keyword: e.target.value,
-									});
-								}}
-								type="text"
-								className="form-control"
-								placeholder="Enter search term..."
-							/>
-							<button
-								type="submit"
-								className="btn btn-secondary"
-								disabled={keyword.length > 0 ? !true : !false}
-							>
-								Go!
-							</button>
-						</div>
-					</form>
-				</div>
-			</div>
-			{/* Random quote box */}
-			{quoteList?.length > 0 && (
-				<div className="card mb-4">
-					<div className="card-header d-flex justify-content-between align-items-center">
-						<span>Random Quote</span>
-						<button
-							type="button"
-							className="btn btn-secondary btn-sm"
-							onClick={generateNewQuote}
-							disabled={quoteIsLoading}
-						>
-							{quoteIsLoading ? (
-								<i
-									className="fa-solid fa-rotate fa-spin align-middle"
-									aria-hidden
-								/>
-							) : (
-								<i className="fa-solid fa-rotate align-middle" aria-hidden />
-							)}
-						</button>
-					</div>
-					<div
-						className="card-body"
-						aria-busy={quoteIsLoading}
-						aria-live="polite"
-					>
-						{quoteList?.map((quote, index) => (
-							<figure key={quote._id} className={`m-0 ${index}`}>
-								<blockquote className="blockquote m-0">
-									<p>{quote.text.toUpperCase()}</p>
-								</blockquote>
-								<figcaption className="blockquote-footer m-0">
-									<a
-										href={quote.authorUrl || "#"}
-										target="_blank"
-										rel="noreferrer noopener"
-									>
-										{quote.authorName}
-									</a>
-									&nbsp;-&nbsp;
-									<cite title={quote.sourceWebsite}>
-										<a
-											href={quote.sourceUrl || "#"}
-											target="_blank"
-											rel="noreferrer noopener"
-										>
-											{quote.sourceWebsite}
-										</a>
-									</cite>
-								</figcaption>
-							</figure>
-						))}
-					</div>
-				</div>
-			)}
-			{/* Categories box */}
-			{categories.data?.length > 0 && (
-				<div className="card mb-4">
-					<div className="card-header">Categories</div>
-					<div className="card-body p-0">
-						<ul className="list-group list-group-flush">
-							{tree.map((node) => (
-								<CategoryItem key={node.id} node={node} depth={0} />
-							))}
-						</ul>
-					</div>
-				</div>
-			)}
-			{/* Weather APP */}
-			<div className="card mb-4">
-				<div className="card-header">
-					Current&nbsp;Forecast&nbsp;(Fort Worth, TX)
-				</div>
-				<div className="card-body">
-					<div className="d-flex">
-						<div className="float-start">
-							<span>City:</span>&nbsp;{forecast.name}
-							<p className="display-1">{parseInt(forecast.main?.temp)}F°</p>
-							<span>Wind:{forecast.wind?.speed}&nbsp;km/h</span>
-							<br />
-							<span>Longitude:&nbsp;{forecast.coord?.lon}</span>
-							<br />
-							<span>Latitude:&nbsp;{forecast.coord?.lat}</span>
-						</div>
-						<div className="float-end m-auto">
-							<i className="fa-solid fa-cloud fa-10x" aria-hidden />
-						</div>
-					</div>
-				</div>
-				<div className="card-footer">Based on a 3-hour forecast</div>
-			</div>
+			<SearchCard />
+			<Suspense fallback={<QuoteCardSkeleton />}>
+				<RandomQuoteCard quotes={quotes} />
+			</Suspense>
+			<Suspense fallback={<CategoriesCardSkeleton />}>
+				<CategoriesCard
+					categories={categories}
+					categoryTypes={categoryTypes}
+					includeSubcategories={includeSubcategories}
+				/>
+			</Suspense>
+			<ForecastCard />
+		</Globalsidebar>
+	);
+};
+
+export const SidebarSkeleton = () => {
+	return (
+		<Globalsidebar>
+			<SearchCard />
+			<QuoteCardSkeleton />
+			<CategoriesCardSkeleton />
+			<ForecastCardFrame busy>
+				<ForecastSkeleton />
+			</ForecastCardFrame>
 		</Globalsidebar>
 	);
 };

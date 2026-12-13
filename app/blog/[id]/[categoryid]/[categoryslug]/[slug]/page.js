@@ -1,9 +1,7 @@
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Header from "@/layout/header";
 import Sidebar from "@/layout/blog/sidebar";
-import Loading from "@/app/blog/loading";
 import ExportModal from "@/components/global/exportmodal";
 import AuthorBox from "@/components/global/authorbox";
 import ParseHtml from "@/layout/parseHtml";
@@ -61,12 +59,7 @@ const BlogRead = async ({ params, searchParams }) => {
 
 	const getQuotesData = getQuotes();
 
-	const [blog, comments, categories, quotes] = await Promise.all([
-		getBlogsData,
-		getCommentsData,
-		getCategoriesData,
-		getQuotesData,
-	]);
+	const [blog, comments] = await Promise.all([getBlogsData, getCommentsData]);
 
 	return (
 		<>
@@ -90,7 +83,7 @@ const BlogRead = async ({ params, searchParams }) => {
 				posType="blog"
 			/>
 			{settings?.data?.maintenance === false ? (
-				<Suspense fallback={<Loading />}>
+				<>
 					<Header title={blog.data.title} />
 					<section className="py-5">
 						<div className="container">
@@ -177,7 +170,10 @@ const BlogRead = async ({ params, searchParams }) => {
 										</article>
 									</Globalcontent>
 									{blog?.data?.fullWidth !== true && (
-										<Sidebar quotes={quotes} categories={categories} />
+										<Sidebar
+											quotes={getQuotesData}
+											categories={getCategoriesData}
+										/>
 									)}
 								</div>
 							) : (
@@ -185,7 +181,7 @@ const BlogRead = async ({ params, searchParams }) => {
 							)}
 						</div>
 					</section>
-				</Suspense>
+				</>
 			) : (
 				<ErrorPage />
 			)}

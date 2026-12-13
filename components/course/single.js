@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatDateWithoutTime } from "befree-utilities";
+import LocalDate from "@/components/global/localdate";
 import Loading from "@/app/course/loading";
 
 const Single = ({ object = {}, imageWidth = "415", imageHeight = "207" }) => {
@@ -28,7 +28,7 @@ const Single = ({ object = {}, imageWidth = "415", imageHeight = "207" }) => {
 					</Link>
 					<div className="card-body">
 						<div className="small text-muted">
-							{formatDateWithoutTime(object?.createdAt)}
+							<LocalDate value={object.createdAt} />
 						</div>
 						<h2 className="card-title">
 							<Link

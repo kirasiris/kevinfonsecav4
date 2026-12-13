@@ -43,13 +43,6 @@ const BlogCategoryIndex = async ({ params, searchParams }) => {
 
 	const getQuotesData = getQuotes();
 
-	const [featured, blogs, categories, quotes] = await Promise.all([
-		getFeaturedBlogsData,
-		getBlogsData,
-		getCategoriesData,
-		getQuotesData,
-	]);
-
 	const capitalizeWord = awtdParams.categoryslug
 		.split("-")
 		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -83,11 +76,11 @@ const BlogCategoryIndex = async ({ params, searchParams }) => {
 						description="Learn everything about my programming and life journey"
 					/>
 					<List
-						featured={featured}
-						objects={blogs}
+						featured={getFeaturedBlogsData}
+						objects={getBlogsData}
 						searchParams={awtdSearchParams}
-						categories={categories}
-						quotes={quotes}
+						categories={getCategoriesData}
+						quotes={getQuotesData}
 					/>
 				</>
 			) : (

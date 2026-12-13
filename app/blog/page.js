@@ -42,13 +42,6 @@ const BlogIndex = async ({ params, searchParams }) => {
 
 	const getQuotesData = getQuotes();
 
-	const [featured, blogs, categories, quotes] = await Promise.all([
-		getFeaturedBlogsData,
-		getBlogsData,
-		getCategoriesData,
-		getQuotesData,
-	]);
-
 	return (
 		<>
 			<Head
@@ -77,11 +70,11 @@ const BlogIndex = async ({ params, searchParams }) => {
 						description="Learn everything about my programming and life journey"
 					/>
 					<List
-						featured={featured}
-						objects={blogs}
+						featured={getFeaturedBlogsData}
+						objects={getBlogsData}
 						searchParams={awtdSearchParams}
-						categories={categories}
-						quotes={quotes}
+						categories={getCategoriesData}
+						quotes={getQuotesData}
 					/>
 				</>
 			) : (

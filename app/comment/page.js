@@ -1,13 +1,10 @@
-import {
-	fetchurl,
-	getAuthTokenOnServer,
-	getUserOnServer,
-} from "@/helpers/setTokenOnServer";
+import { fetchurl } from "@/helpers/setTokenOnServer";
 import Header from "@/layout/header";
 import List from "@/components/comment/list";
 import ErrorPage from "@/layout/errorpage";
 import Head from "@/app/head";
 import { getGlobalData } from "@/helpers/globalData";
+import { toPublicComments } from "@/helpers/comments";
 
 async function getComments(params) {
 	const res = await fetchurl(
@@ -15,24 +12,20 @@ async function getComments(params) {
 		"GET",
 		"no-cache",
 	);
-	return res;
+	return toPublicComments(res);
 }
 const CommentIndex = async ({ params, searchParams }) => {
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
-	const decrypt = awtdSearchParams.decrypt === "true" ? "&decrypt=true" : "";
 
 	const { settings } = await getGlobalData();
 
-	const token = await getAuthTokenOnServer();
-	const auth = await getUserOnServer();
-
 	const getCommentsData = getComments(
-		`?page=${page}&limit=${limit}&sort=${sort}&status=published${decrypt}`,
+		`?page=${page}&limit=${limit}&sort=${sort}&status=published`,
 	);
-	const [comments] = await Promise.all([getCommentsData]);
+
 	return (
 		<>
 			<Head
@@ -60,12 +53,7 @@ const CommentIndex = async ({ params, searchParams }) => {
 						title="Welcome to my comments"
 						description="See what everyone is commenting!"
 					/>
-					<List
-						auth={auth}
-						token={token}
-						objects={comments}
-						searchParams={awtdSearchParams}
-					/>
+					<List objects={getCommentsData} searchParams={awtdSearchParams} />
 				</>
 			) : (
 				<ErrorPage />

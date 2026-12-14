@@ -1,4 +1,8 @@
 "use client";
+export const PanelEmpty = () => {
+	return <p className="small text-center py-5 mb-0">No data available yet.</p>;
+};
+
 const Panel = ({
 	title = ``,
 	subtitle = ``,
@@ -18,13 +22,7 @@ const Panel = ({
 					className={`card-body d-grid ${cardClasses}`}
 					style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
 				>
-					{isEmpty ? (
-						<p className="small text-center py-5 mb-0">
-							No data available yet.
-						</p>
-					) : (
-						<div>{children}</div>
-					)}
+					{isEmpty ? <PanelEmpty /> : <div>{children}</div>}
 				</div>
 			</div>
 		</div>

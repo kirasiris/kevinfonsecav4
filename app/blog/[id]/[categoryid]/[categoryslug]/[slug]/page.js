@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Header from "@/layout/header";
@@ -16,7 +17,7 @@ import ErrorPage from "@/layout/errorpage";
 import ArticleHeader from "@/components/global/articleheader";
 import NewsletterForm from "@/components/global/newsletter";
 import Head from "@/app/head";
-import CommentBox from "@/components/global/commentbox";
+import CommentBox, { CommentBoxSkeleton } from "@/components/global/commentbox";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getBlog(params) {
@@ -59,7 +60,7 @@ const BlogRead = async ({ params, searchParams }) => {
 
 	const getQuotesData = getQuotes();
 
-	const [blog, comments] = await Promise.all([getBlogsData, getCommentsData]);
+	const blog = await getBlogsData;
 
 	return (
 		<>
@@ -136,31 +137,41 @@ const BlogRead = async ({ params, searchParams }) => {
 												<div style={{ clear: "both" }} />
 												<AuthorBox author={blog?.data?.user} />
 												{blog?.data?.commented ? (
-													<CommentBox
-														resourceId={blog?.data?._id}
-														onModel="Blog"
-														postType="comment"
-														advancedTextEditor={false}
-														token={token}
-														auth={auth}
-														endpoint="/global/comments"
-														createEndpoint={`/global/comments/${blog?.data?._id}`}
-														isRemote={false}
-														comments={comments}
-														onCreate={null}
-														onPosted={null}
-														searchParams={awtdSearchParams}
-														heading="Comments"
-														emptyText="No comments yet."
-														pageSize={25}
-														siblings={1}
-														displayPagination={true}
-														displayComposer={true}
-														newestFirst={true}
-														profileBasePath={`/profile`}
-														decodeStoredEntities={true}
-														className=""
-													/>
+													<Suspense
+														fallback={
+															<CommentBoxSkeleton
+																auth={auth}
+																heading="Comments"
+																displayComposer={true}
+															/>
+														}
+													>
+														<CommentBox
+															resourceId={blog?.data?._id}
+															onModel="Blog"
+															postType="comment"
+															advancedTextEditor={false}
+															token={token}
+															auth={auth}
+															endpoint="/global/comments"
+															createEndpoint={`/global/comments/${blog?.data?._id}`}
+															isRemote={false}
+															comments={getCommentsData}
+															onCreate={null}
+															onPosted={null}
+															searchParams={awtdSearchParams}
+															heading="Comments"
+															emptyText="No comments yet."
+															pageSize={25}
+															siblings={1}
+															displayPagination={true}
+															displayComposer={true}
+															newestFirst={true}
+															profileBasePath={`/profile`}
+															decodeStoredEntities={true}
+															className=""
+														/>
+													</Suspense>
 												) : (
 													<div className="alert alert-danger">
 														Comments are closed

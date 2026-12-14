@@ -1,11 +1,18 @@
-import DynamicCard from "@/components/noadmin/dynamiccard";
-import Panel from "@/components/noadmin/dashboard/panel";
 import BarChart from "@/components/noadmin/dashboard/barchart";
 import DoughnutChart from "@/components/noadmin/dashboard/doughnutchart";
 import RecentTransfers from "@/components/nfabusiness/dashboard/recenttransfers";
 import InventoryWatch from "@/components/nfabusiness/dashboard/inventorywatch";
 import RecentRequests from "@/components/nfabusiness/dashboard/recentrequests";
 import RecentComments from "@/components/noadmin/dashboard/recentcomments";
+import { PanelEmpty } from "@/components/noadmin/dashboard/panel";
+import {
+	StreamedCard,
+	StreamedPanel,
+} from "@/components/noadmin/dashboard/streamed";
+import {
+	ChartSkeleton,
+	ListSkeleton,
+} from "@/components/noadmin/dashboard/skeletons";
 import Header from "@/layout/header";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import {
@@ -42,30 +49,30 @@ const isEmptyList = (res) =>
 const loaded = (res, text) =>
 	res?.success || isEmptyList(res) ? text : `Could not load`;
 
-const NFAAdminHome = async () => {
-	const [transfers, companies, products, requests, reviews, weapons] =
-		await Promise.all([
-			getGlobal("weaponacquisitionsdisposals", `?${ALL}`),
-			getGlobal("companies", `?${ALL}`),
-			getGlobal("products", `?${ALL}`),
-			getGlobal("contactemails", `?${ALL}&postType=service`),
-			getGlobal("comments", `?postType=review&${ALL}`),
-			getApi(`/protected/weapons?${ALL}`),
-		]);
+const statsOf = (sources) =>
+	buildBusinessDashboard(
+		Object.fromEntries(
+			Object.entries(sources).map(([key, res]) => [key, getItems(res)]),
+		),
+	);
 
+const catalogOf = (products) => {
 	const catalog = getItems(products);
 	const byType = (type) => catalog.filter((p) => p.postType === type);
-	const courses = byType("course");
-	const goods = byType("product");
-	const listings = byType("realestate");
+	return {
+		courses: byType("course"),
+		goods: byType("product"),
+		listings: byType("realestate"),
+	};
+};
 
-	const stats = buildBusinessDashboard({
-		transfers: getItems(transfers),
-		catalog,
-		requests: getItems(requests),
-		reviews: getItems(reviews),
-		weapons: getItems(weapons),
-	});
+const NFAAdminHome = async () => {
+	const transfers = getGlobal("weaponacquisitionsdisposals", `?${ALL}`);
+	const companies = getGlobal("companies", `?${ALL}`);
+	const products = getGlobal("products", `?${ALL}`);
+	const requests = getGlobal("contactemails", `?${ALL}&postType=service`);
+	const reviews = getGlobal("comments", `?postType=review&${ALL}`);
+	const weapons = getApi(`/protected/weapons?${ALL}`);
 
 	return (
 		<div className="container-fluid px-0">
@@ -74,177 +81,243 @@ const NFAAdminHome = async () => {
 				description="This is the place where you have the full control of your website. Feel free to play with it as you like!"
 			/>
 			<div className="row">
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Acquisition and Disposals"
-					text={getTotal(transfers) || `0`}
-					subtext={loaded(
-						transfers,
-						`${stats.disposed} disposed · ${stats.onHand} on hand · ${formatUSD(stats.feesCollected)} in fees`,
-					)}
+					data={transfers}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) => {
+						const stats = statsOf({ transfers: res });
+						return loaded(
+							res,
+							`${stats.disposed} disposed · ${stats.onHand} on hand · ${formatUSD(stats.feesCollected)} in fees`,
+						);
+					}}
 					myLink="/nfabusiness/acquisitionsdisposals"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Products"
-					text={goods.length}
-					subtext={loaded(
-						products,
-						`${goods.filter((p) => p.inStock).length} in stock · ${stats.lowStock} low on stock`,
-					)}
+					data={products}
+					text={(res) => catalogOf(res).goods.length}
+					subtext={(res) =>
+						loaded(
+							res,
+							`${catalogOf(res).goods.filter((p) => p.inStock).length} in stock · ${statsOf({ catalog: res }).lowStock} low on stock`,
+						)
+					}
 					myLink="/nfabusiness/products"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Courses"
-					text={courses.length}
-					subtext={loaded(
-						products,
-						`${courses.filter(isPublished).length} published · ${courses.filter((c) => c.isFree).length} free`,
-					)}
+					data={products}
+					text={(res) => catalogOf(res).courses.length}
+					subtext={(res) => {
+						const { courses } = catalogOf(res);
+						return loaded(
+							res,
+							`${courses.filter(isPublished).length} published · ${courses.filter((c) => c.isFree).length} free`,
+						);
+					}}
 					myLink="/nfabusiness/courses"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Real Estate"
-					text={listings.length}
-					subtext={loaded(
-						products,
-						`${listings.filter((l) => l.active).length} active listings`,
-					)}
+					data={products}
+					text={(res) => catalogOf(res).listings.length}
+					subtext={(res) =>
+						loaded(
+							res,
+							`${catalogOf(res).listings.filter((l) => l.active).length} active listings`,
+						)
+					}
 					myLink="/nfabusiness/realestates"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Companies"
-					text={getTotal(companies) || `0`}
-					subtext={loaded(
-						companies,
-						`${getItems(companies).filter(isPublished).length} published`,
-					)}
+					data={companies}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) =>
+						loaded(res, `${getItems(res).filter(isPublished).length} published`)
+					}
 					myLink="/nfabusiness/companies"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Catalog value"
-					text={formatUSD(stats.catalogValue)}
-					subtext={loaded(products, `List price × units in stock`)}
+					data={products}
+					text={(res) => formatUSD(statsOf({ catalog: res }).catalogValue)}
+					subtext={(res) => loaded(res, `List price × units in stock`)}
 					myLink="/nfabusiness/products"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Service Requests"
-					text={getTotal(requests) || `0`}
-					subtext={loaded(
-						requests,
-						`${stats.unreadRequests} unread · ${stats.requestsLast30Days} in the last 30 days`,
-					)}
+					data={requests}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) => {
+						const stats = statsOf({ requests: res });
+						return loaded(
+							res,
+							`${stats.unreadRequests} unread · ${stats.requestsLast30Days} in the last 30 days`,
+						);
+					}}
 					myLink="/nfabusiness/serviceemails"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Service Reviews"
-					text={getTotal(reviews) || `0`}
-					subtext={loaded(
-						reviews,
-						stats.averageRating
-							? `${stats.averageRating} average rating`
-							: `No ratings yet`,
-					)}
+					data={reviews}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) => {
+						const { averageRating } = statsOf({ reviews: res });
+						return loaded(
+							res,
+							averageRating
+								? `${averageRating} average rating`
+								: `No ratings yet`,
+						);
+					}}
 					myLink="/nfabusiness/reviews"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-md-6 col-xl-4"
 					textClass="display-4"
 					title="Weapons"
-					text={getTotal(weapons) || `0`}
-					subtext={loaded(weapons, stats.weaponTypes || `In inventory`)}
+					data={weapons}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) =>
+						loaded(res, statsOf({ weapons: res }).weaponTypes || `In inventory`)
+					}
 					myLink="/nfabusiness/weapons"
 					myQuery={listQuery}
 				/>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Acquisitions & dispositions"
 					subtitle="Received vs. disposed per month"
 					colClasses="col-lg-8"
-					isEmpty={stats.transferFlow.labels.length === 0}
+					data={{ transfers }}
+					fallback={<ChartSkeleton variant="bars" height={300} />}
 				>
-					<BarChart
-						labels={stats.transferFlow.labels}
-						series={stats.transferFlow.series}
-						height={300}
-						ariaLabel="Bar chart of firearms received and disposed per month"
-					/>
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { transferFlow } = statsOf(sources);
+						if (transferFlow.labels.length === 0) return <PanelEmpty />;
+
+						return (
+							<BarChart
+								labels={transferFlow.labels}
+								series={transferFlow.series}
+								height={300}
+								ariaLabel="Bar chart of firearms received and disposed per month"
+							/>
+						);
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="By firearm type"
 					subtitle="All recorded transfers"
 					colClasses="col-lg-4"
-					isEmpty={stats.transfersByType.values.length === 0}
+					data={{ transfers }}
+					fallback={<ChartSkeleton variant="ring" height={300} />}
 				>
-					<DoughnutChart
-						labels={stats.transfersByType.labels}
-						values={stats.transfersByType.values}
-						colors={stats.transfersByType.colors}
-						height={300}
-						ariaLabel={`Transfers by firearm type: ${stats.transfersByType.labels
-							.map((l, i) => `${l} ${stats.transfersByType.values[i]}`)
-							.join(", ")}`}
-					/>
-				</Panel>
+					{(sources) => {
+						const { transfersByType } = statsOf(sources);
+						if (transfersByType.values.length === 0) return <PanelEmpty />;
+
+						return (
+							<DoughnutChart
+								labels={transfersByType.labels}
+								values={transfersByType.values}
+								colors={transfersByType.colors}
+								height={300}
+								ariaLabel={`Transfers by firearm type: ${transfersByType.labels
+									.map((l, i) => `${l} ${transfersByType.values[i]}`)
+									.join(", ")}`}
+							/>
+						);
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Recent transfers"
 					subtitle="Latest six by receipt date"
 					colClasses="col-lg-8"
-					isEmpty={stats.recentTransfers.length === 0}
+					data={{ transfers }}
+					fallback={<ListSkeleton rows={6} />}
 				>
-					<RecentTransfers transfers={stats.recentTransfers} />
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { recentTransfers } = statsOf(sources);
+						if (recentTransfers.length === 0) return <PanelEmpty />;
+
+						return <RecentTransfers transfers={recentTransfers} />;
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Inventory watch"
 					subtitle="Tracked items, lowest stock first"
 					colClasses="col-lg-4"
-					isEmpty={stats.inventoryWatch.length === 0}
+					data={{ catalog: products }}
+					fallback={<ListSkeleton rows={6} />}
 				>
-					<InventoryWatch items={stats.inventoryWatch} />
-				</Panel>
+					{(sources) => {
+						const { inventoryWatch } = statsOf(sources);
+						if (inventoryWatch.length === 0) return <PanelEmpty />;
+
+						return <InventoryWatch items={inventoryWatch} />;
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Service requests"
 					subtitle="Latest six, unread first in bold"
 					colClasses="col-lg-6"
-					isEmpty={stats.recentRequests.length === 0}
+					data={{ requests }}
+					fallback={<ListSkeleton rows={6} />}
 				>
-					<RecentRequests requests={stats.recentRequests} />
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { recentRequests } = statsOf(sources);
+						if (recentRequests.length === 0) return <PanelEmpty />;
+
+						return <RecentRequests requests={recentRequests} />;
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Service reviews"
 					subtitle="Latest six"
 					colClasses="col-lg-6"
-					isEmpty={stats.recentReviews.length === 0}
+					data={{ reviews }}
+					fallback={<ListSkeleton rows={6} />}
 				>
-					<RecentComments comments={stats.recentReviews} />
-				</Panel>
+					{(sources) => {
+						const { recentReviews } = statsOf(sources);
+						if (recentReviews.length === 0) return <PanelEmpty />;
+
+						return <RecentComments comments={recentReviews} />;
+					}}
+				</StreamedPanel>
 			</div>
 		</div>
 	);

@@ -1,47 +1,55 @@
 "use client";
+import { Suspense } from "react";
+import Single from "./single";
+import { CommentFeedSkeleton } from "./skeletons";
+import NumericPagination from "@/layout/numericpagination";
 import NothingFoundAlert from "@/layout/nothingfoundalert";
 import Globalcontent from "@/layout/content";
-import CommentBox from "../global/commentbox";
+import { useResolved } from "@/helpers/useresolved";
 
-const List = ({ auth = {}, token = {}, objects = [], searchParams = {} }) => {
+const MAX_SKELETON_CARDS = 10;
+
+const Comments = ({ objects, searchParams }) => {
+	const resolvedObjects = useResolved(objects);
+
+	if (!(resolvedObjects?.data?.length > 0)) return <NothingFoundAlert />;
+
+	return (
+		<>
+			{resolvedObjects.data.map((comment) => (
+				<Single key={comment._id} object={comment} />
+			))}
+			<NumericPagination
+				totalPages={
+					resolvedObjects?.pagination?.totalpages ||
+					Math.ceil(resolvedObjects?.data?.length / searchParams.limit)
+				}
+				searchParams={searchParams}
+				siblings={1}
+			/>
+		</>
+	);
+};
+
+const List = ({ objects = [], searchParams = {} }) => {
+	const skeletonCards = Math.min(
+		Math.max(Number(searchParams.limit) || 10, 1),
+		MAX_SKELETON_CARDS,
+	);
+
 	return (
 		<section className="py-5">
 			<div className="container">
 				<div className="row">
-					<Globalcontent containerClasses="col-lg-12">
-						{objects?.data?.length > 0 ? (
-							<CommentBox
-								resourceId={searchParams.resourceId}
-								onModel={searchParams.onModel}
-								postType="comment"
-								advancedTextEditor={false}
-								token={token}
-								auth={auth}
-								endpoint="/global/comments"
-								createEndpoint={`/global/comments/${searchParams.resourceId}`}
-								isRemote={false}
-								comments={objects}
-								onCreate={null}
-								onPosted={null}
-								searchParams={searchParams}
-								heading="Comments"
-								emptyText="No comments yet."
-								pageSize={25}
-								siblings={1}
-								displayPagination={true}
-								displayComposer={true}
-								newestFirst={true}
-								profileBasePath={`/profile`}
-								decodeStoredEntities={true}
-								className=""
-							/>
-						) : (
-							<NothingFoundAlert />
-						)}
+					<Globalcontent containerClasses="col-lg-8 mx-auto">
+						<Suspense fallback={<CommentFeedSkeleton count={skeletonCards} />}>
+							<Comments objects={objects} searchParams={searchParams} />
+						</Suspense>
 					</Globalcontent>
 				</div>
 			</div>
 		</section>
 	);
 };
+
 export default List;

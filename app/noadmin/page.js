@@ -1,5 +1,3 @@
-import DynamicCard from "@/components/noadmin/dynamiccard";
-import Panel from "@/components/noadmin/dashboard/panel";
 import BarChart from "@/components/noadmin/dashboard/barchart";
 import LineChart from "@/components/noadmin/dashboard/linechart";
 import DoughnutChart from "@/components/noadmin/dashboard/doughnutchart";
@@ -10,6 +8,18 @@ import UpcomingEvents from "@/components/noadmin/dashboard/upcomingevents";
 import MostCommented from "@/components/noadmin/dashboard/mostcommented";
 import RankedList from "@/components/noadmin/dashboard/rankedlist";
 import FileTypes from "@/components/noadmin/dashboard/filetypes";
+import { PanelEmpty } from "@/components/noadmin/dashboard/panel";
+import {
+	Streamed,
+	StreamedCard,
+	StreamedPanel,
+} from "@/components/noadmin/dashboard/streamed";
+import {
+	ChartSkeleton,
+	FormSkeleton,
+	ListSkeleton,
+	SubtextSkeleton,
+} from "@/components/noadmin/dashboard/skeletons";
 import Header from "@/layout/header";
 import {
 	fetchurl,
@@ -55,70 +65,36 @@ const isEmptyList = (res) =>
 const loaded = (res, text) =>
 	res?.success || isEmptyList(res) ? text : `Could not load`;
 
-const AdminHome = async ({ params, searchParams }) => {
-	const [
-		token,
-		auth,
-		blogs,
-		themes,
-		comments,
-		categories,
-		activeusers,
-		inactiveusers,
-		files,
-		quotes,
-		events,
-		dueitems,
-		activities,
-		logs,
-		failLogs,
-		errorLogs,
-	] = await Promise.all([
-		getAuthTokenOnServer(),
-		getUserOnServer(),
-		getGlobal("blogs", `?${ALL}&postType=blog`),
-		getGlobal("themes", `?${ALL}&postType=theme`),
-		getGlobal("comments", `?${ALL}&postType=comment`),
-		getGlobal("categories", `?${ALL}`),
-		getGlobal("users", `?${ALL}&isEmailConfirmed=true`),
-		getGlobal("users", `?${ALL}&isEmailConfirmed=false`),
-		getGlobal("files", `?${ALL}`),
-		getGlobal("quotes", `?${ALL}`),
-		getGlobal("events", `?${ALL}&postType=appointment&status=scheduled`),
-		getPrivate("maintenanceops/scheduler", `?${ALL}`),
-		getGlobal("activities", `?${ALL}`),
-		getGlobal("logs", `?${ALL}`),
-		getGlobal("logs", `?status=fail&${COUNT_ONLY}`),
-		getGlobal("logs", `?status=error&${COUNT_ONLY}`),
-	]);
+const statsOf = (sources) =>
+	buildDashboard(
+		Object.fromEntries(
+			Object.entries(sources).map(([key, res]) => [key, getItems(res)]),
+		),
+	);
 
-	const stats = buildDashboard({
-		blogs: getItems(blogs),
-		themes: getItems(themes),
-		comments: getItems(comments),
-		categories: getItems(categories),
-		activeusers: getItems(activeusers),
-		inactiveusers: getItems(inactiveusers),
-		files: getItems(files),
-		quotes: getItems(quotes),
-		events: getItems(events),
-		activities: getItems(activities),
-		logs: getItems(logs),
-	});
+const AdminHome = async ({ params, searchParams }) => {
+	const token = getAuthTokenOnServer();
+	const auth = getUserOnServer();
+	const blogs = getGlobal("blogs", `?${ALL}&postType=blog`);
+	const themes = getGlobal("themes", `?${ALL}&postType=theme`);
+	const comments = getGlobal("comments", `?${ALL}&postType=comment`);
+	const categories = getGlobal("categories", `?${ALL}`);
+	const activeusers = getGlobal("users", `?${ALL}&isEmailConfirmed=true`);
+	const inactiveusers = getGlobal("users", `?${ALL}&isEmailConfirmed=false`);
+	const files = getGlobal("files", `?${ALL}`);
+	const quotes = getGlobal("quotes", `?${ALL}`);
+	const events = getGlobal(
+		"events",
+		`?${ALL}&postType=appointment&status=scheduled`,
+	);
+	const dueitems = getPrivate("maintenanceops/scheduler", `?${ALL}`);
+	const activities = getGlobal("activities", `?${ALL}`);
+	const logs = getGlobal("logs", `?${ALL}`);
+	const failLogs = getGlobal("logs", `?status=fail&${COUNT_ONLY}`);
+	const errorLogs = getGlobal("logs", `?status=error&${COUNT_ONLY}`);
 
 	const publishedText = (res) =>
 		loaded(res, `${getItems(res).filter(isPublished).length} published`);
-
-	const activityTotal = stats.activity.series
-		.flatMap((s) => s.data)
-		.reduce((a, b) => a + b, 0);
-
-	const logStatus = {
-		labels: ["Fail (4xx)", "Error (5xx)"],
-		values: [getTotal(failLogs), getTotal(errorLogs)],
-		colors: [COLORS.silver, COLORS.dark],
-	};
-	const logStatusTotal = logStatus.values[0] + logStatus.values[1];
 
 	return (
 		<div className="container-fluid px-0">
@@ -127,104 +103,135 @@ const AdminHome = async ({ params, searchParams }) => {
 				description="This is the place where you have the full control of your website. Feel free to play with it as you like!"
 			/>
 			<div className="row">
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-3"
 					title="Blogs"
-					text={getTotal(blogs) || `0`}
-					subtext={loaded(
-						blogs,
-						`${stats.blogsPublished} published · ${stats.blogsDrafts} drafts`,
-					)}
+					data={blogs}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) => {
+						const stats = statsOf({ blogs: res });
+						return loaded(
+							res,
+							`${stats.blogsPublished} published · ${stats.blogsDrafts} drafts`,
+						);
+					}}
 					myLink="/noadmin/blogs"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-3"
 					title="Themes"
-					text={getTotal(themes) || `0`}
-					subtext={publishedText(themes)}
+					data={themes}
+					text={(res) => getTotal(res) || `0`}
+					subtext={publishedText}
 					myLink="/noadmin/themes"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-3"
 					title="Comments"
-					text={getTotal(comments) || `0`}
-					subtext={loaded(
-						comments,
-						`${stats.commentsLast30Days} in the last 30 days`,
-					)}
+					data={comments}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) =>
+						loaded(
+							res,
+							`${statsOf({ comments: res }).commentsLast30Days} in the last 30 days`,
+						)
+					}
 					myLink="/noadmin/comments"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-3"
 					title="Categories"
-					text={getTotal(categories) || `0`}
-					subtext={loaded(
-						categories,
-						`${stats.categoriesByType.labels.length} category types`,
-					)}
+					data={categories}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) =>
+						loaded(
+							res,
+							`${statsOf({ categories: res }).categoriesByType.labels.length} category types`,
+						)
+					}
 					myLink="/noadmin/categories"
 					myQuery={listQuery}
 				/>
 			</div>
 			<div className="row">
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-4"
 					title="Active Users"
-					text={getTotal(activeusers) || `0`}
-					// subtext={loaded(users, `${formatBytes(stats.totalFileBytes)} stored`)}
+					data={activeusers}
+					text={(res) => getTotal(res) || `0`}
+					subtext=""
 					myLink="/noadmin/users"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-4"
 					title="Inactive Users"
-					text={getTotal(inactiveusers) || `0`}
-					// subtext={loaded(users, `${formatBytes(stats.totalFileBytes)} stored`)}
+					data={inactiveusers}
+					text={(res) => getTotal(res) || `0`}
+					subtext=""
 					myLink="/noadmin/users"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-4"
 					title="Appointments"
-					text={getTotal(events) || `0`}
-					subtext={loaded(events, `${stats.upcomingEventCount} upcoming`)}
+					data={events}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) =>
+						loaded(
+							res,
+							`${statsOf({ events: res }).upcomingEventCount} upcoming`,
+						)
+					}
 					myLink="/noadmin/events"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-lg-12"
 					title="Files"
-					text={getTotal(files) || `0`}
-					subtext={loaded(files, `${formatBytes(stats.totalFileBytes)} stored`)}
+					data={files}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) =>
+						loaded(
+							res,
+							`${formatBytes(statsOf({ files: res }).totalFileBytes)} stored`,
+						)
+					}
 					myLink="/noadmin/files"
 					myQuery={listQuery}
 				/>
 			</div>
 			<div className="row">
-				<DynamicCard
+				<StreamedCard
 					colClass="col-6 col-md-6"
 					textClass="display-6"
 					title="Activities"
-					text={getTotal(activities) || `0`}
-					subtext={loaded(
-						activities,
-						`${stats.activitiesLast7Days} in the last 7 days`,
-					)}
+					data={activities}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) =>
+						loaded(
+							res,
+							`${statsOf({ activities: res }).activitiesLast7Days} in the last 7 days`,
+						)
+					}
 					myLink="#!"
 					myQuery={listQuery}
 				/>
-				<DynamicCard
+				<StreamedCard
 					colClass="col-6 col-md-6"
 					textClass="display-6"
 					title="Logs"
-					text={(getTotal(logs) || 0).toLocaleString()}
-					subtext={loaded(
-						errorLogs,
-						`${getTotal(errorLogs).toLocaleString()} server errors`,
-					)}
+					data={{ logs, errorLogs }}
+					text={(res) => (getTotal(res.logs) || 0).toLocaleString()}
+					subtext={(res) =>
+						loaded(
+							res.errorLogs,
+							`${getTotal(res.errorLogs).toLocaleString()} server errors`,
+						)
+					}
 					myLink="/noadmin/logs"
 					myQuery={listQuery}
 				/>
@@ -239,239 +246,380 @@ const AdminHome = async ({ params, searchParams }) => {
 							</small>
 						</div>
 						<div className="card-body">
-							{activityTotal === 0 ? (
-								<p className="text-body-secondary small text-center py-5 mb-0">
-									No activity in the last 12 months.
-								</p>
-							) : (
-								<BarChart
-									labels={stats.activity.labels}
-									series={stats.activity.series}
-									stacked
-									height={320}
-									ariaLabel="Stacked bar chart of blogs, comments, songs and videos, and files created per month over the last 12 months"
-								/>
-							)}
+							<Streamed
+								data={{ blogs, comments, files }}
+								fallback={<ChartSkeleton variant="bars" height={320} />}
+							>
+								{(sources) => {
+									const { activity } = statsOf(sources);
+									const activityTotal = activity.series
+										.flatMap((s) => s.data)
+										.reduce((a, b) => a + b, 0);
+
+									return activityTotal === 0 ? (
+										<p className="text-body-secondary small text-center py-5 mb-0">
+											No activity in the last 12 months.
+										</p>
+									) : (
+										<BarChart
+											labels={activity.labels}
+											series={activity.series}
+											stacked
+											height={320}
+											ariaLabel="Stacked bar chart of blogs, comments, songs and videos, and files created per month over the last 12 months"
+										/>
+									);
+								}}
+							</Streamed>
 						</div>
 					</div>
 				</div>
-				<Panel
+				<StreamedPanel
 					title="Blog status"
 					subtitle="Published vs. drafts"
 					colClasses="col-lg-4"
-					isEmpty={stats.blogStatus.values.length === 0}
+					data={{ blogs }}
+					fallback={<ChartSkeleton variant="ring" height={320} />}
 				>
-					<DoughnutChart
-						labels={stats.blogStatus.labels}
-						values={stats.blogStatus.values}
-						colors={stats.blogStatus.colors}
-						height={320}
-						ariaLabel={`Blog status: ${stats.blogStatus.labels
-							.map((l, i) => `${l} ${stats.blogStatus.values[i]}`)
-							.join(", ")}`}
-					/>
-				</Panel>
+					{(sources) => {
+						const { blogStatus } = statsOf(sources);
+						if (blogStatus.values.length === 0) return <PanelEmpty />;
+
+						return (
+							<DoughnutChart
+								labels={blogStatus.labels}
+								values={blogStatus.values}
+								colors={blogStatus.colors}
+								height={320}
+								ariaLabel={`Blog status: ${blogStatus.labels
+									.map((l, i) => `${l} ${blogStatus.values[i]}`)
+									.join(", ")}`}
+							/>
+						);
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Content growth"
 					subtitle="Running total since the first upload"
-					isEmpty={stats.growth.labels.length === 0}
+					data={{ blogs, themes, files }}
+					fallback={<ChartSkeleton variant="line" height={300} />}
 				>
-					<LineChart
-						labels={stats.growth.labels}
-						series={stats.growth.series}
-						height={300}
-						ariaLabel="Line chart of cumulative blogs, files, and songs and videos over time"
-					/>
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { growth } = statsOf(sources);
+						if (growth.labels.length === 0) return <PanelEmpty />;
+
+						return (
+							<LineChart
+								labels={growth.labels}
+								series={growth.series}
+								height={300}
+								ariaLabel="Line chart of cumulative blogs, files, and songs and videos over time"
+							/>
+						);
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Blogs per category"
 					subtitle="Top categories by number of blogs"
-					isEmpty={stats.blogsByCategory.labels.length === 0}
+					data={{ blogs }}
+					fallback={<ChartSkeleton variant="rows" height={300} />}
 				>
-					<BarChart
-						labels={stats.blogsByCategory.labels}
-						series={stats.blogsByCategory.series}
-						horizontal
-						height={300}
-						ariaLabel={`Blogs per category: ${stats.blogsByCategory.labels
-							.map((l, i) => `${l} ${stats.blogsByCategory.series[0].data[i]}`)
-							.join(", ")}`}
-					/>
-				</Panel>
+					{(sources) => {
+						const { blogsByCategory } = statsOf(sources);
+						if (blogsByCategory.labels.length === 0) return <PanelEmpty />;
+
+						return (
+							<BarChart
+								labels={blogsByCategory.labels}
+								series={blogsByCategory.series}
+								horizontal
+								height={300}
+								ariaLabel={`Blogs per category: ${blogsByCategory.labels
+									.map((l, i) => `${l} ${blogsByCategory.series[0].data[i]}`)
+									.join(", ")}`}
+							/>
+						);
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Content status"
 					subtitle="Published, drafts and trash across every content type"
 					colClasses="col-lg-8"
-					isEmpty={stats.contentStatus.labels.length === 0}
+					data={{ blogs, themes, events, quotes }}
+					fallback={<ChartSkeleton variant="rows" height={320} />}
 				>
-					<BarChart
-						labels={stats.contentStatus.labels}
-						series={stats.contentStatus.series}
-						stacked
-						horizontal
-						height={320}
-						ariaLabel={`Content status: ${stats.contentStatus.labels
-							.map(
-								(l, i) =>
-									`${l} ${stats.contentStatus.series
-										.map((s) => `${s.data[i]} ${s.label.toLowerCase()}`)
-										.join(", ")}`,
-							)
-							.join("; ")}`}
-					/>
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { contentStatus } = statsOf(sources);
+						if (contentStatus.labels.length === 0) return <PanelEmpty />;
+
+						return (
+							<BarChart
+								labels={contentStatus.labels}
+								series={contentStatus.series}
+								stacked
+								horizontal
+								height={320}
+								ariaLabel={`Content status: ${contentStatus.labels
+									.map(
+										(l, i) =>
+											`${l} ${contentStatus.series
+												.map((s) => `${s.data[i]} ${s.label.toLowerCase()}`)
+												.join(", ")}`,
+									)
+									.join("; ")}`}
+							/>
+						);
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Activity by resource"
 					subtitle="What the latest actions touched"
 					colClasses="col-lg-4"
-					isEmpty={stats.activityByModel.values.length === 0}
+					data={{ activities }}
+					fallback={<ChartSkeleton variant="ring" height={320} />}
 				>
-					<DoughnutChart
-						labels={stats.activityByModel.labels}
-						values={stats.activityByModel.values}
-						colors={stats.activityByModel.colors}
-						height={320}
-						ariaLabel={`Activity by resource: ${stats.activityByModel.labels
-							.map((l, i) => `${l} ${stats.activityByModel.values[i]}`)
-							.join(", ")}`}
-					/>
-				</Panel>
+					{(sources) => {
+						const { activityByModel } = statsOf(sources);
+						if (activityByModel.values.length === 0) return <PanelEmpty />;
+
+						return (
+							<DoughnutChart
+								labels={activityByModel.labels}
+								values={activityByModel.values}
+								colors={activityByModel.colors}
+								height={320}
+								ariaLabel={`Activity by resource: ${activityByModel.labels
+									.map((l, i) => `${l} ${activityByModel.values[i]}`)
+									.join(", ")}`}
+							/>
+						);
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Files by type"
 					subtitle="Uploads grouped by format"
 					colClasses="col-md-6 col-xl-4"
-					isEmpty={stats.filesByType.values.length === 0}
+					data={{ files }}
+					fallback={
+						<>
+							<ChartSkeleton variant="ring" height={220} />
+							<ListSkeleton rows={3} />
+						</>
+					}
 				>
-					<DoughnutChart
-						labels={stats.filesByType.labels}
-						values={stats.filesByType.values}
-						colors={stats.filesByType.colors}
-						height={220}
-						ariaLabel={`Files by type: ${stats.filesByType.labels
-							.map((l, i) => `${l} ${stats.filesByType.values[i]}`)
-							.join(", ")}`}
-					/>
-					<FileTypes rows={stats.filesByType.breakdown} />
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { filesByType } = statsOf(sources);
+						if (filesByType.values.length === 0) return <PanelEmpty />;
+
+						return (
+							<>
+								<DoughnutChart
+									labels={filesByType.labels}
+									values={filesByType.values}
+									colors={filesByType.colors}
+									height={220}
+									ariaLabel={`Files by type: ${filesByType.labels
+										.map((l, i) => `${l} ${filesByType.values[i]}`)
+										.join(", ")}`}
+								/>
+								<FileTypes rows={filesByType.breakdown} />
+							</>
+						);
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Categories by type"
 					subtitle="What each category is used for"
 					colClasses="col-md-6 col-xl-4"
-					isEmpty={stats.categoriesByType.labels.length === 0}
+					data={{ categories }}
+					fallback={<ChartSkeleton variant="bars" height={340} />}
 				>
-					<BarChart
-						labels={stats.categoriesByType.labels}
-						series={stats.categoriesByType.series}
-						height={340}
-						ariaLabel={`Categories by type: ${stats.categoriesByType.labels
-							.map((l, i) => `${l} ${stats.categoriesByType.series[0].data[i]}`)
-							.join(", ")}`}
-					/>
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { categoriesByType } = statsOf(sources);
+						if (categoriesByType.labels.length === 0) return <PanelEmpty />;
+
+						return (
+							<BarChart
+								labels={categoriesByType.labels}
+								series={categoriesByType.series}
+								height={340}
+								ariaLabel={`Categories by type: ${categoriesByType.labels
+									.map((l, i) => `${l} ${categoriesByType.series[0].data[i]}`)
+									.join(", ")}`}
+							/>
+						);
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Most commented"
 					subtitle="Posts with the most discussion"
 					colClasses="col-xl-4"
-					isEmpty={stats.mostCommented.length === 0}
+					data={{ comments }}
+					fallback={<ListSkeleton rows={5} />}
 				>
-					<MostCommented items={stats.mostCommented} />
-				</Panel>
+					{(sources) => {
+						const { mostCommented } = statsOf(sources);
+						if (mostCommented.length === 0) return <PanelEmpty />;
+
+						return <MostCommented items={mostCommented} />;
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Log health"
 					subtitle="All-time failures vs. server errors"
 					colClasses="col-md-6 col-xl-4"
-					isEmpty={logStatusTotal === 0}
+					data={{ failLogs, errorLogs }}
+					fallback={<ChartSkeleton variant="ring" height={260} />}
 				>
-					<DoughnutChart
-						labels={logStatus.labels}
-						values={logStatus.values}
-						colors={logStatus.colors}
-						height={260}
-						ariaLabel={`Log health: ${logStatus.labels
-							.map((l, i) => `${l} ${logStatus.values[i]}`)
-							.join(", ")}`}
-					/>
-				</Panel>
-				<Panel
+					{(res) => {
+						const logStatus = {
+							labels: ["Fail (4xx)", "Error (5xx)"],
+							values: [getTotal(res.failLogs), getTotal(res.errorLogs)],
+							colors: [COLORS.silver, COLORS.dark],
+						};
+						const logStatusTotal = logStatus.values[0] + logStatus.values[1];
+						if (logStatusTotal === 0) return <PanelEmpty />;
+
+						return (
+							<DoughnutChart
+								labels={logStatus.labels}
+								values={logStatus.values}
+								colors={logStatus.colors}
+								height={260}
+								ariaLabel={`Log health: ${logStatus.labels
+									.map((l, i) => `${l} ${logStatus.values[i]}`)
+									.join(", ")}`}
+							/>
+						);
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Top log messages"
 					subtitle="Most frequent in the latest 500 entries"
 					colClasses="col-md-6 col-xl-4"
-					isEmpty={stats.topLogMessages.length === 0}
+					data={{ logs }}
+					fallback={<ListSkeleton rows={6} />}
 				>
-					<RankedList
-						items={stats.topLogMessages}
-						singular="entry"
-						plural="entries"
-						barClass="bg-secondary"
-					/>
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { topLogMessages } = statsOf(sources);
+						if (topLogMessages.length === 0) return <PanelEmpty />;
+
+						return (
+							<RankedList
+								items={topLogMessages}
+								singular="entry"
+								plural="entries"
+								barClass="bg-secondary"
+							/>
+						);
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Upcoming events"
 					subtitle="Next five, excluding trash"
 					colClasses="col-xl-4"
-					isEmpty={stats.upcomingEvents.length === 0}
+					data={{ events }}
+					fallback={<ListSkeleton rows={5} />}
 				>
-					<UpcomingEvents events={stats.upcomingEvents} />
-				</Panel>
+					{(sources) => {
+						const { upcomingEvents } = statsOf(sources);
+						if (upcomingEvents.length === 0) return <PanelEmpty />;
+
+						return <UpcomingEvents events={upcomingEvents} />;
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Quick draft"
 					subtitle="Create a draft"
 					colClasses="col-lg-2"
+					data={{ token, auth, categories }}
+					fallback={<FormSkeleton />}
 				>
-					<CreateQuickDraftBlogForm
-						token={token}
-						auth={auth}
-						objects={categories}
-					/>
-				</Panel>
-				<Panel
+					{(res) => (
+						<CreateQuickDraftBlogForm
+							token={res.token}
+							auth={res.auth}
+							objects={res.categories}
+						/>
+					)}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Recent blogs"
 					subtitle="Latest six, including drafts"
 					colClasses="col-lg-5"
 					cardClasses=""
-					isEmpty={stats.recentBlogs.length === 0}
+					data={{ blogs }}
+					fallback={<ListSkeleton rows={6} />}
 				>
-					<RecentBlogs blogs={stats.recentBlogs} />
-				</Panel>
-				<Panel
+					{(sources) => {
+						const { recentBlogs } = statsOf(sources);
+						if (recentBlogs.length === 0) return <PanelEmpty />;
+
+						return <RecentBlogs blogs={recentBlogs} />;
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Recent comments"
 					subtitle="Latest six"
 					colClasses="col-lg-5"
-					isEmpty={stats.recentComments.length === 0}
+					data={{ comments }}
+					fallback={<ListSkeleton rows={6} />}
 				>
-					<RecentComments comments={stats.recentComments} />
-				</Panel>
+					{(sources) => {
+						const { recentComments } = statsOf(sources);
+						if (recentComments.length === 0) return <PanelEmpty />;
+
+						return <RecentComments comments={recentComments} />;
+					}}
+				</StreamedPanel>
 			</div>
 			<div className="row">
-				<Panel
+				<StreamedPanel
 					title="Scheduled content"
-					subtitle={loaded(
-						dueitems,
-						`${(dueitems?.totalDue ?? 0).toLocaleString()} due to publish · ${(dueitems?.totalUpcoming ?? 0).toLocaleString()} upcoming`,
-					)}
+					subtitle={
+						<Streamed data={dueitems} fallback={<SubtextSkeleton />}>
+							{(res) =>
+								loaded(
+									res,
+									`${(res?.totalDue ?? 0).toLocaleString()} due to publish · ${(res?.totalUpcoming ?? 0).toLocaleString()} upcoming`,
+								)
+							}
+						</Streamed>
+					}
 					colClasses="col-6"
-					isEmpty={getItems(dueitems).length === 0}
+					data={dueitems}
+					fallback={<ListSkeleton rows={5} />}
 				>
-					<DueItems items={getItems(dueitems)} />
-				</Panel>
-				<Panel
+					{(res) => {
+						if (getItems(res).length === 0) return <PanelEmpty />;
+
+						return <DueItems items={getItems(res)} />;
+					}}
+				</StreamedPanel>
+				<StreamedPanel
 					title="Recent activity"
 					subtitle="Latest eight actions across the site"
 					colClasses="col-6"
-					isEmpty={stats.recentActivity.length === 0}
+					data={{ activities }}
+					fallback={<ListSkeleton rows={8} />}
 				>
-					<RecentActivity items={stats.recentActivity} />
-				</Panel>
+					{(sources) => {
+						const { recentActivity } = statsOf(sources);
+						if (recentActivity.length === 0) return <PanelEmpty />;
+
+						return <RecentActivity items={recentActivity} />;
+					}}
+				</StreamedPanel>
 			</div>
 		</div>
 	);

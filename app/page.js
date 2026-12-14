@@ -1,7 +1,6 @@
-import Link from "next/link";
 import Header from "@/layout/header";
-import SingleBlog from "@/components/blog/single";
-import SingleTheme from "@/components/theme/single";
+import LatestBlogs from "@/components/blog/latest";
+import LatestThemes from "@/components/theme/latest";
 import NewsletterForm from "@/components/global/newsletter";
 import ErrorPage from "@/layout/errorpage";
 import { fetchurl } from "@/helpers/setTokenOnServer";
@@ -33,8 +32,6 @@ const HomeIndex = async ({ params, searchParams }) => {
 	const getThemesData = getThemes(
 		`?page=${page}&limit=${limit}&sort=${sort}&postType=theme&status=published`,
 	);
-
-	const [blogs, themes] = await Promise.all([getBlogsData, getThemesData]);
 
 	return (
 		<>
@@ -79,45 +76,8 @@ const HomeIndex = async ({ params, searchParams }) => {
 						sectionClassList="border-bottom py-5"
 						headingClassList="my-5"
 					/>
-					{blogs?.data?.length > 0 && (
-						<section id="blogs" className="border-bottom py-5">
-							<div className="container">
-								<h2 className="page-section-heading display-5 text-uppercase text-secondary my-5">
-									<Link href={`/blog`}>Latest Blogs</Link>
-								</h2>
-								<div className="row">
-									{blogs.data.map((blog) => (
-										<SingleBlog
-											key={blog._id}
-											object={blog}
-											imageWidth={`415`}
-											imageHeight={`207`}
-										/>
-									))}
-								</div>
-							</div>
-						</section>
-					)}
-					{themes?.data?.length > 0 && (
-						<section id="themes" className="py-5">
-							<div className="container">
-								<h2 className="page-section-heading display-5 text-uppercase text-secondary my-5">
-									<a
-										href={`${process.env.NEXT_PUBLIC_ARMED_CODELLC_URL}/theme`}
-										target="_blank"
-										rel="noreferrer noopener"
-									>
-										Latest Themes
-									</a>
-								</h2>
-								<div className="row">
-									{themes.data.map((theme) => (
-										<SingleTheme key={theme._id} object={theme} />
-									))}
-								</div>
-							</div>
-						</section>
-					)}
+					<LatestBlogs objects={getBlogsData} limit={limit} />
+					<LatestThemes objects={getThemesData} limit={limit} />
 				</>
 			) : (
 				<ErrorPage />

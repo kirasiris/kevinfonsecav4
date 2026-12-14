@@ -1,5 +1,13 @@
+"use client";
+import { usePathname } from "next/navigation";
+import { AdminDashboardSkeleton } from "@/components/noadmin/dashboard/skeletons";
+
 const Loading = () => {
-	return <>Loading admin dashboard...</>;
+	const pathname = usePathname();
+
+	if (pathname !== "/noadmin") return <>Loading admin dashboard...</>;
+
+	return <AdminDashboardSkeleton />;
 };
 
 export default Loading;

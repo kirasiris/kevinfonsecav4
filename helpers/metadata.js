@@ -4,9 +4,6 @@ const ADSENSE_ACCOUNT = "ca-pub-7136941557526274";
 const DEFAULT_POST_IMAGE = `https://w0.peakpx.com/wallpaper/61/145/HD-wallpaper-m4-carbine-assault-rifle-m4-rifle-gun-assault-rifle-weapon-carbine.jpg`;
 const DEFAULT_AUTHOR = "Kevin Uriel Fonseca";
 
-// Open Graph only accepts its own vocabulary, so the posType values used
-// across the site ("page", "blog", "snippet", "user"...) are mapped onto it.
-// "article" is what makes Next.js emit the article:* tags.
 const OG_TYPES = {
 	page: "website",
 	website: "website",
@@ -33,12 +30,6 @@ const metadataBase = () => {
 	}
 };
 
-/**
- * Builds the Metadata object for a page from the same props the old
- * `@/app/head` component took, so every page keeps the exact tags it had.
- * Returned from `generateMetadata`, which Next.js awaits before it sends any
- * HTML, so the tags always land inside <head> for crawlers that don't run JS.
- */
 export function buildMetadata({
 	title = ``,
 	description = ``,
@@ -63,7 +54,6 @@ export function buildMetadata({
 	const type = ogType(posType);
 	const canonicalUrl = absoluteUrl(url);
 
-	// Tags Next.js has no field for, written verbatim as <meta> pairs.
 	const other = { "google-adsense-account": ADSENSE_ACCOUNT };
 	if (filled(updatedAt)) other["og:updated_time"] = `${updatedAt}`;
 	if (filled(videoWidth)) {
@@ -84,7 +74,7 @@ export function buildMetadata({
 					...(filled(imageWidth) ? { width: Number(imageWidth) } : {}),
 					...(filled(imageHeight) ? { height: Number(imageHeight) } : {}),
 				},
-		  ]
+			]
 		: undefined;
 
 	const metadata = {
@@ -96,7 +86,7 @@ export function buildMetadata({
 						languages: Object.fromEntries(
 							localeList.map((locale) => [locale, `${SITE_URL}/${locale}`]),
 						),
-				  }
+					}
 				: {}),
 		},
 		openGraph: {
@@ -114,7 +104,7 @@ export function buildMetadata({
 						...(filled(category) ? { section: category } : {}),
 						...(filled(createdAt) ? { publishedTime: `${createdAt}` } : {}),
 						...(filled(updatedAt) ? { modifiedTime: `${updatedAt}` } : {}),
-				  }
+					}
 				: {}),
 		},
 		twitter: {

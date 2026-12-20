@@ -1,9 +1,17 @@
 "use client";
+import { Suspense } from "react";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
-import NothingFoundAlert from "@/layout/nothingfoundalert";
 import Sidebar from "@/layout/snippet/sidebar";
 import Globalcontent from "@/layout/content";
+import {
+	PostCardSkeleton,
+	PostCardsSkeleton,
+	skeletonCountOf,
+} from "@/components/global/publicskeletons";
+import {
+	StreamedFeatured,
+	StreamedPage,
+} from "@/components/global/streamedlist";
 
 const List = ({ featured = {}, objects = [], searchParams = {} }) => {
 	return (
@@ -12,29 +20,36 @@ const List = ({ featured = {}, objects = [], searchParams = {} }) => {
 				<div className="row">
 					<Globalcontent>
 						{/* Featured list */}
-						{featured?.data?.length > 0 &&
-							featured.data.map((featured) => (
-								<Single key={featured._id} object={featured} fullWidth={true} />
-							))}
+						<Suspense fallback={<PostCardSkeleton textLines={2} />}>
+							<StreamedFeatured value={featured}>
+								{(data) =>
+									data.map((featured) => (
+										<Single
+											key={featured._id}
+											object={featured}
+											fullWidth={true}
+										/>
+									))
+								}
+							</StreamedFeatured>
+						</Suspense>
 						{/* Blog list */}
 						<div className="row">
-							{objects?.data?.length > 0 ? (
-								<>
-									{objects.data?.map((blog) => (
-										<Single key={blog._id} object={blog} />
-									))}
-									<NumericPagination
-										totalPages={
-											objects?.pagination?.totalpages ||
-											Math.ceil(objects?.data?.length / searchParams.limit)
-										}
-										searchParams={searchParams}
-										siblings={1}
+							<Suspense
+								fallback={
+									<PostCardsSkeleton
+										count={skeletonCountOf(searchParams.limit)}
+										label="snippets"
+										textLines={2}
 									/>
-								</>
-							) : (
-								<NothingFoundAlert />
-							)}
+								}
+							>
+								<StreamedPage value={objects} searchParams={searchParams}>
+									{(data) =>
+										data.map((blog) => <Single key={blog._id} object={blog} />)
+									}
+								</StreamedPage>
+							</Suspense>
 						</div>
 					</Globalcontent>
 					<Sidebar />

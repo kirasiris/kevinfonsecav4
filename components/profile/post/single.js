@@ -8,7 +8,7 @@ import DeleteModal from "@/components/global/deletemodal";
 import Loading from "@/app/profile/loading";
 import ExportModal from "@/components/global/exportmodal";
 import Audio from "./audio";
-import Map from "./map";
+import Map from "@/components/global/map";
 import Text from "./text";
 import File from "./file";
 import Photo from "./photo";
@@ -443,7 +443,7 @@ const Post = ({
 						) : object.subType === "maps" ? (
 							<>
 								<ParseHtml text={object.text} classList="p-1" />
-								<Map object={object} />
+								<Map object={object} id={`mapbox-${object?._id}`} />
 							</>
 						) : object.subType === "photos" ? (
 							<>

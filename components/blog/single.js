@@ -30,7 +30,7 @@ const Single = ({
 							object?.files?.avatar?.location.secure_location ||
 							`https://picsum.photos/${imageWidth}/${imageHeight}?blur`
 						}
-						className="card-img-top position-relative"
+						className="card-img-top position-relative object-fit-cover"
 						alt={`${object?.title || "Untitled"}'s featured image`}
 						width={imageWidth}
 						height={imageHeight}

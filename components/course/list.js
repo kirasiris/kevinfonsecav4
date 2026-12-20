@@ -1,9 +1,17 @@
 "use client";
+import { Suspense } from "react";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
-import NothingFoundAlert from "@/layout/nothingfoundalert";
 import Sidebar from "@/layout/course/sidebar";
 import Globalcontent from "@/layout/content";
+import {
+	PostCardSkeleton,
+	PostCardsSkeleton,
+	skeletonCountOf,
+} from "@/components/global/publicskeletons";
+import {
+	StreamedFeatured,
+	StreamedPage,
+} from "@/components/global/streamedlist";
 
 const List = ({ featured = {}, objects = [], searchParams = {} }) => {
 	return (
@@ -12,29 +20,33 @@ const List = ({ featured = {}, objects = [], searchParams = {} }) => {
 				<div className="row">
 					<Globalcontent>
 						{/* Featured list */}
-						{featured?.data?.length > 0 &&
-							featured.data.map((featured) => (
-								<Single key={featured._id} object={featured} />
-							))}
+						<Suspense fallback={<PostCardSkeleton />}>
+							<StreamedFeatured value={featured}>
+								{(data) =>
+									data.map((featured) => (
+										<Single key={featured._id} object={featured} />
+									))
+								}
+							</StreamedFeatured>
+						</Suspense>
 						{/* Course list */}
 						<div className="row">
-							{objects?.data?.length > 0 ? (
-								<>
-									{objects.data?.map((course) => (
-										<Single key={course._id} object={course} />
-									))}
-									<NumericPagination
-										totalPages={
-											objects?.pagination?.totalpages ||
-											Math.ceil(objects?.data?.length / searchParams.limit)
-										}
-										searchParams={searchParams}
-										siblings={1}
+							<Suspense
+								fallback={
+									<PostCardsSkeleton
+										count={skeletonCountOf(searchParams.limit, 32)}
+										label="courses"
 									/>
-								</>
-							) : (
-								<NothingFoundAlert />
-							)}
+								}
+							>
+								<StreamedPage value={objects} searchParams={searchParams}>
+									{(data) =>
+										data.map((course) => (
+											<Single key={course._id} object={course} />
+										))
+									}
+								</StreamedPage>
+							</Suspense>
 						</div>
 					</Globalcontent>
 					<Sidebar />

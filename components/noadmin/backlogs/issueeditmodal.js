@@ -143,7 +143,7 @@ const IssueEditModal = ({
 							<div className="modal-title h5 mb-0" id={titleId}>
 								Edit issue
 							</div>
-							<span className="small text-body-secondary d-inline-flex align-items-center gap-2">
+							<span className="small d-inline-flex align-items-center gap-2">
 								<span
 									aria-hidden
 									className="d-inline-block rounded-circle"

@@ -33,7 +33,6 @@ const initialWindow = (now) => {
 };
 
 const AdminEventsIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 200;

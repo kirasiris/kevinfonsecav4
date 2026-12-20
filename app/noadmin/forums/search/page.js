@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/forums/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getForums(params) {
 	const res = await fetchurl(`/global/forums${params}`, "GET", "no-cache");
@@ -8,7 +10,6 @@ async function getForums(params) {
 }
 
 const AdminForumsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -17,7 +18,7 @@ const AdminForumsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const forums = await getForums(
+	const forums = getForums(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -40,16 +41,21 @@ const AdminForumsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/forums"
-					pageText="Forums"
-					addLink="/noadmin/forums/create"
-					searchOn="/noadmin/forums"
-					searchedKeyword={keyword}
-					objects={forums}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="forums" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/forums"
+						pageText="Forums"
+						addLink="/noadmin/forums/create"
+						searchOn="/noadmin/forums"
+						searchedKeyword={keyword}
+						objects={forums}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

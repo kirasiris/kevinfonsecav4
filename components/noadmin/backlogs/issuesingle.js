@@ -133,7 +133,7 @@ const Single = ({
 		>
 			<div className="card-body d-flex flex-column gap-2 p-2">
 				<div className="d-flex align-items-center justify-content-between gap-2">
-					<span className="small text-body-secondary d-inline-flex align-items-center gap-1">
+					<span className="small d-inline-flex align-items-center gap-1">
 						<i
 							aria-hidden
 							className={type.icon || "fa-regular fa-circle-dot"}
@@ -145,7 +145,7 @@ const Single = ({
 							variant="link"
 							size="sm"
 							bsPrefix="issue-card__menu-toggle"
-							className="text-body-secondary lh-1 px-1 py-0"
+							className="lh-1 px-1 py-0"
 							aria-label={`Options for ${issue.title || "this issue"}`}
 						>
 							{isBusy ? (
@@ -234,17 +234,15 @@ const Single = ({
 						</Dropdown.Menu>
 					</Dropdown>
 				</div>
-
 				<Link
 					ref={titleRef}
 					href={readHref}
 					onClick={viewFromTitle}
 					draggable={false}
-					className="fw-semibold lh-sm text-break link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
+					className="fw-semibold lh-sm text-break"
 				>
 					{issue.title || "Untitled"}
 				</Link>
-
 				{labels.length > 0 && (
 					<ul
 						className="list-unstyled d-flex flex-wrap gap-1 mb-0"
@@ -253,7 +251,7 @@ const Single = ({
 						{labels.map((label) => (
 							<li
 								key={label.id}
-								className="badge rounded-pill border text-body-secondary fw-normal d-inline-flex align-items-center gap-1"
+								className="badge bg-secondary rounded-pill border fw-normal d-inline-flex align-items-center gap-1"
 							>
 								<span
 									aria-hidden
@@ -271,7 +269,7 @@ const Single = ({
 					</ul>
 				)}
 
-				<div className="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
+				<div className="d-flex flex-wrap align-items-center gap-2 small">
 					<span
 						className={`d-inline-flex align-items-center gap-1 ${priority.className || ""}`}
 						title="Priority"
@@ -281,7 +279,7 @@ const Single = ({
 						{priority.label}
 					</span>
 					<span
-						className="badge rounded-pill border text-body-secondary fw-normal"
+						className="badge bg-secondary rounded-pill border fw-normal"
 						title="Size"
 					>
 						<span className="visually-hidden">Size: </span>

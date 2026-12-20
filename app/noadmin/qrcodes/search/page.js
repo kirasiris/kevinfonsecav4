@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import CreateQrCodeForm from "@/forms/noadmin/qrcodes/createqrcodeform";
 import List from "@/components/noadmin/qrcodes/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getQRCodes(params) {
 	const res = await fetchurl(`/global/qrcodes${params}`, "GET", "no-cache");
@@ -9,7 +11,6 @@ async function getQRCodes(params) {
 }
 
 const AdminQRCodesGeneratorSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -20,7 +21,7 @@ const AdminQRCodesGeneratorSearchIndex = async ({ params, searchParams }) => {
 
 	const auth = await getUserOnServer();
 
-	const qrcodes = await getQRCodes(
+	const qrcodes = getQRCodes(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -48,16 +49,21 @@ const AdminQRCodesGeneratorSearchIndex = async ({ params, searchParams }) => {
 				</div>
 				<div className="col-lg-10">
 					<div className="card rounded-0">
-						<List
-							allLink="/noadmin/qrcodes"
-							pageText="QR Codes"
-							addLink=""
-							searchOn="/noadmin/qrcodes"
-							searchedKeyword={keyword}
-							objects={qrcodes}
-							searchParams={awtdSearchParams}
-							statusFilter=""
-						/>
+						<Suspense
+							key={new URLSearchParams(awtdSearchParams).toString()}
+							fallback={<ListSkeleton section="qrcodes" rows={limit} />}
+						>
+							<List
+								allLink="/noadmin/qrcodes"
+								pageText="QR Codes"
+								addLink=""
+								searchOn="/noadmin/qrcodes"
+								searchedKeyword={keyword}
+								objects={qrcodes}
+								searchParams={awtdSearchParams}
+								statusFilter=""
+							/>
+						</Suspense>
 					</div>
 				</div>
 			</div>

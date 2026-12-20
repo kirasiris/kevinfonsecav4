@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Loading from "@/app/thankyou/loading";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getVerification(params) {
@@ -15,9 +15,33 @@ async function getVerification(params) {
 	return res;
 }
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { auth, settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Thank You`,
+		description: "Thank you for settin up your on boarding process",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/thankyou/${awtdParams.id}`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
+
 const ThankYouRead = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const { auth, settings } = await getGlobalData();
 
@@ -29,25 +53,6 @@ const ThankYouRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Thank You`}
-				description={"Thank you for settin up your on boarding process"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/thankyou/${awtdParams.id}`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<div className="bg-secondary py-5">

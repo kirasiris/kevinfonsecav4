@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/changelogs/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getChangelogs(params) {
 	const res = await fetchurl(`/global/changelogs${params}`, "GET", "no-cache");
@@ -14,7 +16,7 @@ const AdminChangelogsPublished = async ({ searchParams }) => {
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 
-	const changelogs = await getChangelogs(
+	const changelogs = getChangelogs(
 		`?page=${page}&limit=${limit}&sort=${sort}&status=published`,
 	);
 
@@ -37,16 +39,21 @@ const AdminChangelogsPublished = async ({ searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/changelogs"
-					pageText="Changelogs"
-					addLink="/noadmin/changelogs/create"
-					searchOn="/noadmin/changelogs"
-					searchedKeyword=""
-					objects={changelogs}
-					searchParams={awtdSearchParams}
-					statusFilter="published"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="changelogs" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/changelogs"
+						pageText="Changelogs"
+						addLink="/noadmin/changelogs/create"
+						searchOn="/noadmin/changelogs"
+						searchedKeyword=""
+						objects={changelogs}
+						searchParams={awtdSearchParams}
+						statusFilter="published"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

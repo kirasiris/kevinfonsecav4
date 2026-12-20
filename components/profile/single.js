@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Loading from "@/app/profile/loading";
 
-const UrlToProfileContainer = ({ children }) => {
+const UrlToProfileContainer = ({ object = {}, children }) => {
 	return (
 		<Link
 			href={{
@@ -32,7 +32,7 @@ const Single = ({
 			{isSingle ? (
 				<article className="col-lg-3 mb-3">
 					<div className="border border-1">
-						<UrlToProfileContainer>
+						<UrlToProfileContainer object={object}>
 							<div
 								className="widget-header"
 								style={{
@@ -44,7 +44,7 @@ const Single = ({
 							></div>
 						</UrlToProfileContainer>
 						<div className="widget-body text-center">
-							<UrlToProfileContainer>
+							<UrlToProfileContainer object={object}>
 								<Image
 									src={
 										object?.files?.avatar?.location?.secure_location ||
@@ -59,7 +59,7 @@ const Single = ({
 									}}
 								/>
 							</UrlToProfileContainer>
-							<UrlToProfileContainer>
+							<UrlToProfileContainer object={object}>
 								<h4 className="m-0">{object?.username || "Username"}</h4>
 							</UrlToProfileContainer>
 							<p className="m-0">{object?.name || "Name"}</p>
@@ -71,7 +71,7 @@ const Single = ({
 										title={`${object?.username || "Username"}'s Facebook`}
 										data-original-title="Facebook"
 									>
-										<i className="fa-brands fa-facebook" />
+										<i className="fa-brands fa-facebook" aria-hidden="true" />
 									</a>
 								)}
 								{object?.social?.twitter && (
@@ -81,7 +81,7 @@ const Single = ({
 										title={`${object?.username || "Username"}'s X`}
 										data-original-title="Twitter"
 									>
-										<i className="fa-brands fa-twitter" />
+										<i className="fa-brands fa-twitter" aria-hidden="true" />
 									</a>
 								)}
 								{object?.email && (
@@ -91,7 +91,7 @@ const Single = ({
 										title={`${object?.username || "Username"}'s email`}
 										data-original-title="Email"
 									>
-										<i className="fa fa-envelope" />
+										<i className="fa fa-envelope" aria-hidden="true" />
 									</a>
 								)}
 							</div>

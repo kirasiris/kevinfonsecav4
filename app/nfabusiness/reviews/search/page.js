@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/reviews/list";
+import { ListSkeleton } from "@/components/nfabusiness/skeletons";
 
 async function getReviews(params) {
 	const res = await fetchurl(
@@ -12,7 +14,6 @@ async function getReviews(params) {
 }
 
 const NFAReviewsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -21,7 +22,7 @@ const NFAReviewsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const reviews = await getReviews(
+	const reviews = getReviews(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -44,17 +45,22 @@ const NFAReviewsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/nfabusiness/reviews"
-					pageText="Reviews"
-					addLink="/nfabusiness/reviews/create"
-					searchOn="/nfabusiness/reviews"
-					searchedKeyword={keyword}
-					objects={reviews}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-					postType="review"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="reviews" rows={limit} />}
+				>
+					<List
+						allLink="/nfabusiness/reviews"
+						pageText="Reviews"
+						addLink="/nfabusiness/reviews/create"
+						searchOn="/nfabusiness/reviews"
+						searchedKeyword={keyword}
+						objects={reviews}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+						postType="review"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

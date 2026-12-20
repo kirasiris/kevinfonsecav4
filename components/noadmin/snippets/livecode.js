@@ -7,7 +7,6 @@ import { css } from "@codemirror/lang-css";
 import { vscodeDark } from "@uiw/codemirror-theme-vscode";
 import he from "he"; // Import the 'he' library
 import { FaExternalLinkAlt } from "react-icons/fa";
-import Link from "next/link";
 
 const LiveCode = ({
 	object = {},
@@ -69,7 +68,14 @@ const LiveCode = ({
             </html>
         `);
 		iframeDocument.close();
-	}, [objectData.html, objectData.css, objectData.js]);
+	}, [
+		title,
+		csslinksarray,
+		jslinksarray,
+		objectData.html,
+		objectData.css,
+		objectData.js,
+	]);
 
 	return (
 		<>

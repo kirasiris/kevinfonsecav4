@@ -6,6 +6,7 @@ const BAR_HEIGHTS = [38, 62, 45, 80, 55, 70, 30, 90, 50, 66, 42, 74];
 const ROW_WIDTHS = ["92%", "76%", "64%", "51%", "40%", "28%"];
 const LIST_WIDTHS = ["col-9", "col-7", "col-10", "col-6", "col-8", "col-11"];
 
+// Bootstrap's .form-control height, so skeleton inputs line up with real ones.
 const INPUT_HEIGHT = "calc(1.5em + 0.75rem + 2px)";
 
 export const StatSkeleton = () => {

@@ -28,9 +28,9 @@ const List = ({
 		chosen: [],
 	});
 
-	const [timer, setTimer] = useState(object.data.duration);
-	const [secondsLeft, setSecondsLeft] = useState(0);
-	const [timesUp, setTimesUp] = useState(false);
+	const [secondsLeft, setSecondsLeft] = useState(
+		() => object.data.duration * 3600,
+	);
 
 	const formatTime = (totalSeconds) => {
 		const hours = Math.floor(totalSeconds / 3600);
@@ -42,23 +42,16 @@ const List = ({
 			.padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
 	};
 
+	const timeIsUp = secondsLeft <= 0;
+
 	useEffect(() => {
-		setTimer(timer * 3600);
+		if (timeIsUp) return;
 		const interval = setInterval(() => {
-			setTimer((prevTimer) => {
-				if (prevTimer > 0) {
-					setSecondsLeft(prevTimer - 1); // Update secondsLeft based on previous timer value
-					return prevTimer - 1; // Update timer value correctly
-				} else {
-					setTimesUp(true);
-					clearInterval(interval); // Stop the interval when timer reaches 0
-					return 0;
-				}
-			});
+			setSecondsLeft((prev) => Math.max(prev - 1, 0));
 		}, 1000);
 
-		return () => clearInterval(interval); // Cleanup interval on component unmount
-	}, []);
+		return () => clearInterval(interval);
+	}, [timeIsUp]);
 
 	const pending = isSubmitting || isLeaving;
 	const hasContact =

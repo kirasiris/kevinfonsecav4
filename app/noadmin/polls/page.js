@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/polls/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getPolls(params) {
 	const res = await fetchurl(`/global/polls${params}`, "GET", "no-cache");
@@ -8,13 +10,12 @@ async function getPolls(params) {
 }
 
 const AdminPollsIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 
-	const polls = await getPolls(`?page=${page}&limit=${limit}&sort=${sort}`);
+	const polls = getPolls(`?page=${page}&limit=${limit}&sort=${sort}`);
 
 	return (
 		<div className="container-fluid px-0">
@@ -35,16 +36,21 @@ const AdminPollsIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/polls"
-					pageText="Polls"
-					addLink="/noadmin/polls/create"
-					searchOn="/noadmin/polls"
-					searchedKeyword=""
-					objects={polls}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="polls" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/polls"
+						pageText="Polls"
+						addLink="/noadmin/polls/create"
+						searchOn="/noadmin/polls"
+						searchedKeyword=""
+						objects={polls}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

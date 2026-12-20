@@ -141,6 +141,9 @@ function CategoryItem({ node, depth }) {
 			className={
 				depth === 0 ? "list-group-item" : "list-group-item border-0 py-1 pe-0"
 			}
+			style={{
+				backgroundColor: "transparent",
+			}}
 		>
 			<div className="d-flex justify-content-between align-items-center gap-2">
 				<Link

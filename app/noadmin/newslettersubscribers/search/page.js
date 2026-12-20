@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/newslettersubscribers/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getNewsletterSubscribers(params) {
 	const res = await fetchurl(
@@ -15,7 +17,6 @@ const AdminNewsletterSubscribersSearchIndex = async ({
 	params,
 	searchParams,
 }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -24,7 +25,7 @@ const AdminNewsletterSubscribersSearchIndex = async ({
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const newslettersubscribers = await getNewsletterSubscribers(
+	const newslettersubscribers = getNewsletterSubscribers(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -47,16 +48,23 @@ const AdminNewsletterSubscribersSearchIndex = async ({
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/newslettersubscribers"
-					pageText="Newsletter Subscribers"
-					addLink=""
-					searchOn="/noadmin/newslettersubscribers"
-					searchedKeyword=""
-					objects={newslettersubscribers}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={
+						<ListSkeleton section="newslettersubscribers" rows={limit} />
+					}
+				>
+					<List
+						allLink="/noadmin/newslettersubscribers"
+						pageText="Newsletter Subscribers"
+						addLink=""
+						searchOn="/noadmin/newslettersubscribers"
+						searchedKeyword=""
+						objects={newslettersubscribers}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

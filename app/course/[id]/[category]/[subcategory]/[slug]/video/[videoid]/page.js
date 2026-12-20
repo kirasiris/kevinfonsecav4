@@ -10,7 +10,7 @@ import ReportModal from "@/components/global/reportmodal";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import Menu from "@/components/course/menu";
 import VideoList from "@/components/course/videolist";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getCourse(params) {
@@ -44,9 +44,37 @@ async function updateViews(params) {
 	return res;
 }
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { auth, settings } = await getGlobalData();
+	const getCoursesData = getCourse(`/${awtdParams.id}`);
+	const getVideosData = getVideo(`/${awtdParams.videoid}`);
+	const course = await getCoursesData;
+	const video = await getVideosData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${course.data.title}`,
+		description: course.data.excerpt || course.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: course.data.files.avatar.location.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: course.data.category.title,
+		url: `/course/${course?.data?._id}/${course?.data?.category}/${course?.data?.sub_category}/${course?.data?.slug}/video/${video?.data?._id}`,
+		author: course.data.user.name,
+		createdAt: course.data.createdAt,
+		updatedAt: course.data.updatedAt,
+		locales: "",
+		posType: "blog",
+	});
+}
+
 const VideoRead = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const { auth, settings } = await getGlobalData();
 
@@ -88,25 +116,6 @@ const VideoRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${course.data.title}`}
-				description={course.data.excerpt || course.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={course.data.files.avatar.location.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category={course.data.category.title}
-				url={`/course/${course?.data?._id}/${course?.data?.category}/${course?.data?.sub_category}/${course?.data?.slug}/video/${video?.data?._id}`}
-				author={course.data.user.name}
-				createdAt={course.data.createdAt}
-				updatedAt={course.data.updatedAt}
-				locales=""
-				posType="blog"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<div className="bg-secondary border-0 rounded-0 p-0">

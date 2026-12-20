@@ -38,7 +38,9 @@ const queryKeyOf = (searchParams) => {
 	return params.toString();
 };
 
-export function usePagedList({ objects, searchParams = {} }) {
+// keepLoaded: infinite lists keep the rows they appended past the first page
+// when a same-query refresh re-seeds them, instead of collapsing to page one.
+export function usePagedList({ objects, searchParams = {}, keepLoaded = false }) {
 	const router = useRouter();
 	const page = positiveNumber(searchParams.page) || 1;
 	const limit = positiveNumber(searchParams.limit) || 10;
@@ -57,13 +59,18 @@ export function usePagedList({ objects, searchParams = {} }) {
 	if (objects !== seed) {
 		const fresh = rowsOf(objects);
 		const shown = new Set(rows.map((row) => row._id));
+		const freshIds = new Set(fresh.map((row) => row._id));
+		const next =
+			keepLoaded && queryKey === seedQueryKey
+				? [...fresh, ...rows.filter((row) => !freshIds.has(row._id))]
+				: fresh;
 		setSeed(objects);
 		setSeedQueryKey(queryKey);
-		setRows(fresh);
+		setRows(next);
 		setCountAll(countAllOf(objects));
 		setLeavingIds((prev) => {
 			if (!prev.size) return prev;
-			const listed = new Set(fresh.map((row) => row._id));
+			const listed = new Set(next.map((row) => row._id));
 			return new Set([...prev].filter((id) => listed.has(id)));
 		});
 		setEnteringIds(
@@ -146,6 +153,15 @@ export function usePagedList({ objects, searchParams = {} }) {
 		});
 	}, []);
 
+	const appendRows = useCallback((more, total) => {
+		setRows((prev) => {
+			const have = new Set(prev.map((row) => row._id));
+			const added = more.filter((row) => row?._id && !have.has(row._id));
+			return added.length > 0 ? [...prev, ...added] : prev;
+		});
+		if (total !== undefined) setCountAll(total);
+	}, []);
+
 	const totalPages =
 		positiveNumber(objects?.pagination?.totalpages) ||
 		Math.max(1, Math.ceil(countAllOf(objects) / limit));
@@ -172,6 +188,75 @@ export function usePagedList({ objects, searchParams = {} }) {
 		leaveAll,
 		finishLeave,
 		finishEnter,
+		appendRows,
+	};
+}
+
+// Infinite scrolling on top of usePagedList({ keepLoaded: true }). `url` is the
+// list query without page/skip; the next batch starts after the rows already
+// shown (skip), so rows removed by an action never make it skip records, and
+// rows a refresh shifted down are de-duplicated by appendRows.
+export function useLoadMore({ list, url }) {
+	const isMountedRef = useIsMounted();
+	const { rows, leavingIds, visibleCount, visibleCountAll, appendRows } = list;
+	const [status, setStatus] = useState("idle");
+	const [error, setError] = useState("");
+	const [exhaustedAt, setExhaustedAt] = useState(null);
+	const busyRef = useRef(false);
+	const requestRef = useRef(0);
+	const shownRef = useRef(visibleCount);
+
+	useEffect(() => {
+		shownRef.current = rows.filter((row) => !leavingIds.has(row._id)).length;
+	}, [rows, leavingIds]);
+
+	useEffect(() => {
+		requestRef.current += 1;
+		busyRef.current = false;
+		setStatus("idle");
+		setError("");
+		setExhaustedAt(null);
+	}, [url]);
+
+	const hasMore =
+		visibleCount < visibleCountAll && exhaustedAt !== visibleCountAll;
+
+	const loadMore = useCallback(async () => {
+		if (busyRef.current || !url) return;
+		busyRef.current = true;
+		const requestId = ++requestRef.current;
+		setStatus("loading");
+		setError("");
+		const separator = url.includes("?") ? "&" : "?";
+		const res = await safeFetch(
+			`${url}${separator}skip=${shownRef.current}`,
+			"GET",
+			"no-cache",
+		);
+		if (!isMountedRef.current || requestId !== requestRef.current) return;
+		busyRef.current = false;
+		if (isEmptyPage(res)) {
+			setExhaustedAt(visibleCountAll);
+			setStatus("idle");
+			return;
+		}
+		if (isFailure(res)) {
+			setError(actionMessage(res, "Could not load more"));
+			setStatus("error");
+			return;
+		}
+		const more = rowsOf(res);
+		const total = countAllOf(res);
+		appendRows(more, total || undefined);
+		if (more.length === 0) setExhaustedAt(total || visibleCountAll);
+		setStatus("idle");
+	}, [url, appendRows, isMountedRef, visibleCountAll]);
+
+	return {
+		hasMore,
+		loading: status === "loading",
+		error,
+		loadMore,
 	};
 }
 

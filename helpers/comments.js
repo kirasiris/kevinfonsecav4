@@ -1,5 +1,10 @@
 import he from "he";
 
+/**
+ * Comment bodies are stored as entity-encoded HTML. One decode gives the
+ * markup; once the tags are stripped, a second decode turns the entities left
+ * in the text into characters. The result is only ever rendered as text.
+ */
 export const toExcerpt = (stored, maxLength = 160) => {
 	if (typeof stored !== "string") return "";
 
@@ -15,6 +20,11 @@ export const toExcerpt = (stored, maxLength = 160) => {
 	return `${cut.slice(0, lastSpace > maxLength * 0.6 ? lastSpace : maxLength).trimEnd()}…`;
 };
 
+/**
+ * The API sends the guest's email, and the populated user's, with every
+ * comment. Anything handed to a client component ends up in the page HTML, so
+ * only the fields the comment UI renders are kept.
+ */
 export const toPublicComment = ({ email, user, ...comment } = {}) => ({
 	...comment,
 	user:

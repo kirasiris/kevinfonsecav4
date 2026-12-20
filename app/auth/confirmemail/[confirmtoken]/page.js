@@ -1,9 +1,34 @@
 import Link from "next/link";
 import ConfirmEmailForm from "@/forms/auth/confirmemailform";
 import Globalcontent from "@/layout/content";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Confirm Email`,
+		description: "Confirm email to activate account",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/auth/confirmemail/${awtdParams.confirmtoken}`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
 
 const UpdateConfirmEmail = async ({ params, searchParams }) => {
 	const awtdParams = await params;
@@ -19,25 +44,6 @@ const UpdateConfirmEmail = async ({ params, searchParams }) => {
 					}
 				`}
 			</style>
-			<Head
-				title={`${settings?.data?.title} - Confirm Email`}
-				description={"Confirm email to activate account"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/auth/confirmemail/${awtdParams.confirmtoken}`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<div
 					className="container align-content-center"

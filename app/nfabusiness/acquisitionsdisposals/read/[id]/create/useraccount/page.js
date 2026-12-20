@@ -14,7 +14,6 @@ async function getAcquisitionsDisposals(params) {
 
 const CreateUser = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const acquisitionsdisposal = await getAcquisitionsDisposals(
 		`/${awtdParams.id}`,

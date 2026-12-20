@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/backlogs/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getBacklogs(params) {
 	const res = await fetchurl(`/global/backlogs${params}`, "GET", "no-cache");
@@ -8,7 +10,6 @@ async function getBacklogs(params) {
 }
 
 const AdminBacklogsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -17,7 +18,7 @@ const AdminBacklogsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const backlogs = await getBacklogs(
+	const backlogs = getBacklogs(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -40,16 +41,21 @@ const AdminBacklogsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/backlogs"
-					pageText="Backlogs"
-					addLink="/noadmin/backlogs/create"
-					searchOn="/noadmin/backlogs"
-					searchedKeyword={keyword}
-					objects={backlogs}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="backlogs" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/backlogs"
+						pageText="Backlogs"
+						addLink="/noadmin/backlogs/create"
+						searchOn="/noadmin/backlogs"
+						searchedKeyword={keyword}
+						objects={backlogs}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

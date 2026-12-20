@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Loading from "@/app/snippet/loading";
-import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
+import { fetchurl } from "@/helpers/setTokenOnServer";
 import LiveCode from "@/components/noadmin/snippets/livecode";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getSnippet(params) {
@@ -13,13 +13,39 @@ async function getSnippet(params) {
 	return res;
 }
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const getSnippetsData = getSnippet(`/${awtdParams.id}`);
+	const snippet = await getSnippetsData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${snippet.data.title}`,
+		description: snippet.data.excerpt || snippet.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/snippet/full/${snippet.data._id}/${snippet.data.slug}`,
+		author: snippet.data.user.name,
+		createdAt: snippet.data.createdAt,
+		updatedAt: snippet.data.updatedAt,
+		locales: "",
+		posType: "snippet",
+	});
+}
+
 const SnippetRead = async ({ params, searchParams }) => {
 	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 
 	const { settings } = await getGlobalData();
 
-	const auth = await getUserOnServer();
 
 	const getSnippetsData = getSnippet(`/${awtdParams.id}`);
 
@@ -44,25 +70,6 @@ const SnippetRead = async ({ params, searchParams }) => {
 					}
 				`}
 			</style>
-			<Head
-				title={`${settings?.data?.title} - ${snippet.data.title}`}
-				description={snippet.data.excerpt || snippet.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/snippet/full/${snippet.data._id}/${snippet.data.slug}`}
-				author={snippet.data.user.name}
-				createdAt={snippet.data.createdAt}
-				updatedAt={snippet.data.updatedAt}
-				locales=""
-				posType="snippet"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					{snippet.data.status === "published" ||

@@ -5,7 +5,6 @@ import {
 import CreateReportForm from "@/forms/noadmin/reports/createreportform";
 
 const CreateReport = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 
 	const token = await getAuthTokenOnServer();

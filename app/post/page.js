@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
+import { FeedSkeleton } from "@/components/global/publicskeletons";
 import Header from "@/layout/header";
 import List from "@/components/profile/list";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getPosts(params) {
@@ -10,8 +12,31 @@ async function getPosts(params) {
 	return res;
 }
 
+export async function generateMetadata() {
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Post`,
+		description: "Find out the community's members and become friends",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/blog`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
+
 const PostIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
@@ -25,29 +50,10 @@ const PostIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}&status=published&postType=post${decrypt}`,
 	);
 
-	const [posts] = await Promise.all([getPostsData]);
+	const posts = getPostsData;
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Post`}
-				description={"Find out the community's members and become friends"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/blog`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header
@@ -57,11 +63,16 @@ const PostIndex = async ({ params, searchParams }) => {
 					<section className="py-5">
 						<div className="container">
 							<div className="row">
-								<List
-									params={params}
-									objects={posts}
-									searchParams={awtdSearchParams}
-								/>
+								<Suspense
+									key={new URLSearchParams(awtdSearchParams).toString()}
+									fallback={<FeedSkeleton />}
+								>
+									<List
+										params={params}
+										objects={posts}
+										searchParams={awtdSearchParams}
+									/>
+								</Suspense>
 							</div>
 						</div>
 					</section>

@@ -10,7 +10,7 @@ import { fetchurl } from "@/helpers/setTokenOnServer";
 import Globalcontent from "@/layout/content";
 import ArticleHeader from "@/components/global/articleheader";
 import NewsletterForm from "@/components/global/newsletter";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
 
@@ -18,6 +18,33 @@ async function getPage(params) {
 	const res = await fetchurl(`/global/pages${params}`, "GET", "no-cache");
 	if (!res.success) notFound();
 	return res;
+}
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const getPagesData = getPage(`/${awtdParams.id}`);
+	const page = await getPagesData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${page.data.title}`,
+		description: page.data.excerpt || page.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/page/${page.data._id}/${page.data.slug}`,
+		author: page.data.user.name,
+		createdAt: page.data.createdAt,
+		updatedAt: page.data.updatedAt,
+		locales: "",
+		posType: "page",
+	});
 }
 
 const PageRead = async ({ params, searchParams }) => {
@@ -44,25 +71,6 @@ const PageRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${page.data.title}`}
-				description={page.data.excerpt || page.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/page/${page.data._id}/${page.data.slug}`}
-				author={page.data.user.name}
-				createdAt={page.data.createdAt}
-				updatedAt={page.data.updatedAt}
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<Header title={page.data.title} />

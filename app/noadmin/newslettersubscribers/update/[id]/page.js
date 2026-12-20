@@ -14,7 +14,6 @@ async function getNewsletterSubscriber(params) {
 
 const UpdateNewsletterSubscriber = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const newslettersubscriber = await getNewsletterSubscriber(
 		`/${awtdParams.id}`,
 	);

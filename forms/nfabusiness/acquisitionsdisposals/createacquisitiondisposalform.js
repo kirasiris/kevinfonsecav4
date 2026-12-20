@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import FflField from "@/components/nfabusiness/fflfield";
 import { useIsMounted } from "@/components/global/filemanagerui";
 import {
 	actionMessage,
@@ -161,21 +162,14 @@ const CreateAcquisitionDisposalForm = ({ token = "", auth = {} }) => {
 			</div>
 			<div className="col-lg-6">
 				<h6 className="display-6">Receipt</h6>
-				<label htmlFor="fromWhomReceived" className="form-label">
-					From Whom Received
-				</label>
-				<input
+				<FflField
 					id="fromWhomReceived"
 					name="fromWhomReceived"
+					label="From Whom Received"
 					defaultValue=""
-					type="text"
-					className="form-control"
+					placeholder="Shootsmart 1-57-031-07-9F-12345"
 					required
-					placeholder="Shootsmart"
 				/>
-				<small className="mb-3">
-					Name and Address or Name and License Number &quot;FFL&quot;
-				</small>
 				<h6 className="display-6">Disposal</h6>
 				<label htmlFor="name" className="form-label">
 					Name

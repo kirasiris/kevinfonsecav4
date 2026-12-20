@@ -1,9 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
 import NothingFoundAlert from "@/layout/nothingfoundalert";
+import {
+	LinkRowsSkeleton,
+	skeletonCountOf,
+} from "@/components/global/publicskeletons";
+import { StreamedPage } from "@/components/global/streamedlist";
 import Globalsidebar from "@/layout/sidebar";
 import Globalcontent from "@/layout/content";
 import CreateShortUrlForm from "@/forms/url/regression/createshorturlform";
@@ -60,28 +64,33 @@ const List = ({ objects = [], searchParams = {} }) => {
 									</form>
 								</div>
 							</div>
-							{objects?.data?.length > 0 ? (
-								<>
-									<ul className="list-group list-group-flush">
-										{objects.data?.map((url) => (
-											<Single key={url._id} object={url} />
-										))}
-									</ul>
-									<NumericPagination
-										totalPages={
-											objects?.pagination?.totalpages ||
-											Math.ceil(objects?.data?.length / searchParams.limit)
-										}
-										searchParams={searchParams}
-										siblings={1}
+							<Suspense
+								fallback={
+									<LinkRowsSkeleton
+										count={skeletonCountOf(searchParams.limit)}
+										label="short URLs"
 									/>
-								</>
-							) : (
-								<NothingFoundAlert
-									classList="alert-dark rounded-0 m-0 border-0"
-									text="Nothing found"
-								/>
-							)}
+								}
+							>
+								<StreamedPage
+									value={objects}
+									searchParams={searchParams}
+									empty={
+										<NothingFoundAlert
+											classList="alert-dark rounded-0 m-0 border-0"
+											text="Nothing found"
+										/>
+									}
+								>
+									{(data) => (
+										<ul className="list-group list-group-flush">
+											{data.map((url) => (
+												<Single key={url._id} object={url} />
+											))}
+										</ul>
+									)}
+								</StreamedPage>
+							</Suspense>
 						</div>
 						<p className="p-3 text-bg-danger">
 							Data gets deleted on the 15 of each month

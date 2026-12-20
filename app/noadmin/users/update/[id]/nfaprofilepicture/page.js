@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
+import { fetchurl } from "@/helpers/setTokenOnServer";
 import UploadPictureForm from "@/forms/noadmin/users/uploadnfapictureform";
 
 async function getUser(params) {
@@ -15,8 +15,6 @@ async function getNFAAvatar(file) {
 
 const UpdateUserNFAProfilePicture = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
-	const auth = await getUserOnServer();
 
 	const user = await getUser(`/${awtdParams.id}`);
 	const nfaAvatar = await getNFAAvatar(user?.data?.files?.nfa_avatar);

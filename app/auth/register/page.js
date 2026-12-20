@@ -2,9 +2,33 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import Globalcontent from "@/layout/content";
 import RegisterForm from "@/forms/auth/registerform";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
+
+export async function generateMetadata() {
+	const { auth, settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Register`,
+		description: "Create an account",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/auth/register`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
 
 const Register = async ({ params, searchParams }) => {
 	const { auth, settings } = await getGlobalData();
@@ -21,25 +45,6 @@ const Register = async ({ params, searchParams }) => {
 					}
 				`}
 			</style>
-			<Head
-				title={`${settings?.data?.title} - Register`}
-				description={"Create an account"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/auth/register`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<div
 					className="container align-content-center"

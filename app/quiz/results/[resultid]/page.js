@@ -6,13 +6,40 @@ import Loading from "@/app/quiz/loading";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import Globalcontent from "@/layout/content";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getQuizResult(params) {
 	const res = await fetchurl(`/global/quizresults${params}`, "GET", "no-cache");
 	if (!res.success) notFound();
 	return res;
+}
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const getQuizResultsData = getQuizResult(`/${awtdParams.resultid}`);
+	const { settings } = await getGlobalData();
+	const quizresult = await getQuizResultsData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${quizresult.data.resourceId.title}`,
+		description: quizresult.data.excerpt || quizresult.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: quizresult.data.resourceId.category.slug,
+		url: `/quiz/results/${quizresult.data._id}`,
+		author: settings.data.user.name,
+		createdAt: settings.data.createdAt,
+		updatedAt: settings.data.updatedAt,
+		locales: "",
+		posType: "blog",
+	});
 }
 
 const QuizResultsRead = async ({ params, searchParams }) => {
@@ -95,25 +122,6 @@ const QuizResultsRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${quizresult.data.resourceId.title}`}
-				description={quizresult.data.excerpt || quizresult.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category={quizresult.data.resourceId.category.slug}
-				url={`/quiz/results/${quizresult.data._id}`}
-				author={settings.data.user.name}
-				createdAt={settings.data.createdAt}
-				updatedAt={settings.data.updatedAt}
-				locales=""
-				posType="blog"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<Header title={quizresult.data.resourceId.title} />

@@ -2,12 +2,37 @@ import { fetchurl } from "@/helpers/setTokenOnServer";
 import Header from "@/layout/header";
 import List from "@/components/changelog/list";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getChangelogs(params) {
 	const res = await fetchurl(`/global/changelogs${params}`, "GET", "no-cache");
 	return res;
+}
+
+export async function generateMetadata() {
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Changelog`,
+		description:
+			"Here you can see every change that is taking place with the development of this app!",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `changelog`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
 }
 
 const ChangelogIndex = async ({ params, searchParams }) => {
@@ -23,31 +48,10 @@ const ChangelogIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}&status=published${decrypt}`,
 	);
 
-	const [changelogs] = await Promise.all([getChangelogsData]);
+	const changelogs = getChangelogsData;
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Changelog`}
-				description={
-					"Here you can see every change that is taking place with the development of this app!"
-				}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`changelog`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header

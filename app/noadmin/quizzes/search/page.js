@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/quizzes/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getQuizzes(params) {
 	const res = await fetchurl(`/global/quizzes${params}`, "GET", "no-cache");
@@ -8,7 +10,6 @@ async function getQuizzes(params) {
 }
 
 const AdminQuizzesSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -17,7 +18,7 @@ const AdminQuizzesSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const quizzes = await getQuizzes(
+	const quizzes = getQuizzes(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -40,16 +41,21 @@ const AdminQuizzesSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/quizzes"
-					pageText="Quizzes"
-					addLink="/noadmin/quizzes/create"
-					searchOn="/noadmin/quizzes"
-					searchedKeyword={keyword}
-					objects={quizzes}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="quizzes" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/quizzes"
+						pageText="Quizzes"
+						addLink="/noadmin/quizzes/create"
+						searchOn="/noadmin/quizzes"
+						searchedKeyword={keyword}
+						objects={quizzes}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

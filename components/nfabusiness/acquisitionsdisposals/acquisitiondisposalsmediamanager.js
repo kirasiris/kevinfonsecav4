@@ -10,6 +10,7 @@ import {
 	useObjectUrls,
 	useUploadReorder,
 } from "@/components/global/filemanagerui";
+import { FileItemsSkeleton } from "@/components/global/filemanagerskeletons";
 import {
 	classifyFile,
 	generateId,
@@ -37,6 +38,7 @@ const AcquisitionDisposalsMediaManager = ({
 	searchParams = {},
 }) => {
 	const {
+		limit,
 		sentinelRef,
 		newobjects,
 		countAll,
@@ -818,6 +820,10 @@ const AcquisitionDisposalsMediaManager = ({
 				)}
 			</div>
 
+			{!error && items.length === 0 && loading && (
+				<FileItemsSkeleton layout="grid" rows={limit} />
+			)}
+
 			{items.length > 0 && (
 				<>
 					{debouncedKeyword && displayedItems.length === 0 && (
@@ -850,7 +856,7 @@ const AcquisitionDisposalsMediaManager = ({
 			)}
 
 			<div ref={sentinelRef} className="text-center py-4">
-				{loading && (
+				{loading && items.length > 0 && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">
 						<div
 							className="spinner-border spinner-border-sm text-primary"

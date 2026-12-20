@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/reports/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getReports(params) {
 	const res = await fetchurl(`/global/reports${params}`, "GET", "no-cache");
@@ -8,7 +10,6 @@ async function getReports(params) {
 }
 
 const AdminReportsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -17,7 +18,7 @@ const AdminReportsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const reports = await getReports(
+	const reports = getReports(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -40,16 +41,21 @@ const AdminReportsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/reports"
-					pageText="Reports"
-					addLink=""
-					searchOn="/noadmin/reports"
-					searchedKeyword={keyword}
-					objects={reports}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="reports" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/reports"
+						pageText="Reports"
+						addLink=""
+						searchOn="/noadmin/reports"
+						searchedKeyword={keyword}
+						objects={reports}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

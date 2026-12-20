@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { IssueBoardSkeleton } from "@/components/noadmin/backlogs/skeletons";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import IssuesManager from "@/components/noadmin/backlogs/issuesmanager";
@@ -36,9 +38,10 @@ const ReadBacklog = async ({ params, searchParams }) => {
 			: "";
 
 	const backlog = await getBacklog(`/${awtdParams.id}`);
-	const [users, ...pages] = await Promise.all([
-		getUsers(userDirectoryQuery()),
-		...ISSUE_COLUMNS.map((column) =>
+	const users = getUsers(userDirectoryQuery());
+	const issues = Object.fromEntries(
+		ISSUE_COLUMNS.map((column) => [
+			column.id,
 			getIssues(
 				issueColumnQuery({
 					backlogId: backlog?.data?._id,
@@ -47,10 +50,7 @@ const ReadBacklog = async ({ params, searchParams }) => {
 					keyword,
 				}),
 			),
-		),
-	]);
-	const issues = Object.fromEntries(
-		ISSUE_COLUMNS.map((column, index) => [column.id, pages[index]]),
+		]),
 	);
 
 	return (
@@ -65,12 +65,17 @@ const ReadBacklog = async ({ params, searchParams }) => {
 							<ParseHtml text={backlog?.data?.text} />
 						</div>
 					</div>
-					<IssuesManager
-						object={backlog?.data}
-						objects={issues}
-						users={users}
-						searchParams={awtdSearchParams}
-					/>
+					<Suspense
+						key={new URLSearchParams(awtdSearchParams).toString()}
+						fallback={<IssueBoardSkeleton />}
+					>
+						<IssuesManager
+							object={backlog?.data}
+							objects={issues}
+							users={users}
+							searchParams={awtdSearchParams}
+						/>
+					</Suspense>
 				</div>
 			</div>
 		</div>

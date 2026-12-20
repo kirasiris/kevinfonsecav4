@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import Header from "@/layout/header";
 import Sidebar from "@/layout/forum/sidebar";
 import Loading from "@/app/forum/loading";
@@ -17,8 +16,8 @@ import Globalcontent from "@/layout/content";
 import ErrorPage from "@/layout/errorpage";
 import ArticleHeader from "@/components/global/articleheader";
 import NewsletterForm from "@/components/global/newsletter";
-import Head from "@/app/head";
-import CommentBox from "@/components/global/commentbox";
+import CommentBox, { CommentBoxSkeleton } from "@/components/global/commentbox";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getForum(params) {
@@ -41,6 +40,34 @@ async function updateViews(params) {
 	return res;
 }
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const getForumsData = getForum(`/${awtdParams.id}`);
+	const forum = await getForumsData;
+	const forumUrl = `/forum/${forum.data._id}/${forum.data.category}/${forum.data.sub_category}/${forum.data.slug}`;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${forum.data.title}`,
+		description: forum.data.excerpt || forum.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: forum.data.category,
+		url: forumUrl,
+		author: forum.data.user.name,
+		createdAt: forum.data.createdAt,
+		updatedAt: forum.data.updatedAt,
+		locales: "",
+		posType: "forum",
+	});
+}
+
 const ForumRead = async ({ params, searchParams }) => {
 	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
@@ -61,50 +88,12 @@ const ForumRead = async ({ params, searchParams }) => {
 
 	await updateViews(`/${awtdParams.id}`);
 
-	const [forum, comments] = await Promise.all([getForumsData, getCommentsData]);
+	const forum = await getForumsData;
 
-	// Draft It
-
-	// Publish It
-
-	// Trash It
-
-	// Schedule It
-
-	const handleDelete = async (id) => {
-		"use server";
-		// const rawFormData = {}
-		await fetchurl(`/comments/${id}/permanently`, "DELETE", "no-cache");
-		revalidatePath(
-			`/forum/${forum?.data?._id}/${forum?.data?.category?._id}/${forum?.data?.category?.slug}/${forum?.data?.slug}`,
-		);
-	};
-
-	// Handle Trash All
-
-	// Handle Delete All
+	const forumUrl = `/forum/${forum.data._id}/${forum.data.category}/${forum.data.sub_category}/${forum.data.slug}`;
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${forum.data.title}`}
-				description={forum.data.excerpt || forum.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category={forum.data.category.title}
-				url={`/forum/${forum.data._id}/${forum.data.category}/${forum.data.sub_category}/${forum.data.slug}`}
-				author={forum.data.user.name}
-				createdAt={forum.data.createdAt}
-				updatedAt={forum.data.updatedAt}
-				locales=""
-				posType="forum"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<Header title={forum.data.title} />
@@ -127,7 +116,7 @@ const ForumRead = async ({ params, searchParams }) => {
 												/>
 												<div className="float-start">
 													<ExportModal
-														linkToShare={`/forum/${forum?.data?._id}/${forum?.data?.category}/${forum?.data?.sub_category}/${forum?.data?.slug}`}
+														linkToShare={forumUrl}
 														object={forum?.data}
 													/>
 												</div>
@@ -141,31 +130,41 @@ const ForumRead = async ({ params, searchParams }) => {
 												<div style={{ clear: "both" }} />
 												<AuthorBox author={forum?.data?.user} />
 												{forum?.data?.commented ? (
-													<CommentBox
-														resourceId={forum?.data?._id}
-														onModel="Forum"
-														postType="comment"
-														advancedTextEditor={false}
-														token={token}
-														auth={auth}
-														endpoint="/global/comments"
-														createEndpoint={`/global/comments/${forum?.data?._id}`}
-														isRemote={false}
-														comments={comments}
-														onCreate={null}
-														onPosted={null}
-														searchParams={awtdSearchParams}
-														heading="Comments"
-														emptyText="No comments yet."
-														pageSize={25}
-														siblings={1}
-														displayPagination={true}
-														displayComposer={true}
-														newestFirst={true}
-														profileBasePath={`/profile`}
-														decodeStoredEntities={true}
-														className=""
-													/>
+													<Suspense
+														fallback={
+															<CommentBoxSkeleton
+																auth={auth}
+																heading="Comments"
+																displayComposer={true}
+															/>
+														}
+													>
+														<CommentBox
+															resourceId={forum?.data?._id}
+															onModel="Forum"
+															postType="comment"
+															advancedTextEditor={false}
+															token={token}
+															auth={auth}
+															endpoint="/global/comments"
+															createEndpoint={`/global/comments/${forum?.data?._id}`}
+															isRemote={false}
+															comments={getCommentsData}
+															onCreate={null}
+															onPosted={null}
+															searchParams={awtdSearchParams}
+															heading="Comments"
+															emptyText="No comments yet."
+															pageSize={25}
+															siblings={1}
+															displayPagination={true}
+															displayComposer={true}
+															newestFirst={true}
+															profileBasePath={`/profile`}
+															decodeStoredEntities={true}
+															className=""
+														/>
+													</Suspense>
 												) : (
 													<div className="alert alert-danger">
 														Comments are closed

@@ -14,7 +14,7 @@ import ErrorPage from "@/layout/errorpage";
 import ArticleHeader from "@/components/global/articleheader";
 import NewsletterForm from "@/components/global/newsletter";
 import ParseHtml from "@/layout/parseHtml";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getQuiz(params) {
@@ -26,6 +26,33 @@ async function getQuiz(params) {
 async function getQuestions(params) {
 	const res = await fetchurl(`/global/questions${params}`, "GET", "no-cache");
 	return res;
+}
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const getQuizzesData = getQuiz(`/${awtdParams.id}`);
+	const quiz = await getQuizzesData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${quiz.data.title}`,
+		description: quiz.data.excerpt || quiz.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: quiz.data.files.avatar.location.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: quiz.data.category.title,
+		url: `/quiz/${quiz.data._id}/${quiz.data.category._id}/${quiz.data.category.slug}/${quiz.data.slug}`,
+		author: quiz.data.user.name,
+		createdAt: quiz.data.createdAt,
+		updatedAt: quiz.data.updatedAt,
+		locales: "",
+		posType: "quiz",
+	});
 }
 
 const QuizRead = async ({ params, searchParams }) => {
@@ -90,25 +117,6 @@ const QuizRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${quiz.data.title}`}
-				description={quiz.data.excerpt || quiz.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={quiz.data.files.avatar.location.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category={quiz.data.category.title}
-				url={`/quiz/${quiz.data._id}/${quiz.data.category._id}/${quiz.data.category.slug}/${quiz.data.slug}`}
-				author={quiz.data.user.name}
-				createdAt={quiz.data.createdAt}
-				updatedAt={quiz.data.updatedAt}
-				locales=""
-				posType="quiz"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<Header title={quiz.data.title} />

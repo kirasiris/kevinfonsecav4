@@ -6,12 +6,12 @@ import ErrorPage from "@/layout/errorpage";
 import AuthorBox from "@/components/global/authorbox";
 import CommentArticle from "@/components/comment/article";
 import CommentBox, { CommentBoxSkeleton } from "@/components/global/commentbox";
-import Head from "@/app/head";
 import {
 	fetchurl,
 	getAuthTokenOnServer,
 	getUserOnServer,
 } from "@/helpers/setTokenOnServer";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import {
 	toExcerpt,
@@ -67,6 +67,34 @@ async function getParentComment(comment) {
 		: null;
 }
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { auth: account, settings } = await getGlobalData();
+	const comment = await getComment(`/${awtdParams.id}`);
+	const object = toPublicComment(comment.data);
+	const author = object.user?.username || object.name || "Anonymous";
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${object.title}`,
+		description: toExcerpt(object.text),
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings?.data?.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/comment/${object._id}/${object.slug}`,
+		author: author,
+		createdAt: object.createdAt,
+		updatedAt: object.updatedAt,
+		locales: "",
+		posType: "article",
+	});
+}
+
 const CommentRead = async ({ params, searchParams }) => {
 	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
@@ -97,25 +125,6 @@ const CommentRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${object.title}`}
-				description={toExcerpt(object.text)}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings?.data?.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/comment/${object._id}/${object.slug}`}
-				author={author}
-				createdAt={object.createdAt}
-				updatedAt={object.updatedAt}
-				locales=""
-				posType="article"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header title={object.title} description={`By ${author}`} />

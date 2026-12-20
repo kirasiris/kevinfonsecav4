@@ -2,8 +2,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import DropdownButton from "react-bootstrap/DropdownButton";
-import { formatDateWithoutTime } from "befree-utilities";
 import DeleteModal from "@/components/global/deletemodal";
+import LocalDate from "@/components/global/localdate";
 
 const Single = ({
 	object = {},
@@ -34,7 +34,7 @@ const Single = ({
 					</h1>
 					<div className="blog-item__meta">
 						<span className="badge bg-dark me-1">
-							{formatDateWithoutTime(object.createdAt)}
+							<LocalDate value={object.createdAt} />
 						</span>
 						<span className="badge bg-dark me-1">{object.status}</span>
 					</div>

@@ -201,7 +201,7 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 						onClick={() => openFileManager(field)}
 						title={"Pick " + FIELD_LABELS[field] + " from files"}
 					>
-						<i className="fa-solid fa-folder-open me-1" />
+						<i className="fa-solid fa-folder-open me-1" aria-hidden="true" />
 						Files
 					</button>
 					{(value.url || value.id) && (
@@ -210,7 +210,10 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 							className="btn btn-outline-secondary"
 							onClick={() => clearField(field)}
 						>
-							<i className="fa-solid fa-xmark align-middle" />
+							<i
+								className="fa-solid fa-xmark align-middle"
+								aria-hidden="true"
+							/>
 							<span className="visually-hidden">
 								{"Clear " + FIELD_LABELS[field]}
 							</span>
@@ -231,7 +234,7 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 								crossOrigin="anonymous"
 							/>
 						) : (
-							<i className="fa-solid fa-file" />
+							<i className="fa-solid fa-file" aria-hidden="true" />
 						)}
 						{/* <span className="text-truncate">
 							{value.name || value.url}

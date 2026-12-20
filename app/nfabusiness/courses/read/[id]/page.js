@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { fetchurl, getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import { getGlobalData } from "@/helpers/globalData";
 import LessonsMediaManager from "@/components/nfabusiness/courses/lessonsmediamanager";
+import { FileManagerSkeleton } from "@/components/global/filemanagerskeletons";
 
 async function getCourse(params) {
 	const res = await fetchurl(`/global/courses${params}`, "GET", "no-cache");
@@ -28,7 +30,7 @@ const ReadCourse = async ({ params, searchParams }) => {
 	const sort = awtdSearchParams.sort || "orderingNumber";
 
 	const course = await getCourse(`/${awtdParams.id}`);
-	const lessons = await getLessons(
+	const lessons = getLessons(
 		`?resourceId=${course?.data?._id}&page=${page}&limit=${limit}&sort=${sort}`,
 	);
 
@@ -44,13 +46,18 @@ const ReadCourse = async ({ params, searchParams }) => {
 							<ParseHtml text={course?.data?.text} />
 						</div>
 					</div>
-					<LessonsMediaManager
-						auth={auth}
-						token={token}
-						object={course?.data}
-						objects={lessons}
-						searchParams={awtdSearchParams}
-					/>
+					<Suspense
+						key={new URLSearchParams(awtdSearchParams).toString()}
+						fallback={<FileManagerSkeleton manager="lessons" rows={limit} />}
+					>
+						<LessonsMediaManager
+							auth={auth}
+							token={token}
+							object={course?.data}
+							objects={lessons}
+							searchParams={awtdSearchParams}
+						/>
+					</Suspense>
 				</div>
 				<div className="col-xl-2 col-lg-2 col-md-2 col-sm-12 col-xs-12 d-none d-sm-none d-md-none d-lg-block dm-xl-block">
 					<figure className="mb-3 bg-dark">

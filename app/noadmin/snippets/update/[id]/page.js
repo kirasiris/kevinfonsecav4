@@ -10,7 +10,6 @@ async function getSnippet(params) {
 
 const UpdateSnippet = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const snippet = await getSnippet(`/${awtdParams.id}`);
 
 	return (

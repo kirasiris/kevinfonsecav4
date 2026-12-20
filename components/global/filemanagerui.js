@@ -26,6 +26,7 @@ import {
 	seedFromObjects,
 	toFileObject,
 } from "@/helpers/filemanagerhelpers";
+import { FileBrowserGridSkeleton } from "@/components/global/filemanagerskeletons";
 
 export function useIsMounted() {
 	const isMountedRef = useRef(false);
@@ -453,7 +454,7 @@ export function FileBrowserModal({
 						/>
 					</div>
 				</div>
-				{fileState.loading && <ModalSpinner label="Loading files..." />}
+				{fileState.loading && <FileBrowserGridSkeleton />}
 				{!fileState.loading && fileState.error && (
 					<div
 						className="alert alert-danger d-flex align-items-center justify-content-between gap-2"

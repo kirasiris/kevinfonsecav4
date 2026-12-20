@@ -3,9 +3,33 @@ import { redirect } from "next/navigation";
 import "@/src/css/admin.css";
 import AdminMenu from "@/components/noadmin/adminmenu";
 import Loading from "@/app/noadmin/loading";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import PublishDueButton from "@/components/noadmin/publishduebutton";
+
+export async function generateMetadata() {
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Management`,
+		description: "Manage Website",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: "",
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/noadmin`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
 
 export default async function AdminLayout({ children }) {
 	const { auth, settings } = await getGlobalData();
@@ -21,25 +45,6 @@ export default async function AdminLayout({ children }) {
 
 	return (
 		<Suspense fallback={<Loading />}>
-			<Head
-				title={`${settings?.data?.title} - Management`}
-				description={"Manage Website"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage=""
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/noadmin`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			<div className="admin-header border-top p-3 d-flex align-items-center gap-3">
 				{/* Mobile menu button - visible on smaller screens */}
 				<button
@@ -49,7 +54,8 @@ export default async function AdminLayout({ children }) {
 					data-bs-target="#mobileSidebar"
 					aria-controls="mobileSidebar"
 				>
-					<i className="fa-solid fa-bars" />
+					<i className="fa-solid fa-bars" aria-hidden="true" />
+					<span className="visually-hidden">Open the menu</span>
 				</button>
 				<h5 className="mb-0">Dashboard</h5>
 				<PublishDueButton />

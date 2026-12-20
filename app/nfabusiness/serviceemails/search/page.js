@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/serviceemails/list";
+import { ListSkeleton } from "@/components/nfabusiness/skeletons";
 
 async function getServiceEmails(params) {
 	const res = await fetchurl(
@@ -12,7 +14,6 @@ async function getServiceEmails(params) {
 }
 
 const NFAServiceEmailsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -21,7 +22,7 @@ const NFAServiceEmailsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const serviceemails = await getServiceEmails(
+	const serviceemails = getServiceEmails(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -44,17 +45,22 @@ const NFAServiceEmailsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/nfabusiness/serviceemails"
-					pageText="Service Emails"
-					addLink=""
-					searchOn="/nfabusiness/serviceemails"
-					searchedKeyword={keyword}
-					objects={serviceemails}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-					postType="service"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="serviceemails" rows={limit} />}
+				>
+					<List
+						allLink="/nfabusiness/serviceemails"
+						pageText="Service Emails"
+						addLink=""
+						searchOn="/nfabusiness/serviceemails"
+						searchedKeyword={keyword}
+						objects={serviceemails}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+						postType="service"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

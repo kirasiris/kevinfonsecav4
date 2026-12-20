@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { OverlayTrigger, Tooltip, Modal, ListGroup } from "react-bootstrap";
 import NothingFoundAlert from "@/layout/nothingfoundalert";
 
@@ -170,6 +176,23 @@ const Timeline = ({ activities = [] }) => {
 	);
 };
 
+const subscribeNoop = () => () => {};
+
+const ActivityChartPlaceholder = () => {
+	return (
+		<div className="w-100 placeholder-glow" aria-hidden="true">
+			<div className="d-flex justify-content-between mb-2">
+				<span className="placeholder" style={{ width: "14rem" }} />
+				<span className="placeholder" style={{ width: "6rem" }} />
+			</div>
+			<span
+				className="placeholder d-block w-100"
+				style={{ height: 16 + 7 * COLUMN_STEP }}
+			/>
+		</div>
+	);
+};
+
 const ActivityChart = ({
 	data = [],
 	weeks: weeksToShow = DEFAULT_WEEKS,
@@ -233,10 +256,20 @@ const ActivityChart = ({
 		[maxCount, thresholds],
 	);
 
+	// Days, months and labels depend on the viewer's time zone and locale, so
+	// the server (UTC) render would not match: draw the chart after hydration.
+	const hydrated = useSyncExternalStore(
+		subscribeNoop,
+		() => true,
+		() => false,
+	);
+
 	useEffect(() => {
 		const scroller = scrollerRef.current;
 		if (scroller) scroller.scrollLeft = scroller.scrollWidth;
-	}, [weeksToShow]);
+	}, [weeksToShow, hydrated]);
+
+	if (!hydrated) return <ActivityChartPlaceholder />;
 
 	const openDay = (day) => {
 		setSelectedDay({

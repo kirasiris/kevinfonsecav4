@@ -448,7 +448,36 @@ export const AssigneePicker = ({
 								})}
 							</ul>
 						)}
-						{directory.status === "loading" ? (
+						{directory.status === "loading" && suggestions.length === 0 ? (
+							<ul
+								className="list-unstyled mb-0 py-1 placeholder-glow"
+								role="status"
+								aria-label="Loading users"
+							>
+								{[0, 1, 2].map((index) => (
+									<li
+										key={index}
+										className="d-flex align-items-center gap-2 px-2 py-1 small"
+										aria-hidden="true"
+									>
+										<span
+											className="placeholder rounded-circle flex-shrink-0"
+											style={{ width: 24, height: 24 }}
+										/>
+										<span className="d-flex flex-column flex-grow-1 lh-sm gap-1">
+											<span
+												className="placeholder"
+												style={{ width: `${10 + index * 3}ch` }}
+											/>
+											<span
+												className="placeholder"
+												style={{ width: `${7 + index * 2}ch` }}
+											/>
+										</span>
+									</li>
+								))}
+							</ul>
+						) : directory.status === "loading" ? (
 							<div
 								className={`d-flex align-items-center gap-2 px-2 py-2 small text-body-secondary${divider}`}
 								role="status"

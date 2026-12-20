@@ -828,7 +828,10 @@ const PictureEditor = ({
 							aria-hidden
 							className="position-absolute bottom-0 start-50 translate-middle-x mb-2 badge rounded-pill text-bg-dark pe-none"
 						>
-							<i className="fa-solid fa-up-down-left-right me-1 align-middle" />
+							<i
+								className="fa-solid fa-up-down-left-right me-1 align-middle"
+								aria-hidden="true"
+							/>
 							Drag to reposition
 						</span>
 					) : null}
@@ -870,7 +873,7 @@ const PictureEditor = ({
 				>
 					<button
 						type="button"
-						className="btn btn-outline-secondary btn-sm"
+						className="btn btn-secondary btn-sm"
 						onClick={() => zoomTo(edit.zoom - 0.25)}
 						disabled={!interactive || edit.zoom <= MIN_ZOOM}
 						aria-label="Zoom out"
@@ -897,7 +900,7 @@ const PictureEditor = ({
 					/>
 					<button
 						type="button"
-						className="btn btn-outline-secondary btn-sm"
+						className="btn btn-secondary btn-sm"
 						onClick={() => zoomTo(edit.zoom + 0.25)}
 						disabled={!interactive || edit.zoom >= MAX_ZOOM}
 						aria-label="Zoom in"
@@ -909,7 +912,7 @@ const PictureEditor = ({
 					</button>
 					<output
 						htmlFor={`${id}-zoom`}
-						className="small text-body-secondary text-end"
+						className="small text-end"
 						style={{ minWidth: "2.5rem" }}
 					>
 						{edit.zoom.toFixed(1)}×
@@ -922,25 +925,25 @@ const PictureEditor = ({
 				>
 					<button
 						type="button"
-						className="btn btn-outline-secondary"
+						className="btn btn-secondary btn-sm"
 						onClick={rotate}
 						disabled={!interactive}
 					>
 						<i
 							aria-hidden
-							className="fa-solid fa-rotate-right me-1 align-middle"
+							className="fa fa-solid fa-rotate-right me-1 align-middle"
 						/>
 						Rotate
 					</button>
 					<button
 						type="button"
-						className="btn btn-outline-secondary"
+						className="btn btn-secondary btn-sm"
 						onClick={recenter}
 						disabled={!interactive}
 					>
 						<i
 							aria-hidden
-							className="fa-solid fa-crosshairs me-1 align-middle"
+							className="fa fa-solid fa-crosshairs me-1 align-middle"
 						/>
 						Center
 					</button>
@@ -998,9 +1001,7 @@ const PictureEditor = ({
 									className="form-label small d-flex justify-content-between mb-1"
 								>
 									<span>{name}</span>
-									<span aria-hidden className="text-body-secondary">
-										{edit[key]}%
-									</span>
+									<span aria-hidden>{edit[key]}%</span>
 								</label>
 								<input
 									id={`${id}-${key}`}

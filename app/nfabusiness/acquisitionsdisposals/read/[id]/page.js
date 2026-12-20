@@ -4,6 +4,7 @@ import { fetchurl, getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import { getGlobalData } from "@/helpers/globalData";
 import AcquisitionDisposalsMediaManager from "@/components/nfabusiness/acquisitionsdisposals/acquisitiondisposalsmediamanager";
+import FflField from "@/components/nfabusiness/fflfield";
 
 async function getAcquisitionsDisposals(params) {
 	const res = await fetchurl(
@@ -127,22 +128,18 @@ const ReadAcquisitionDisposal = async ({ params, searchParams }) => {
 					</div>
 					<div className={`col-lg-${owner ? "4" : "6"}`}>
 						<h6 className="display-6">Receipt</h6>
-						<label htmlFor="fromWhomReceived" className="form-label">
-							From Whom Received
-						</label>
-						<input
+						<FflField
 							id="fromWhomReceived"
 							name="fromWhomReceived"
+							label="From Whom Received"
 							defaultValue={acquisitionsdisposal?.data?.fromWhomReceived}
-							type="text"
-							className="form-control"
-							required
 							placeholder="Shootsmart"
+							transferredOn={
+								acquisitionsdisposal?.data?.receiptdate ||
+								acquisitionsdisposal?.data?.createdAt
+							}
 							disabled
 						/>
-						<small className="mb-3">
-							Name and Address or Name and License Number &quot;FFL&quot;
-						</small>
 						<h6 className="display-6">Disposal</h6>
 						<label htmlFor="name" className="form-label">
 							Name
@@ -195,7 +192,7 @@ const ReadAcquisitionDisposal = async ({ params, searchParams }) => {
 							id="trackingCompany"
 							name="trackingCompany"
 							defaultValue={
-								acquisitionsdisposal?.data?.delivery.trackingCompany
+								acquisitionsdisposal?.data?.delivery?.trackingCompany
 							}
 							className="form-control mb-3"
 							disabled
@@ -212,7 +209,9 @@ const ReadAcquisitionDisposal = async ({ params, searchParams }) => {
 						<input
 							id="trackingNumber"
 							name="trackingNumber"
-							defaultValue={acquisitionsdisposal?.data?.delivery.trackingNumber}
+							defaultValue={
+								acquisitionsdisposal?.data?.delivery?.trackingNumber
+							}
 							type="text"
 							className="form-control"
 							required

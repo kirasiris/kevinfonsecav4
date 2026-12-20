@@ -2,12 +2,10 @@
 import { useState } from "react";
 import Filter from "./filter";
 // import PostNew from "./postnew";
-import NumericPagination from "@/layout/numericpagination";
-import NothingFoundAlert from "@/layout/nothingfoundalert";
 // import Sidebar from "./sidebar";
-import Globalcontent from "@/layout/content";
 import Single from "./post/single";
 import ErrorPage from "@/layout/errorpage";
+import { useResolved } from "@/helpers/useresolved";
 
 const List = ({
 	auth = {},
@@ -15,7 +13,7 @@ const List = ({
 	stories = [],
 	featured = {},
 	params = {},
-	objects = [],
+	objects: pendingObjects = [],
 	searchParams = {},
 	handleDraft = () => {},
 	handlePublish = () => {},
@@ -31,6 +29,7 @@ const List = ({
 	handleCommented = () => {},
 	handleUncommented = () => {},
 }) => {
+	const objects = useResolved(pendingObjects);
 	const [newobjects, setNewObjects] = useState(objects);
 	const [, setTotalResults] = useState({
 		...objects,
@@ -299,7 +298,10 @@ const List = ({
 			) : (
 				<div className="d-flex user-timeline-nothing-found">
 					<div className="m-auto text-center">
-						<i className="fa-solid fa-triangle-exclamation fa-10x" />
+						<i
+							className="fa-solid fa-triangle-exclamation fa-10x"
+							aria-hidden="true"
+						/>
 						<p>Nothing found</p>
 					</div>
 				</div>

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import Loading from "@/app/thankyou/loading";
 import ErrorPage from "@/layout/errorpage";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getUserAndSubscribeToCourse(id = "") {
@@ -23,9 +23,33 @@ async function getUserAndSubscribeToCourse(id = "") {
 	return res;
 }
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { auth, settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Thank You`,
+		description: "Thank you for your purchase",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/thankyou/${awtdParams.id}/course/${awtdParams.userid}`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
+
 const ThankYouRead = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const { auth, settings } = await getGlobalData();
 
@@ -39,25 +63,6 @@ const ThankYouRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Thank You`}
-				description={"Thank you for your purchase"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/thankyou/${awtdParams.id}/course/${awtdParams.userid}`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<div className="bg-secondary py-5">

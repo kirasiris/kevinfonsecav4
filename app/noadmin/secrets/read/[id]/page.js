@@ -10,7 +10,6 @@ async function getSecret(params) {
 
 const ReadSecret = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const secret = await getSecret(`/${awtdParams.id}`);
 
 	return (

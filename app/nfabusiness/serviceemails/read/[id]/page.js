@@ -80,26 +80,24 @@ const SenderCard = ({ email, category, source, replyCount }) => {
 								{address}
 							</a>
 						) : (
-							<span className="small text-body-secondary">
-								No valid email address
-							</span>
+							<span className="small">No valid email address</span>
 						)}
 					</div>
 				</div>
 
 				<dl className="row small gy-2 mb-0">
-					<dt className="col-5 fw-normal text-body-secondary">Received</dt>
+					<dt className="col-5 fw-normal">Received</dt>
 					<dd className="col-7 mb-0">
 						<EmailDate value={email.createdAt} />
 					</dd>
 
-					<dt className="col-5 fw-normal text-body-secondary">Category</dt>
+					<dt className="col-5 fw-normal">Category</dt>
 					<dd className="col-7 mb-0">{category}</dd>
 
-					<dt className="col-5 fw-normal text-body-secondary">Source</dt>
+					<dt className="col-5 fw-normal">Source</dt>
 					<dd className="col-7 mb-0">{source}</dd>
 
-					<dt className="col-5 fw-normal text-body-secondary">Status</dt>
+					<dt className="col-5 fw-normal">Status</dt>
 					<dd className="col-7 mb-0">
 						{wasUnread ? (
 							<span className="badge rounded-pill text-bg-primary">New</span>
@@ -112,16 +110,14 @@ const SenderCard = ({ email, category, source, replyCount }) => {
 
 					{ipAddress && (
 						<>
-							<dt className="col-5 fw-normal text-body-secondary">
-								IP address
-							</dt>
+							<dt className="col-5 fw-normal">IP address</dt>
 							<dd className="col-7 mb-0 font-monospace text-break">
 								{ipAddress}
 							</dd>
 						</>
 					)}
 
-					<dt className="col-5 fw-normal text-body-secondary">Replies</dt>
+					<dt className="col-5 fw-normal">Replies</dt>
 					<dd className="col-7 mb-0">{replyCount}</dd>
 				</dl>
 			</div>

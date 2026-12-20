@@ -5,7 +5,7 @@ import ErrorPage from "@/layout/errorpage";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import List from "@/components/chapter/list";
 import Jumbotron from "@/components/course/jumbotron";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getCourse(params) {
@@ -26,6 +26,33 @@ async function getCourseLessons(params) {
 async function getCourseStudents(params) {
 	const res = await fetchurl(`/subscribers${params}`, "GET", "no-cache");
 	return res;
+}
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { auth, settings } = await getGlobalData();
+	const getCoursesData = getCourse(`/${awtdParams.id}`);
+	const course = await getCoursesData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${course.data.title}`,
+		description: course.data.excerpt || course.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: course.data.files.avatar.location.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: course.data.category.title,
+		url: `course/${course.data._id}/${course.data.category._id}/${course.data.category.slug}/${course.data.slug}`,
+		author: course.data.user.name,
+		createdAt: course.data.createdAt,
+		updatedAt: course.data.updatedAt,
+		locales: "",
+		posType: "blog",
+	});
 }
 
 const CourseRead = async ({ params, searchParams }) => {
@@ -64,25 +91,6 @@ const CourseRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${course.data.title}`}
-				description={course.data.excerpt || course.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={course.data.files.avatar.location.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category={course.data.category.title}
-				url={`course/${course.data._id}/${course.data.category._id}/${course.data.category.slug}/${course.data.slug}`}
-				author={course.data.user.name}
-				createdAt={course.data.createdAt}
-				updatedAt={course.data.updatedAt}
-				locales=""
-				posType="blog"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<Jumbotron

@@ -15,6 +15,8 @@ import {
 	useObjectUrls,
 	useUploadReorder,
 } from "@/components/global/filemanagerui";
+import { FileItemsSkeleton } from "@/components/global/filemanagerskeletons";
+import { useResolved } from "@/helpers/useresolved";
 import {
 	classifyFile,
 	generateId,
@@ -86,6 +88,8 @@ const SongsMediaManager = ({
 }) => {
 	/* ------------------------------ Paging setup ---------------------------- */
 
+	const resolvedObjects = useResolved(objects);
+
 	const {
 		initialPage,
 		limit,
@@ -101,7 +105,7 @@ const SongsMediaManager = ({
 		removeItem,
 		clearList,
 	} = useInfiniteList({
-		objects,
+		objects: resolvedObjects,
 		searchParams,
 		endpoint: "/global/songs",
 		query: `resourceId=${object?._id}`,
@@ -1103,6 +1107,10 @@ const SongsMediaManager = ({
 				)}
 			</div>
 
+			{!error && items.length === 0 && loading && (
+				<FileItemsSkeleton layout="grid" rows={limit} />
+			)}
+
 			{items.length > 0 && (
 				<>
 					{/* Dismissed through state: Bootstrap's data-bs-dismiss would remove
@@ -1194,7 +1202,7 @@ const SongsMediaManager = ({
 
 			{/* Sentinel + status row */}
 			<div ref={sentinelRef} className="text-center py-4">
-				{loading && (
+				{loading && items.length > 0 && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">
 						<div
 							className="spinner-border spinner-border-sm text-primary"

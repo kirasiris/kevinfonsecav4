@@ -11,6 +11,7 @@ import {
 	useObjectUrls,
 	useUploadReorder,
 } from "@/components/global/filemanagerui";
+import { FileItemsSkeleton } from "@/components/global/filemanagerskeletons";
 import {
 	classifyFile,
 	generateId,
@@ -45,6 +46,7 @@ const RealEstatesMediaManager = ({
 	/* ------------------------------ Paging setup ---------------------------- */
 
 	const {
+		limit,
 		sentinelRef,
 		newobjects,
 		countAll,
@@ -262,7 +264,7 @@ const RealEstatesMediaManager = ({
 				token,
 				fields: {
 					...uploaderFields(auth),
-					// Themes are Blog records with postType "real estate".
+					// Real estates are Product records.
 					onModel: "Product",
 					resourceId: object?._id,
 					album: "products",
@@ -977,6 +979,10 @@ const RealEstatesMediaManager = ({
 				)}
 			</div>
 
+			{!error && items.length === 0 && loading && (
+				<FileItemsSkeleton layout="grid" rows={limit} />
+			)}
+
 			{items.length > 0 && (
 				<>
 					{/* Dismissed through state: Bootstrap's data-bs-dismiss would remove
@@ -1012,7 +1018,7 @@ const RealEstatesMediaManager = ({
 
 			{/* Sentinel + status row */}
 			<div ref={sentinelRef} className="text-center py-4">
-				{loading && (
+				{loading && items.length > 0 && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">
 						<div
 							className="spinner-border spinner-border-sm text-primary"

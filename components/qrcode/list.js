@@ -1,9 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
 import NothingFoundAlert from "@/layout/nothingfoundalert";
+import {
+	LinkRowsSkeleton,
+	skeletonCountOf,
+} from "@/components/global/publicskeletons";
+import { StreamedPage } from "@/components/global/streamedlist";
 import Globalsidebar from "@/layout/sidebar";
 import Globalcontent from "@/layout/content";
 import CreateQrCodeForm from "@/forms/qrcode/createqrcodeform";
@@ -57,28 +61,33 @@ const List = ({ object = {}, objects = [], searchParams = {} }) => {
 									</form>
 								</div>
 							</div>
-							{objects?.data?.length > 0 ? (
-								<>
-									<ul className="list-group list-group-flush">
-										{objects.data?.map((qrcode) => (
-											<Single key={qrcode._id} object={qrcode} />
-										))}
-									</ul>
-									<NumericPagination
-										totalPages={
-											objects?.pagination?.totalpages ||
-											Math.ceil(objects?.data?.length / searchParams.limit)
-										}
-										searchParams={searchParams}
-										siblings={1}
+							<Suspense
+								fallback={
+									<LinkRowsSkeleton
+										count={skeletonCountOf(searchParams.limit)}
+										label="QR codes"
 									/>
-								</>
-							) : (
-								<NothingFoundAlert
-									classList="alert-dark rounded-0 m-0 border-0"
-									text="Nothing found"
-								/>
-							)}
+								}
+							>
+								<StreamedPage
+									value={objects}
+									searchParams={searchParams}
+									empty={
+										<NothingFoundAlert
+											classList="alert-dark rounded-0 m-0 border-0"
+											text="Nothing found"
+										/>
+									}
+								>
+									{(data) => (
+										<ul className="list-group list-group-flush">
+											{data.map((qrcode) => (
+												<Single key={qrcode._id} object={qrcode} />
+											))}
+										</ul>
+									)}
+								</StreamedPage>
+							</Suspense>
 						</div>
 					</Globalcontent>
 				</div>

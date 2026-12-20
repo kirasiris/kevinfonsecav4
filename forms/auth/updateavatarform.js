@@ -215,10 +215,10 @@ const UpdateAvatarForm = ({ auth = {} }) => {
 					disabled={isSubmitting}
 					aria-describedby="avatar-help"
 				/>
-				<div id="avatar-help" className="form-text mb-3">
+				<p id="avatar-help" className="form-text mb-3">
 					JPG, PNG, WebP or GIF of at least {MIN_AVATAR_SIZE} ×{" "}
 					{MIN_AVATAR_SIZE} px. Big photos are resized before uploading.
-				</div>
+				</p>
 				{error && (
 					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
 						{error}

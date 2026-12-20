@@ -1,7 +1,5 @@
-import Image from "next/image";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
-import ArticleHeader from "@/components/global/articleheader";
 
 async function getWeapon(params) {
 	const res = await fetchurl(`/noadmin/weapons${params}`, "GET", "no-cache");
@@ -10,7 +8,6 @@ async function getWeapon(params) {
 
 const ReadWeapon = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const weapon = await getWeapon(`/${awtdParams.id}`);
 
 	return (

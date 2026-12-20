@@ -12,7 +12,7 @@ import Globalcontent from "@/layout/content";
 import ArticleHeader from "@/components/global/articleheader";
 import Jumbotron from "@/components/profile/jumbotron";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getProfile(params) {
@@ -27,9 +27,39 @@ async function getMedias(params) {
 	return res;
 }
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const getProfilesData = getProfile(`/${awtdParams.id}`);
+	const getMediasData = getMedias(`/${awtdParams.pictureid}`);
+	const profile = await getProfilesData;
+	const file = await getMediasData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${profile.data.username}'s ${file.data.title} Photo`,
+		description: profile.data.bio,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage:
+			profile.data?.files?.avatar?.location?.secure_location ||
+			`https://picsum.photos/416/416?blur`,
+		imageWidth: "416",
+		imageHeight: "416",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/profile/${profile.data._id}/${profile.data.username}/photos/${file.data._id}`,
+		author: profile.data.name,
+		createdAt: profile.data.createdAt,
+		updatedAt: profile.data.updatedAt,
+		locales: "",
+		posType: "user",
+	});
+}
+
 const ProfilePhotoRead = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const { settings } = await getGlobalData();
 
@@ -41,28 +71,6 @@ const ProfilePhotoRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${profile.data.username}'s ${file.data.title} Photo`}
-				description={profile.data.bio}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={
-					profile.data?.files?.avatar?.location?.secure_location ||
-					`https://picsum.photos/416/416?blur`
-				}
-				imageWidth="416"
-				imageHeight="416"
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/profile/${profile.data._id}/${profile.data.username}/photos/${file.data._id}`}
-				author={profile.data.name}
-				createdAt={profile.data.createdAt}
-				updatedAt={profile.data.updatedAt}
-				locales=""
-				posType="user"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<Jumbotron

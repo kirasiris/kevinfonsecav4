@@ -128,6 +128,15 @@ const AdminMenu = ({ auth = {}, settings = {} }) => {
 					</Link>
 					<Link
 						href={{
+							pathname: `/noadmin/ffls`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/noadmin/ffls`)}`}
+					>
+						FFL List
+					</Link>
+					<Link
+						href={{
 							pathname: `/noadmin/files`,
 							query: {},
 						}}

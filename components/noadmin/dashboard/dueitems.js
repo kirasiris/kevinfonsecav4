@@ -27,10 +27,11 @@ const DueItems = ({ items = [] }) => {
 						<span
 							className={`badge ${item.due > 0 ? "text-bg-warning" : "text-bg-light"}`}
 						>
-							{item.error ? "—" : item.due.toLocaleString()} due
+							{item.error ? "—" : item.due.toLocaleString("en-US")} due
 						</span>
 						<small className="d-block text-body-secondary">
-							{item.error ? "—" : item.upcoming.toLocaleString()} upcoming
+							{item.error ? "—" : item.upcoming.toLocaleString("en-US")}{" "}
+							upcoming
 						</small>
 					</div>
 				</li>

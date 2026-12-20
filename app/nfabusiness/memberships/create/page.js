@@ -6,8 +6,6 @@ import OnboardingLink from "@/components/nfabusiness/onboardinglink";
 import CreateMembershipForm from "@/forms/nfabusiness/memberships/createmembershipform";
 
 const CreateMembership = async ({ params, searchParams }) => {
-	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const token = await getAuthTokenOnServer();
 	const auth = await getUserOnServer();

@@ -2,7 +2,7 @@ import { fetchurl } from "@/helpers/setTokenOnServer";
 import Header from "@/layout/header";
 import List from "@/components/quiz/list";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getQuizzes(params) {
@@ -13,6 +13,35 @@ async function getQuizzes(params) {
 async function getCategories(params) {
 	const res = await fetchurl(`/global/categories${params}`, "GET", "no-cache");
 	return res;
+}
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const capitalizeWord = awtdParams.categoryslug
+		.split("-")
+		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+		.join(" ");
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${capitalizeWord}`,
+		description: `${capitalizeWord} search results...`,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/quiz/category/${awtdParams.categoryid}/${awtdParams.categoryslug}`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "blog",
+	});
 }
 
 const QuizCategoryIndex = async ({ params, searchParams }) => {
@@ -35,11 +64,9 @@ const QuizCategoryIndex = async ({ params, searchParams }) => {
 
 	const getCategoriesData = getCategories(`?categoryType=quiz`);
 
-	const [featured, quizzes, categories] = await Promise.all([
-		getFeaturedQuizData,
-		getQuizzesData,
-		getCategoriesData,
-	]);
+	const featured = getFeaturedQuizData;
+	const quizzes = getQuizzesData;
+	const categories = getCategoriesData;
 
 	const capitalizeWord = awtdParams.categoryslug
 		.split("-")
@@ -48,25 +75,6 @@ const QuizCategoryIndex = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${capitalizeWord}`}
-				description={`${capitalizeWord} search results...`}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/quiz/category/${awtdParams.categoryid}/${awtdParams.categoryslug}`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="blog"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header

@@ -16,8 +16,8 @@ import Globalcontent from "@/layout/content";
 import ErrorPage from "@/layout/errorpage";
 import ArticleHeader from "@/components/global/articleheader";
 import NewsletterForm from "@/components/global/newsletter";
-import Head from "@/app/head";
 import CommentBox, { CommentBoxSkeleton } from "@/components/global/commentbox";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getBlog(params) {
@@ -39,6 +39,33 @@ async function getCategories(params) {
 async function getQuotes() {
 	const res = await fetchurl(`/global/quotes/random`, "GET", "no-cache");
 	return res;
+}
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const getBlogsData = getBlog(`/${awtdParams.id}`);
+	const blog = await getBlogsData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${blog.data.title}`,
+		description: blog.data.excerpt || blog.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: blog.data.files.avatar.location.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: blog.data.category.title,
+		url: `/blog/${blog.data._id}/${blog.data.category._id}/${blog.data.category.slug}/${blog.data.slug}`,
+		author: blog.data.user.name,
+		createdAt: blog.data.createdAt,
+		updatedAt: blog.data.updatedAt,
+		locales: "",
+		posType: "blog",
+	});
 }
 
 const BlogRead = async ({ params, searchParams }) => {
@@ -64,25 +91,6 @@ const BlogRead = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${blog.data.title}`}
-				description={blog.data.excerpt || blog.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={blog.data.files.avatar.location.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category={blog.data.category.title}
-				url={`/blog/${blog.data._id}/${blog.data.category._id}/${blog.data.category.slug}/${blog.data.slug}`}
-				author={blog.data.user.name}
-				createdAt={blog.data.createdAt}
-				updatedAt={blog.data.updatedAt}
-				locales=""
-				posType="blog"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header title={blog.data.title} />

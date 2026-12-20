@@ -1,8 +1,12 @@
 "use client";
+import { Suspense } from "react";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
-import NothingFoundAlert from "@/layout/nothingfoundalert";
 import Globalcontent from "@/layout/content";
+import {
+	ProfileCardsSkeleton,
+	skeletonCountOf,
+} from "@/components/global/publicskeletons";
+import { StreamedPage } from "@/components/global/streamedlist";
 
 const List = ({ objects = [], searchParams = {} }) => {
 	return (
@@ -12,23 +16,19 @@ const List = ({ objects = [], searchParams = {} }) => {
 					<Globalcontent containerClasses="col-lg-12">
 						{/* User list */}
 						<div className="row">
-							{objects?.data?.length > 0 ? (
-								<>
-									{objects.data?.map((user) => (
-										<Single key={user._id} object={user} />
-									))}
-									<NumericPagination
-										totalPages={
-											objects?.pagination?.totalpages ||
-											Math.ceil(objects?.data?.length / searchParams.limit)
-										}
-										searchParams={searchParams}
-										siblings={1}
+							<Suspense
+								fallback={
+									<ProfileCardsSkeleton
+										count={skeletonCountOf(searchParams.limit, 12)}
 									/>
-								</>
-							) : (
-								<NothingFoundAlert />
-							)}
+								}
+							>
+								<StreamedPage value={objects} searchParams={searchParams}>
+									{(data) =>
+										data.map((user) => <Single key={user._id} object={user} />)
+									}
+								</StreamedPage>
+							</Suspense>
 						</div>
 					</Globalcontent>
 				</div>

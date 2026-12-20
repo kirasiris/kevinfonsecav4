@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/quotes/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 import CreateQuoteForm from "@/forms/noadmin/quotes/createquoteform";
 
 async function getQuotes(params) {
@@ -9,7 +11,6 @@ async function getQuotes(params) {
 }
 
 const AdminQuotesSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -18,7 +19,7 @@ const AdminQuotesSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const quotes = await getQuotes(
+	const quotes = getQuotes(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -46,16 +47,21 @@ const AdminQuotesSearchIndex = async ({ params, searchParams }) => {
 				</div>
 				<div className="col-lg-10">
 					<div className="card rounded-0">
-						<List
-							allLink="/noadmin/quotes"
-							pageText="Quotes"
-							addLink="/noadmin/quotes"
-							searchOn="/noadmin/quotes"
-							searchedKeyword={keyword}
-							objects={quotes}
-							searchParams={awtdSearchParams}
-							statusFilter=""
-						/>
+						<Suspense
+							key={new URLSearchParams(awtdSearchParams).toString()}
+							fallback={<ListSkeleton section="quotes" rows={limit} />}
+						>
+							<List
+								allLink="/noadmin/quotes"
+								pageText="Quotes"
+								addLink="/noadmin/quotes"
+								searchOn="/noadmin/quotes"
+								searchedKeyword={keyword}
+								objects={quotes}
+								searchParams={awtdSearchParams}
+								statusFilter=""
+							/>
+						</Suspense>
 					</div>
 				</div>
 			</div>

@@ -6,7 +6,7 @@ import Sidebar from "@/layout/auth/sidebar";
 import Globalcontent from "@/layout/content";
 import Loading from "@/app/blog/loading";
 import UploadPictureForm from "@/forms/auth/uploadpictureform";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
 import MasonryLayout from "@/components/auth/masonrylayout";
@@ -18,6 +18,30 @@ async function getFiles(params) {
 		"no-cache",
 	);
 	return res;
+}
+
+export async function generateMetadata() {
+	const { auth, settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Account Photo`,
+		description: "Your account photo",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/auth/uploadpicture`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
 }
 
 const UploadPicture = async ({ params, searchParams }) => {
@@ -40,25 +64,6 @@ const UploadPicture = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Account Photo`}
-				description={"Your account photo"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/auth/uploadpicture`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<div className="container my-4">

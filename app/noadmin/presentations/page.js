@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/presentations/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getPresentations(params) {
 	const res = await fetchurl(
@@ -12,13 +14,12 @@ async function getPresentations(params) {
 }
 
 const AdminPresentationsIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 
-	const presentations = await getPresentations(
+	const presentations = getPresentations(
 		`?page=${page}&limit=${limit}&sort=${sort}`,
 	);
 
@@ -41,16 +42,21 @@ const AdminPresentationsIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/presentations"
-					pageText="Presentations"
-					addLink="/noadmin/presentations/create"
-					searchOn="/noadmin/presentations"
-					searchedKeyword=""
-					objects={presentations}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="presentations" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/presentations"
+						pageText="Presentations"
+						addLink="/noadmin/presentations/create"
+						searchOn="/noadmin/presentations"
+						searchedKeyword=""
+						objects={presentations}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

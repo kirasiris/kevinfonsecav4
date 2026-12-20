@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/newsletteremails/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getNewsletterEmails(params) {
 	const res = await fetchurl(
@@ -12,7 +14,6 @@ async function getNewsletterEmails(params) {
 }
 
 const AdminNewsletterEmailsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -21,7 +22,7 @@ const AdminNewsletterEmailsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const newsletteremails = await getNewsletterEmails(
+	const newsletteremails = getNewsletterEmails(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -44,17 +45,22 @@ const AdminNewsletterEmailsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/newsletteremails"
-					pageText="Newsletter Emails"
-					addLink="/noadmin/newsletteremails/create"
-					searchOn="/noadmin/newsletteremails"
-					searchedKeyword={keyword}
-					objects={newsletteremails}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-					postType="newsletter"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="newsletteremails" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/newsletteremails"
+						pageText="Newsletter Emails"
+						addLink="/noadmin/newsletteremails/create"
+						searchOn="/noadmin/newsletteremails"
+						searchedKeyword={keyword}
+						objects={newsletteremails}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+						postType="newsletter"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

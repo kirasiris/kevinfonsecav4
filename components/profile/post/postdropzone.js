@@ -1,8 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { toast } from "react-toastify";
 // import Dropzone from "react-dropzone";
-import Image from "next/image";
 import UseProgress from "@/components/global/useprogress";
 
 const UseDropzone = ({
@@ -27,7 +25,7 @@ const UseDropzone = ({
 		// Make sure to revoke the data uris to avoid memory leaks, will run on unmount
 		return () =>
 			previews.files.forEach((file) => URL.revokeObjectURL(file.preview));
-	}, []);
+	}, [previews.files]);
 
 	return (
 		<div className="mt-3 mb-3">

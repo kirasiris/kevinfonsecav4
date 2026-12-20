@@ -4383,6 +4383,7 @@ const MyTextArea = ({
 																		? "fa-music"
 																		: "fa-file")
 															}
+															aria-hidden="true"
 														/>
 													</div>
 												)}

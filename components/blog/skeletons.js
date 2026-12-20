@@ -92,7 +92,7 @@ export const BlogListSkeleton = ({ count = 10 }) => {
 	);
 };
 
-export const BlogArticleSkeleton = () => {
+export const BlogArticleSkeleton = ({ image = true }) => {
 	return (
 		<>
 			<span className="visually-hidden" role="status">
@@ -113,12 +113,14 @@ export const BlogArticleSkeleton = () => {
 						&nbsp;
 					</span>
 				</div>
-				<figure className="mb-4">
-					<span
-						className="placeholder d-block w-100"
-						style={{ aspectRatio: "4 / 3" }}
-					/>
-				</figure>
+				{image && (
+					<figure className="mb-4">
+						<span
+							className="placeholder d-block w-100"
+							style={{ aspectRatio: "4 / 3" }}
+						/>
+					</figure>
+				)}
 				<section className="mb-5">
 					{ARTICLE_PARAGRAPHS.map((lines, paragraph) => (
 						<p key={paragraph}>

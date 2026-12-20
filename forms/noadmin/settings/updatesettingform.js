@@ -234,7 +234,7 @@ const UpdateSettingForm = ({ token = {}, auth = {}, object = {} }) => {
 						onClick={() => openFileManager(field)}
 						title={"Pick " + FIELD_LABELS[field] + " from files"}
 					>
-						<i className="fa-solid fa-folder-open me-1" />
+						<i className="fa-solid fa-folder-open me-1" aria-hidden="true" />
 						Files
 					</button>
 					{isDirty(field) && (
@@ -244,7 +244,10 @@ const UpdateSettingForm = ({ token = {}, auth = {}, object = {} }) => {
 							onClick={() => resetField(field)}
 							title={"Undo " + FIELD_LABELS[field] + " change"}
 						>
-							<i className="fa-solid fa-xmark align-middle" />
+							<i
+								className="fa-solid fa-xmark align-middle"
+								aria-hidden="true"
+							/>
 							<span className="visually-hidden">
 								{"Undo " + FIELD_LABELS[field] + " change"}
 							</span>
@@ -257,7 +260,10 @@ const UpdateSettingForm = ({ token = {}, auth = {}, object = {} }) => {
 							onClick={() => clearField(field)}
 							title={"Clear " + FIELD_LABELS[field]}
 						>
-							<i className="fa-solid fa-xmark align-middle" />
+							<i
+								className="fa-solid fa-xmark align-middle"
+								aria-hidden="true"
+							/>
 							<span className="visually-hidden">
 								{"Clear " + FIELD_LABELS[field]}
 							</span>
@@ -278,7 +284,7 @@ const UpdateSettingForm = ({ token = {}, auth = {}, object = {} }) => {
 								crossOrigin="anonymous"
 							/>
 						) : (
-							<i className="fa-solid fa-file" />
+							<i className="fa-solid fa-file" aria-hidden="true" />
 						)}
 						{/* <span className="text-truncate">
 							{value.name || value.url}

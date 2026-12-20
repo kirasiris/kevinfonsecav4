@@ -13,6 +13,8 @@ import {
 	useMediaElements,
 	useObjectUrls,
 } from "@/components/global/filemanagerui";
+import { FileItemsSkeleton } from "@/components/global/filemanagerskeletons";
+import { useResolved } from "@/helpers/useresolved";
 import {
 	classifyFile,
 	generateId,
@@ -80,7 +82,10 @@ const VideosMediaManager = ({
 }) => {
 	/* ------------------------------ Paging setup ---------------------------- */
 
+	const resolvedObjects = useResolved(objects);
+
 	const {
+		limit,
 		sentinelRef,
 		newobjects,
 		setNewObjects,
@@ -93,7 +98,7 @@ const VideosMediaManager = ({
 		removeItem,
 		clearList,
 	} = useInfiniteList({
-		objects,
+		objects: resolvedObjects,
 		searchParams,
 		endpoint: "/global/videos",
 		query: `resourceId=${object?._id}`,
@@ -991,6 +996,9 @@ const VideosMediaManager = ({
 						No files were returned from the API.
 					</div>
 				)}
+				{!error && items.length === 0 && loading && (
+					<FileItemsSkeleton rows={limit} />
+				)}
 				{items.length > 0 && (
 					<>
 						{/* Dismissed through state: Bootstrap's data-bs-dismiss would remove
@@ -1035,7 +1043,7 @@ const VideosMediaManager = ({
 
 			{/* Sentinel + status row */}
 			<div ref={sentinelRef} className="text-center py-4">
-				{loading && (
+				{loading && items.length > 0 && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">
 						<div
 							className="spinner-border spinner-border-sm text-primary"

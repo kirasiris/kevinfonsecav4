@@ -10,7 +10,6 @@ async function getReport(params) {
 
 const ReadReport = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const report = await getReport(`/${awtdParams.id}`);
 
 	return (

@@ -9,7 +9,6 @@ async function getCategories(params) {
 }
 
 const AdminCategoriesSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;

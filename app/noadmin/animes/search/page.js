@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/animes/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getPlaylists(params) {
 	const res = await fetchurl(
@@ -12,7 +14,6 @@ async function getPlaylists(params) {
 }
 
 const AdminAnimesSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -21,7 +22,7 @@ const AdminAnimesSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const animes = await getPlaylists(
+	const animes = getPlaylists(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -44,17 +45,22 @@ const AdminAnimesSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/animes"
-					pageText="Animes"
-					addLink="/noadmin/animes/create"
-					searchOn="/noadmin/animes"
-					searchedKeyword={keyword}
-					objects={animes}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-					onairType="anime"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="animes" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/animes"
+						pageText="Animes"
+						addLink="/noadmin/animes/create"
+						searchOn="/noadmin/animes"
+						searchedKeyword={keyword}
+						objects={animes}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+						onairType="anime"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

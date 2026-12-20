@@ -31,17 +31,14 @@ const initialsOf = (name) =>
 
 const StripeId = ({ label, value }) => (
 	<div className="d-flex flex-column flex-sm-row column-gap-3">
-		<dt
-			className="flex-shrink-0 fw-normal text-body-secondary"
-			style={{ width: "7.5rem" }}
-		>
+		<dt className="flex-shrink-0" style={{ width: "7.5rem" }}>
 			{label}
 		</dt>
 		<dd className="mb-0 text-break" style={{ minWidth: 0 }}>
 			{value ? (
-				<span className="font-monospace text-body-emphasis">{value}</span>
+				<span className="font-monospace">{value}</span>
 			) : (
-				<span className="fst-italic text-body-secondary">Not assigned</span>
+				<span className="fst-italic">Not assigned</span>
 			)}
 		</dd>
 	</div>
@@ -143,20 +140,15 @@ const Single = ({
 										pathname: `/noadmin/users/update/${id}`,
 										query: {},
 									}}
-									className="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
 								>
 									{name}
 								</Link>
 								{object.username && (
-									<span className="ms-2 small fw-normal text-body-secondary">
-										@{object.username}
-									</span>
+									<span className="ms-2 small fw-bold">@{object.username}</span>
 								)}
 							</h2>
-							<p className="mb-0 small text-body-secondary text-break">
-								{object.email}
-							</p>
-							<p className="mb-0 small text-body-secondary">
+							<p className="mb-0 small text-break">{object.email}</p>
+							<p className="mb-0 small">
 								Joined <LocalDate value={object.createdAt} />
 								{object.isEmailConfirmed === false && (
 									<span className={`${chipClass("secondary")} ms-2`}>

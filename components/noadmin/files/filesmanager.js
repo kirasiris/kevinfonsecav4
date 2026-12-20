@@ -12,6 +12,8 @@ import {
 	useObjectUrls,
 	useUploadReorder,
 } from "@/components/global/filemanagerui";
+import { FileItemsSkeleton } from "@/components/global/filemanagerskeletons";
+import { useResolved } from "@/helpers/useresolved";
 import {
 	classifyFile,
 	generateId,
@@ -33,7 +35,10 @@ const FilesManager = ({
 	objects = [],
 	searchParams = {},
 }) => {
+	const resolvedObjects = useResolved(objects);
+
 	const {
+		limit,
 		sentinelRef,
 		newobjects,
 		countAll,
@@ -46,7 +51,7 @@ const FilesManager = ({
 		removeItem,
 		clearList,
 	} = useInfiniteList({
-		objects,
+		objects: resolvedObjects,
 		searchParams,
 		endpoint: "/global/files",
 		defaultSort: "-createdAt",
@@ -1047,6 +1052,10 @@ const FilesManager = ({
 				)}
 			</div>
 
+			{!error && items.length === 0 && loading && (
+				<FileItemsSkeleton layout="grid" rows={limit} />
+			)}
+
 			{items.length > 0 && (
 				<>
 					{debouncedKeyword && displayedItems.length === 0 && (
@@ -1079,7 +1088,7 @@ const FilesManager = ({
 			)}
 
 			<div ref={sentinelRef} className="text-center py-4">
-				{loading && (
+				{loading && items.length > 0 && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">
 						<div
 							className="spinner-border spinner-border-sm text-primary"

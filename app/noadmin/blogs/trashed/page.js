@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/blogs/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getBlogs(params) {
 	const res = await fetchurl(
@@ -12,13 +14,12 @@ async function getBlogs(params) {
 }
 
 const AdminBlogsTrashedIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 
-	const blogs = await getBlogs(`?page=${page}&limit=${limit}&sort=${sort}`);
+	const blogs = getBlogs(`?page=${page}&limit=${limit}&sort=${sort}`);
 
 	return (
 		<div className="container-fluid px-0">
@@ -39,17 +40,22 @@ const AdminBlogsTrashedIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/blogs"
-					pageText="Blogs"
-					addLink="/noadmin/blogs/create"
-					searchOn="/noadmin/blogs"
-					searchedKeyword=""
-					objects={blogs}
-					searchParams={awtdSearchParams}
-					statusFilter="trash"
-					postType="blog"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="blogs" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/blogs"
+						pageText="Blogs"
+						addLink="/noadmin/blogs/create"
+						searchOn="/noadmin/blogs"
+						searchedKeyword=""
+						objects={blogs}
+						searchParams={awtdSearchParams}
+						statusFilter="trash"
+						postType="blog"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

@@ -9,7 +9,6 @@ async function getUser(params) {
 
 const ReadUser = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const user = await getUser(`/${awtdParams.id}`);
 
 	return (

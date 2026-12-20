@@ -1,38 +1,39 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { FaPlayCircle, FaPauseCircle, FaStop } from "react-icons/fa";
 import { GoMute, GoUnmute } from "react-icons/go";
-// import WaverSurferCursor from "wavesurfer.js/dist/plugin/wavesurfer.cursor";
 
 /*
  *
  * https://andreidobrinski.com/blog/implementing-an-audio-waveform-with-react-hooks-and-wavesurferjs/
  *
  */
-const Waveform = ({
-	id = 0,
-	src = "",
-	mediaTitle = "",
-	mediaAuthor = "",
-	mediaAlbum = "",
-	mediaArtwork = [],
-	styleGiven = {},
-}) => {
-	const [isPlaying, setIsPlaying] = useState(false);
-	const [isMute, setItMute] = useState(false);
-	const [myWaveSurfer, setMyWaveSurfer] = useState(null);
+const formatTime = (seconds) => {
+	const minutes = Math.floor(seconds / 60);
+	const secondsRemainder = Math.round(seconds) % 60;
+	const paddedSeconds = `0${secondsRemainder}`.slice(-2);
+	return `${minutes}:${paddedSeconds}`;
+};
 
-	const formatTime = (seconds) => {
-		const minutes = Math.floor(seconds / 60);
-		const secondsRemainder = Math.round(seconds) % 60;
-		const paddedSeconds = `0${secondsRemainder}`.slice(-2);
-		return `${minutes}:${paddedSeconds}`;
-	};
+const Waveform = ({ src = "", styleGiven = {} }) => {
+	const [isPlaying, setIsPlaying] = useState(false);
+	const [isMute, setIsMute] = useState(false);
+
+	// Refs instead of `#waveform-${id}` lookups: a feed renders many players and
+	// they all used the default id, so every one drew into the first container.
+	const containerRef = useRef(null);
+	const timeRef = useRef(null);
+	const durationRef = useRef(null);
+	const hoverRef = useRef(null);
+	const wavesurferRef = useRef(null);
 
 	useEffect(() => {
+		const container = containerRef.current;
+		if (!container || !src) return;
+
 		const wavesurfer = WaveSurfer.create({
-			container: `#waveform-${id}`,
+			container,
 			waveColor: "#333",
 			progressColor: "#f50",
 			cursorColor: "#f50",
@@ -40,81 +41,71 @@ const Waveform = ({
 			barHeight: 1,
 			barRadius: 0,
 			barGap: null,
-			responsive: false,
 			height: 100,
 		});
+		wavesurferRef.current = wavesurfer;
 
-		setMyWaveSurfer(wavesurfer);
+		// destroy() aborts a pending load; that rejection is expected.
+		wavesurfer.load(src).catch((err) => {
+			if (err?.name !== "AbortError") console.error(err);
+		});
 
-		// Load source
-		wavesurfer.load(src);
-
-		// Get initial duraction of source
-		const timeEl = document.querySelector(`#waveform-time-${id}`);
 		wavesurfer.on("timeupdate", (currentTime) => {
-			timeEl.textContent = formatTime(currentTime);
+			if (timeRef.current)
+				timeRef.current.textContent = formatTime(currentTime);
 		});
-
-		// Get duration of source
-		const durationEl = document.querySelector(`#waveform-duration-${id}`);
 		wavesurfer.on("decode", (finalDuration) => {
-			durationEl.textContent = formatTime(finalDuration);
+			if (durationRef.current)
+				durationRef.current.textContent = formatTime(finalDuration);
 		});
+		wavesurfer.on("interaction", () => wavesurfer.playPause());
+		wavesurfer.on("play", () => setIsPlaying(true));
+		wavesurfer.on("pause", () => setIsPlaying(false));
+		wavesurfer.on("finish", () => setIsPlaying(false));
 
-		// Play/pause on click
-		wavesurfer.on("interaction", () => {
-			wavesurfer.playPause();
-		});
-
-		// Hover effect
-		const hover = document.querySelector(`#waveform-hover-${id}`);
-		const waveform = document.querySelector(`#waveform-${id}`);
-		waveform.addEventListener(
-			"pointermove",
-			(e) => (hover.style.width = `${e.offsetX}px`)
-		);
+		const onPointerMove = (e) => {
+			if (hoverRef.current) hoverRef.current.style.width = `${e.offsetX}px`;
+		};
+		container.addEventListener("pointermove", onPointerMove);
 
 		return () => {
+			container.removeEventListener("pointermove", onPointerMove);
 			wavesurfer.destroy();
+			wavesurferRef.current = null;
+			setIsPlaying(false);
 		};
-	}, []);
+	}, [src]);
 
-	const handlePlay = () => {
-		myWaveSurfer.play();
-		setIsPlaying(true);
-		setItMute(false);
-	};
-
-	const handlePause = () => {
-		myWaveSurfer.pause();
-		setIsPlaying(false);
-		setItMute(true);
+	const handlePlayPause = () => {
+		wavesurferRef.current?.playPause();
 	};
 
 	const handleStop = () => {
-		myWaveSurfer.stop();
-		setIsPlaying(false);
-		setItMute(true);
+		wavesurferRef.current?.stop();
 	};
 
-	const makeMute = () => {
-		myWaveSurfer.setMuted(!isMute ? true : false);
-		setItMute(!isMute ? true : false);
+	const toggleMute = () => {
+		const wavesurfer = wavesurferRef.current;
+		if (!wavesurfer) return;
+		wavesurfer.setMuted(!isMute);
+		setIsMute(!isMute);
 	};
 
 	return (
 		<div className="row">
 			<div className="col-lg-12">
-				<div className="waveform" id={`waveform-${id}`} style={styleGiven}>
-					<div className="waveform-time" id={`waveform-time-${id}`} />
-					<div className="waveform-duration" id={`waveform-duration-${id}`} />
-					<div className="waveform-hover" id={`waveform-hover-${id}`} />
+				<div className="waveform" ref={containerRef} style={styleGiven}>
+					<div className="waveform-time" ref={timeRef} />
+					<div className="waveform-duration" ref={durationRef} />
+					<div className="waveform-hover" ref={hoverRef} />
 				</div>
 			</div>
 			<div className="btn-group">
 				<button
+					type="button"
 					className="btn btn-secondary btn-sm rounded-0"
-					onClick={isPlaying ? handlePause : handlePlay}
+					onClick={handlePlayPause}
+					aria-label={isPlaying ? "Pause" : "Play"}
 				>
 					{isPlaying ? (
 						<FaPauseCircle style={{ fontSize: "25px" }} />
@@ -123,14 +114,19 @@ const Waveform = ({
 					)}
 				</button>
 				<button
+					type="button"
 					className="btn btn-secondary btn-sm rounded-0"
 					onClick={handleStop}
+					aria-label="Stop"
 				>
 					<FaStop />
 				</button>
 				<button
+					type="button"
 					className="btn btn-secondary btn-sm rounded-0"
-					onClick={isMute ? makeMute : makeMute}
+					onClick={toggleMute}
+					aria-label={isMute ? "Unmute" : "Mute"}
+					aria-pressed={isMute}
 				>
 					{isMute ? (
 						<GoMute style={{ fontSize: "25px" }} />

@@ -1,6 +1,12 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/secrets/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
+import NsfwFilter, {
+	nsfwQueryOf,
+	nsfwValueOf,
+} from "@/components/noadmin/secrets/nsfwfilter";
 
 async function getSecrets(params) {
 	const res = await fetchurl(`/global/secrets${params}`, "GET", "no-cache");
@@ -8,18 +14,17 @@ async function getSecrets(params) {
 }
 
 const AdminSecretsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
-	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 	const keywordQuery =
-		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
+		keyword !== "" && keyword !== undefined
+			? `&keyword=${encodeURIComponent(keyword)}`
+			: "";
+	const query = `?limit=${limit}&sort=${sort}&decrypt=true${keywordQuery}${nsfwQueryOf(awtdSearchParams)}`;
 
-	const secrets = await getSecrets(
-		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
-	);
+	const secrets = getSecrets(query);
 
 	return (
 		<div className="container-fluid px-0">
@@ -39,17 +44,28 @@ const AdminSecretsSearchIndex = async ({ params, searchParams }) => {
 				activatedLink=""
 				disactivatedLink=""
 			/>
+			<NsfwFilter
+				pathname="/noadmin/secrets/search"
+				searchParams={awtdSearchParams}
+			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/secrets"
-					pageText="Secrets"
-					addLink="/noadmin/secrets/create"
-					searchOn="/noadmin/secrets"
-					searchedKeyword={keyword}
-					objects={secrets}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="secrets" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/secrets"
+						pageText="Secrets"
+						addLink="/noadmin/secrets/create"
+						searchOn="/noadmin/secrets"
+						searchedKeyword={keyword}
+						objects={secrets}
+						searchParams={awtdSearchParams}
+						nsfwFilter={nsfwValueOf(awtdSearchParams)}
+						statusFilter=""
+						loadMoreUrl={`/global/secrets${query}`}
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

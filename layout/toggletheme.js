@@ -1,51 +1,30 @@
 "use client";
-import { useEffect, useState } from "react";
 
+// Both icons are always rendered; app.css shows the one matching the <body>
+// class that ThemeScript sets before paint, so the icon never flickers.
 const Toggletheme = () => {
-	const [appearanceData, setAppearanceData] = useState({
-		themeColor: "ligth-mode",
-	});
-
-	let { themeColor } = appearanceData;
-
-	useEffect(() => {
-		const newColor = localStorage.getItem("themeColor");
-		if (newColor !== undefined && newColor !== null) {
-			document.body.classList.add(newColor);
-			setAppearanceData({
-				themeColor: newColor,
-			});
-		}
-	}, []);
-
-	const changeTheme = (color) => {
-		if (color === "dark-mode") {
-			localStorage.setItem("themeColor", color);
-			document.body.classList.remove(`ligth-mode`);
-			document.body.classList.add(`${color}`);
-			setAppearanceData({
-				themeColor: color,
-			});
-		}
-		if (color === "ligth-mode") {
-			localStorage.setItem("themeColor", color);
-			document.body.classList.remove(`dark-mode`);
-			document.body.classList.add(`${color}`);
-			setAppearanceData({
-				themeColor: color,
-			});
-		}
+	const changeTheme = () => {
+		const color = document.body.classList.contains("dark-mode")
+			? "light-mode"
+			: "dark-mode";
+		localStorage.setItem("themeColor", color);
+		document.body.classList.remove("light-mode", "dark-mode");
+		document.body.classList.add(color);
 	};
 
 	return (
 		<button
 			className="btn btn-secondary btn-sm"
-			onClick={() =>
-				changeTheme(themeColor === "ligth-mode" ? "dark-mode" : "ligth-mode")
-			}
+			onClick={changeTheme}
 			type="button"
+			aria-label="Toggle dark mode"
 		>
-			{themeColor === `ligth-mode` ? <>🌞</> : <>🌕</>}
+			<span className="theme-icon-light" aria-hidden="true">
+				🌞
+			</span>
+			<span className="theme-icon-dark" aria-hidden="true">
+				🌕
+			</span>
 		</button>
 	);
 };

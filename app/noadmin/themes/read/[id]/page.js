@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import showdown from "showdown";
@@ -52,6 +53,54 @@ async function getReadMe(repoName) {
 	return response;
 }
 
+const readMEDecoder = (text) => {
+	const converter = new showdown.Converter();
+	const readMEContentBase64 = base64.decode(text);
+	const textConverted = converter.makeHtml(readMEContentBase64);
+	return textConverted;
+};
+
+const ReadMeCard = ({ children }) => {
+	return (
+		<div className="card mb-4">
+			<div className="card-header">ReadMe.md</div>
+			<div className="card-body">{children}</div>
+		</div>
+	);
+};
+
+const ReadMeSkeleton = () => {
+	return (
+		<ReadMeCard>
+			<span className="visually-hidden" role="status">
+				Loading ReadMe...
+			</span>
+			<div className="placeholder-glow" aria-hidden="true">
+				{["col-7", "col-12", "col-10", "col-12", "col-6"].map((width, i) => (
+					<span key={i} className={`placeholder d-block mb-2 ${width}`} />
+				))}
+			</div>
+		</ReadMeCard>
+	);
+};
+
+// "#" marks a private repository: there is nothing to fetch from GitHub.
+const ThemeReadMe = async ({ repoName }) => {
+	if (repoName === "#") {
+		const readme = readMEDecoder("VGhpcyBpcyBhIHByaXZhdGUgcmVwb3NpdG9yeQ==");
+		return <ReadMeCard>{readme.replace(/<\/?[^>]+(>|$)/g, "")}</ReadMeCard>;
+	}
+	const readMeResponse = await getReadMe(repoName);
+	const readme = readMEDecoder(
+		readMeResponse?.content || "Tm8gcmVhZE1FIGZpbGU=",
+	);
+	return (
+		<ReadMeCard>
+			<ParseHtml text={readme} />
+		</ReadMeCard>
+	);
+};
+
 const ReadTheme = async ({ params, searchParams }) => {
 	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
@@ -60,26 +109,6 @@ const ReadTheme = async ({ params, searchParams }) => {
 	const { auth } = await getGlobalData();
 
 	const theme = await getTheme(`/${awtdParams.id}`);
-
-	const readMeResponse = await getReadMe(theme.data.github_readme);
-
-	const readMEDecoder = (text) => {
-		const converter = new showdown.Converter();
-		const readMEContentBase64 = base64.decode(text);
-		const textConverted = converter.makeHtml(readMEContentBase64);
-		return textConverted;
-	};
-
-	let readme = "";
-	if (theme.data.github_readme !== "#") {
-		// No readMe file
-		readme = readMEDecoder(readMeResponse.content || "Tm8gcmVhZE1FIGZpbGU=");
-	} else {
-		// This is a private repository
-		readme = readMEDecoder(
-			readMeResponse.content || "VGhpcyBpcyBhIHByaXZhdGUgcmVwb3NpdG9yeQ==",
-		);
-	}
 
 	return (
 		<div className="container-fluid px-0">
@@ -115,21 +144,9 @@ const ReadTheme = async ({ params, searchParams }) => {
 						</div>
 						<section className="mb-5">
 							<ParseHtml text={theme.data.text} />
-							{theme.data.github_readme !== "#" ? (
-								<div className="card mb-4">
-									<div className="card-header">ReadMe.md</div>
-									<div className="card-body">
-										<ParseHtml text={readme} />
-									</div>
-								</div>
-							) : (
-								<div className="card mb-4">
-									<div className="card-header">ReadMe.md</div>
-									<div className="card-body">
-										{readme.replace(/<\/?[^>]+(>|$)/g, "")}
-									</div>
-								</div>
-							)}
+							<Suspense fallback={<ReadMeSkeleton />}>
+								<ThemeReadMe repoName={theme.data.github_readme} />
+							</Suspense>
 						</section>
 					</article>
 				</div>

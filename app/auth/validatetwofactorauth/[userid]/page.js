@@ -1,8 +1,33 @@
 import Globalcontent from "@/layout/content";
 import ValidateTwoFactorAuthenticationForm from "@/forms/auth/validatetwofactorauthenticationform";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Validate 2FA`,
+		description: "Validate your 2FA",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/auth/validatetwofactorauth/${awtdParams.userid}`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
 
 const ValidateTwoFactorAuthentication = async ({ params, searchParams }) => {
 	const awtdParams = await params;
@@ -18,25 +43,6 @@ const ValidateTwoFactorAuthentication = async ({ params, searchParams }) => {
 					}
 				`}
 			</style>
-			<Head
-				title={`${settings?.data?.title} - Validate 2FA`}
-				description={"Validate your 2FA"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/auth/validatetwofactorauth/${awtdParams.userid}`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<div
 					className="container align-content-center container"

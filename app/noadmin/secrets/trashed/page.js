@@ -1,6 +1,12 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/secrets/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
+import NsfwFilter, {
+	nsfwQueryOf,
+	nsfwValueOf,
+} from "@/components/noadmin/secrets/nsfwfilter";
 
 async function getSecrets(params) {
 	const res = await fetchurl(
@@ -12,13 +18,12 @@ async function getSecrets(params) {
 }
 
 const AdminSecretsTrashedIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
-	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
+	const query = `?limit=${limit}&sort=${sort}&decrypt=true${nsfwQueryOf(awtdSearchParams)}`;
 
-	const secrets = await getSecrets(`?page=${page}&limit=${limit}&sort=${sort}`);
+	const secrets = getSecrets(query);
 
 	return (
 		<div className="container-fluid px-0">
@@ -38,17 +43,28 @@ const AdminSecretsTrashedIndex = async ({ params, searchParams }) => {
 				activatedLink=""
 				disactivatedLink=""
 			/>
+			<NsfwFilter
+				pathname="/noadmin/secrets/trashed"
+				searchParams={awtdSearchParams}
+			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/secrets"
-					pageText="Secrets"
-					addLink="/noadmin/secrets/create"
-					searchOn="/noadmin/secrets"
-					searchedKeyword=""
-					objects={secrets}
-					searchParams={awtdSearchParams}
-					statusFilter="trash"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="secrets" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/secrets"
+						pageText="Secrets"
+						addLink="/noadmin/secrets/create"
+						searchOn="/noadmin/secrets"
+						searchedKeyword=""
+						objects={secrets}
+						searchParams={awtdSearchParams}
+						nsfwFilter={nsfwValueOf(awtdSearchParams)}
+						statusFilter="trash"
+						loadMoreUrl={`/global/secrets${query}&status=trash`}
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

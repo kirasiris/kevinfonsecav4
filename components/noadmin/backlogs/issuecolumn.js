@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import IssueComposer from "./issuecomposer";
-
-const COLUMN_STYLE = {
-	flex: "1 0 15.5rem",
-	scrollSnapAlign: "start",
-};
+import {
+	COLUMN_STYLE,
+	IssueCardsSkeleton,
+	IssueColumnHeader,
+} from "./skeletons";
 
 const PRELOAD_MARGIN = "0px 0px 240px 0px";
 
@@ -116,12 +116,15 @@ const IssueColumn = ({
 		});
 	});
 
-	const countLabel = total ?? (status === "error" ? "-" : "...");
+	const countLabel = total ?? (status === "error" ? "-" : null);
 	const isEmpty = loadedCount === 0 && !hasMore && status === "idle";
+	const isFirstLoad =
+		loadedCount === 0 &&
+		(status === "loading" || (hasMore && status === "idle"));
 
 	return (
 		<section
-			className={`position-relative d-flex flex-column rounded-3 border bg-body-tertiary ${isDropTarget ? "border-primary" : ""}`}
+			className={`position-relative d-flex flex-column rounded-3 border ${isDropTarget ? "border-primary" : ""}`}
 			style={COLUMN_STYLE}
 			aria-labelledby={titleId}
 			onDragEnter={handleDragOver}
@@ -129,34 +132,12 @@ const IssueColumn = ({
 			onDragLeave={handleDragLeave}
 			onDrop={handleDrop}
 		>
-			<header className="d-flex align-items-start gap-2 px-3 pt-3 pb-2">
-				<span
-					aria-hidden
-					className="flex-shrink-0 rounded-circle"
-					style={{
-						width: "0.75rem",
-						height: "0.75rem",
-						marginTop: "0.3rem",
-						border: `2px solid ${column.color}`,
-						backgroundColor: `${column.color}26`,
-					}}
-				/>
-				<div style={{ minWidth: 0 }}>
-					<h2
-						id={titleId}
-						className="h6 fw-semibold mb-0 d-flex align-items-center gap-2"
-					>
-						{column.label}
-						<span className="badge rounded-pill border text-body-secondary fw-normal">
-							{countLabel}
-							<span className="visually-hidden"> issues</span>
-						</span>
-					</h2>
-					<p className="small text-body-secondary mb-0">{column.description}</p>
-				</div>
-			</header>
-
-			<div ref={scrollRef} className="flex-grow-1 overflow-y-auto px-2 pb-2">
+			<IssueColumnHeader column={column} titleId={titleId} count={countLabel} />
+			<div
+				ref={scrollRef}
+				className="flex-grow-1 overflow-y-auto px-2 pb-2"
+				aria-busy={status === "loading" || undefined}
+			>
 				<ul
 					ref={listRef}
 					className="list-unstyled d-flex flex-column gap-2 mb-0 pt-1"
@@ -164,9 +145,11 @@ const IssueColumn = ({
 				>
 					{cards}
 				</ul>
+				<div ref={sentinelRef} aria-hidden="true" style={{ height: "1px" }} />
+				{isFirstLoad && <IssueCardsSkeleton label={`${column.label} issues`} />}
 				{isEmpty && (
 					<p
-						className={`small text-center rounded-2 border py-4 mb-0 ${isDropTarget ? "border-primary text-primary" : "text-body-secondary"}`}
+						className={`small text-center rounded-2 border py-4 mb-0 ${isDropTarget ? "border-primary text-primary" : ""}`}
 						style={{ borderStyle: "dashed" }}
 					>
 						{isDropTarget
@@ -174,10 +157,9 @@ const IssueColumn = ({
 							: EMPTY_TEXT[view] || EMPTY_TEXT.published}
 					</p>
 				)}
-				<div ref={sentinelRef} aria-hidden="true" style={{ height: "1px" }} />
-				{status === "loading" && (
+				{status === "loading" && loadedCount > 0 && (
 					<div
-						className="d-flex justify-content-center align-items-center gap-2 small text-body-secondary py-3"
+						className="d-flex justify-content-center align-items-center gap-2 small  py-3"
 						role="status"
 					>
 						<span
@@ -217,7 +199,7 @@ const IssueColumn = ({
 						<button
 							ref={addButtonRef}
 							type="button"
-							className="btn btn-link btn-sm w-100 text-start text-body-secondary text-decoration-none"
+							className="btn btn-link btn-sm w-100 text-center text-decoration-none"
 							onClick={() => setComposing(true)}
 						>
 							<i aria-hidden className="fa-solid fa-plus me-2" />

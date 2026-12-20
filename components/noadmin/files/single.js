@@ -7,13 +7,13 @@ import { formatFileSize } from "@/helpers/formatFileSize";
 const FileIcon = ({ type }) => {
 	switch (type) {
 		case "audio":
-			return <i className="fa-solid fa-file-audio fa-xl" />;
+			return <i className="fa-solid fa-file-audio fa-xl" aria-hidden="true" />;
 		case "video":
-			return <i className="fa-solid fa-file-video fa-xl" />;
+			return <i className="fa-solid fa-file-video fa-xl" aria-hidden="true" />;
 		case "image":
-			return <i className="fa-solid fa-file-image fa-xl" />;
+			return <i className="fa-solid fa-file-image fa-xl" aria-hidden="true" />;
 		default:
-			return <i className="fa-solid fa-file-pdf fa-xl" />;
+			return <i className="fa-solid fa-file-pdf fa-xl" aria-hidden="true" />;
 	}
 };
 

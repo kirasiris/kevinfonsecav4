@@ -2,7 +2,7 @@ import { fetchurl } from "@/helpers/setTokenOnServer";
 import Header from "@/layout/header";
 import List from "@/components/quiz/list";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getQuizzes(params) {
@@ -15,8 +15,31 @@ async function getCategories(params) {
 	return res;
 }
 
+export async function generateMetadata() {
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Quizzes`,
+		description: "Learn everything you need for free!",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/quiz`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
+
 const QuizIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
@@ -35,33 +58,12 @@ const QuizIndex = async ({ params, searchParams }) => {
 
 	const getCategoriesData = getCategories(`?categoryType=quiz`);
 
-	const [featured, quizzes, categories] = await Promise.all([
-		getFeaturedQuizData,
-		getQuizzesData,
-		getCategoriesData,
-	]);
+	const featured = getFeaturedQuizData;
+	const quizzes = getQuizzesData;
+	const categories = getCategoriesData;
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Quizzes`}
-				description={"Learn everything you need for free!"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/quiz`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header

@@ -215,10 +215,10 @@ const UpdateCoverForm = ({ auth = {} }) => {
 					disabled={isSubmitting}
 					aria-describedby="cover-help"
 				/>
-				<div id="cover-help" className="form-text mb-3">
+				<p id="cover-help" className="form-text mb-3">
 					JPG, PNG, WebP or GIF of at least {MIN_COVER_WIDTH} ×{" "}
 					{MIN_COVER_HEIGHT} px. Big photos are resized before uploading.
-				</div>
+				</p>
 				{error && (
 					<div className="alert alert-danger py-2 px-3 mb-3 small" role="alert">
 						{error}

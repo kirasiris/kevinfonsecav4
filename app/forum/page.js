@@ -1,13 +1,37 @@
-import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
+import { fetchurl } from "@/helpers/setTokenOnServer";
 import Header from "@/layout/header";
 import List from "@/components/forum/list";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getForums(params) {
 	const res = await fetchurl(`/global/forums${params}`, "GET", "no-cache");
 	return res;
+}
+
+export async function generateMetadata() {
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Forum`,
+		description: "Questions and Answers from people around the world!",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/forum`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
 }
 
 const ForumIndex = async ({ params, searchParams }) => {
@@ -23,29 +47,10 @@ const ForumIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}&status=published${decrypt}`,
 	);
 
-	const [forums] = await Promise.all([getForumsData]);
+	const forums = getForumsData;
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Forum`}
-				description={"Questions and Answers from people around the world!"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/forum`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header

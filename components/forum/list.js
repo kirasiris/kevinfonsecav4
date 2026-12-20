@@ -1,10 +1,16 @@
 "use client";
+import { Suspense } from "react";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
-import NothingFoundAlert from "@/layout/nothingfoundalert";
 import Sidebar from "@/layout/forum/sidebar";
 import Globalcontent from "@/layout/content";
-import CreateForumForm from "@/forms/forum/createforumform";
+import {
+	ForumRowsSkeleton,
+	skeletonCountOf,
+} from "@/components/global/publicskeletons";
+import {
+	StreamedFeatured,
+	StreamedPage,
+} from "@/components/global/streamedlist";
 
 const List = ({
 	featured = {},
@@ -18,35 +24,42 @@ const List = ({
 				<div className="row">
 					<Globalcontent>
 						{/* {params.category !== undefined &&
-						params.subcategory !== undefined && (
-							<CreateForumForm params={params} searchParams={searchParams} />
-						)} */}
+							params.subcategory !== undefined && (
+								<CreateForumForm params={params} searchParams={searchParams} />
+							)} */}
 						{/* Featured list */}
-						{featured?.data?.length > 0 &&
-							featured.data.map((featured) => (
-								<Single key={featured._id} object={featured} fullWidth={true} />
-							))}
+						<Suspense fallback={null}>
+							<StreamedFeatured value={featured}>
+								{(data) =>
+									data.map((featured) => (
+										<Single
+											key={featured._id}
+											object={featured}
+											fullWidth={true}
+										/>
+									))
+								}
+							</StreamedFeatured>
+						</Suspense>
 						{/* Blog list */}
 						<div className="row">
-							{objects?.data?.length > 0 ? (
-								<>
-									<ul className="list-group">
-										{objects.data?.map((forum) => (
-											<Single key={forum._id} object={forum} />
-										))}
-									</ul>
-									<NumericPagination
-										totalPages={
-											objects?.pagination?.totalpages ||
-											Math.ceil(objects?.data?.length / searchParams.limit)
-										}
-										searchParams={searchParams}
-										siblings={1}
+							<Suspense
+								fallback={
+									<ForumRowsSkeleton
+										count={skeletonCountOf(searchParams.limit)}
 									/>
-								</>
-							) : (
-								<NothingFoundAlert />
-							)}
+								}
+							>
+								<StreamedPage value={objects} searchParams={searchParams}>
+									{(data) => (
+										<ul className="list-group">
+											{data.map((forum) => (
+												<Single key={forum._id} object={forum} />
+											))}
+										</ul>
+									)}
+								</StreamedPage>
+							</Suspense>
 						</div>
 					</Globalcontent>
 					<Sidebar />

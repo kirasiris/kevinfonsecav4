@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/users/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getUsers(params) {
 	const res = await fetchurl(`/global/users${params}`, "GET", "no-cache");
@@ -14,7 +16,7 @@ const AdminUsersIndex = async ({ searchParams }) => {
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 
-	const users = await getUsers(`?page=${page}&limit=${limit}&sort=${sort}`);
+	const users = getUsers(`?page=${page}&limit=${limit}&sort=${sort}`);
 
 	return (
 		<div className="container-fluid px-0">
@@ -35,15 +37,20 @@ const AdminUsersIndex = async ({ searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/users"
-					pageText="Users"
-					addLink="/noadmin/users/create"
-					searchOn="/noadmin/users"
-					searchedKeyword=""
-					objects={users}
-					searchParams={awtdSearchParams}
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="users" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/users"
+						pageText="Users"
+						addLink="/noadmin/users/create"
+						searchOn="/noadmin/users"
+						searchedKeyword=""
+						objects={users}
+						searchParams={awtdSearchParams}
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

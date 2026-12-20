@@ -1,10 +1,9 @@
 "use client";
 import { useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import DropdownButton from "react-bootstrap/DropdownButton";
 import LocalDate from "@/components/global/localdate";
-import DeleteModal from "@/components/global/deletemodal";
+import FflWarning from "@/components/nfabusiness/fflwarning";
 import {
 	actionFailed,
 	flashElement,
@@ -116,6 +115,10 @@ const Single = ({
 						</span>
 						<span className="badge bg-dark me-1">{object.status}</span>
 					</div>
+					<FflWarning
+						text={object.fromWhomReceived}
+						transferredOn={object.receiptdate || object.createdAt}
+					/>
 				</div>
 				<div className="blog-actions-ellipsis-menu">
 					<span className="ellipsis-menu">

@@ -2,7 +2,7 @@ import { fetchurl } from "@/helpers/setTokenOnServer";
 import Header from "@/layout/header";
 import List from "@/components/course/list";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getCourses(params) {
@@ -12,6 +12,30 @@ async function getCourses(params) {
 		"no-cache",
 	);
 	return res;
+}
+
+export async function generateMetadata() {
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Courses`,
+		description: "Courses at your reach",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/course`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
 }
 
 const CourseIndex = async ({ params, searchParams }) => {
@@ -33,32 +57,11 @@ const CourseIndex = async ({ params, searchParams }) => {
 		`?page=${page}&limit=${limit}&sort=${sort}&status=published${decrypt}`,
 	);
 
-	const [featured, courses] = await Promise.all([
-		getFeaturedCoursesData,
-		getCoursesData,
-	]);
+	const featured = getFeaturedCoursesData;
+	const courses = getCoursesData;
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Courses`}
-				description={"Courses at your reach"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/course`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header

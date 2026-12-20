@@ -15,6 +15,8 @@ import {
 	useObjectUrls,
 	useUploadReorder,
 } from "@/components/global/filemanagerui";
+import { FileItemsSkeleton } from "@/components/global/filemanagerskeletons";
+import { useResolved } from "@/helpers/useresolved";
 import {
 	classifyFile,
 	generateId,
@@ -86,6 +88,8 @@ const LessonsMediaManager = ({
 }) => {
 	/* ------------------------------ Paging setup ---------------------------- */
 
+	const resolvedObjects = useResolved(objects);
+
 	const {
 		initialPage,
 		limit,
@@ -101,7 +105,7 @@ const LessonsMediaManager = ({
 		removeItem,
 		clearList,
 	} = useInfiniteList({
-		objects,
+		objects: resolvedObjects,
 		searchParams,
 		endpoint: "/global/videos",
 		query: `resourceId=${object?._id}`,
@@ -1004,6 +1008,9 @@ const LessonsMediaManager = ({
 						No files were returned from the API.
 					</div>
 				)}
+				{!error && items.length === 0 && loading && (
+					<FileItemsSkeleton rows={limit} />
+				)}
 				{items.length > 0 && (
 					<>
 						<div className="card-body">
@@ -1103,7 +1110,7 @@ const LessonsMediaManager = ({
 
 			{/* Sentinel + status row */}
 			<div ref={sentinelRef} className="text-center py-4">
-				{loading && (
+				{loading && items.length > 0 && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">
 						<div
 							className="spinner-border spinner-border-sm text-primary"

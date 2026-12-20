@@ -1,6 +1,5 @@
 import {
 	fetchurl,
-	getAuthTokenOnServer,
 	getUserOnServer,
 } from "@/helpers/setTokenOnServer";
 import CreateUserForm from "@/forms/noadmin/users/createuserform";
@@ -11,7 +10,6 @@ async function getUsers(params) {
 }
 
 const CreateUser = async ({ params, searchParams }) => {
-	const token = await getAuthTokenOnServer();
 	const auth = await getUserOnServer();
 
 	const users = await getUsers(`?isEmailConfirmed=true`);

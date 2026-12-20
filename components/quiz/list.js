@@ -1,9 +1,17 @@
 "use client";
+import { Suspense } from "react";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
-import NothingFoundAlert from "@/layout/nothingfoundalert";
 import Sidebar from "@/layout/quiz/sidebar";
 import Globalcontent from "@/layout/content";
+import {
+	QuizCardSkeleton,
+	QuizCardsSkeleton,
+	skeletonCountOf,
+} from "@/components/global/publicskeletons";
+import {
+	StreamedFeatured,
+	StreamedPage,
+} from "@/components/global/streamedlist";
 
 const List = ({
 	featured = {},
@@ -17,29 +25,34 @@ const List = ({
 				<div className="row">
 					<Globalcontent>
 						{/* Featured list */}
-						{featured?.data?.length > 0 &&
-							featured.data.map((featured) => (
-								<Single key={featured._id} object={featured} fullWidth={true} />
-							))}
+						<Suspense fallback={<QuizCardSkeleton />}>
+							<StreamedFeatured value={featured}>
+								{(data) =>
+									data.map((featured) => (
+										<Single
+											key={featured._id}
+											object={featured}
+											fullWidth={true}
+										/>
+									))
+								}
+							</StreamedFeatured>
+						</Suspense>
 						{/* Blog list */}
 						<div className="row">
-							{objects?.data?.length > 0 ? (
-								<>
-									{objects.data?.map((quiz) => (
-										<Single key={quiz._id} object={quiz} />
-									))}
-									<NumericPagination
-										totalPages={
-											objects?.pagination?.totalpages ||
-											Math.ceil(objects?.data?.length / searchParams.limit)
-										}
-										searchParams={searchParams}
-										siblings={1}
+							<Suspense
+								fallback={
+									<QuizCardsSkeleton
+										count={skeletonCountOf(searchParams.limit)}
 									/>
-								</>
-							) : (
-								<NothingFoundAlert />
-							)}
+								}
+							>
+								<StreamedPage value={objects} searchParams={searchParams}>
+									{(data) =>
+										data.map((quiz) => <Single key={quiz._id} object={quiz} />)
+									}
+								</StreamedPage>
+							</Suspense>
 						</div>
 					</Globalcontent>
 					<Sidebar categories={categories} />

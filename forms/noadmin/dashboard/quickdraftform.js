@@ -564,7 +564,7 @@ function CategoryField({
 							</div>
 							{createNotice && !createError && (
 								<div className="small text-success mb-2" aria-hidden="true">
-									<i className="fa-solid fa-check me-1" />
+									<i className="fa-solid fa-check me-1" aria-hidden="true" />
 									{createNotice}
 								</div>
 							)}

@@ -8,10 +8,34 @@ import Globalcontent from "@/layout/content";
 import Loading from "@/app/blog/loading";
 import UpdatePasswordForm from "@/forms/auth/updatepasswordform";
 import UpdatePasskeyForm from "@/forms/auth/updatepasskeyform";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
 import List from "@/components/auth/emails/list";
+
+export async function generateMetadata() {
+	const { auth, settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Account Security`,
+		description: "Your account security",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/auth/editsecurity`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
 
 const UpdatePasswords = async ({ params, searchParams }) => {
 	const { auth, settings } = await getGlobalData();
@@ -58,25 +82,6 @@ const UpdatePasswords = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Account Security`}
-				description={"Your account security"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/auth/editsecurity`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<div className="container my-4">

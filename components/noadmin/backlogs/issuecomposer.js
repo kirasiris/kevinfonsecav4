@@ -96,10 +96,7 @@ const IssueComposer = ({
 
 	const select = (key, text, value, onChange, options) => (
 		<div className="col-6">
-			<label
-				htmlFor={`${fieldId}-${key}`}
-				className="form-label small text-body-secondary mb-1"
-			>
+			<label htmlFor={`${fieldId}-${key}`} className="form-label small mb-1">
 				{text}
 			</label>
 			<select
@@ -186,7 +183,7 @@ const IssueComposer = ({
 					</div>
 				)}
 				{blockedReason && !error && (
-					<p className="small text-body-secondary mb-0">{blockedReason}</p>
+					<p className="small mb-0">{blockedReason}</p>
 				)}
 				<div className="d-flex justify-content-end gap-2">
 					<button

@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { fetchurl, getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import VideosMediaManager from "@/components/noadmin/movies/videosmediamanager";
+import { FileManagerSkeleton } from "@/components/global/filemanagerskeletons";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getMovie(params) {
@@ -28,7 +30,7 @@ const ReadMovie = async ({ params, searchParams }) => {
 	const sort = awtdSearchParams.sort || "orderingNumber";
 
 	const movie = await getMovie(`/${awtdParams.id}`);
-	const videos = await getVideo(
+	const videos = getVideo(
 		`?resourceId=${movie?.data?._id}&page=${page}&limit=${limit}&sort=${sort}`,
 	);
 
@@ -44,13 +46,18 @@ const ReadMovie = async ({ params, searchParams }) => {
 							<ParseHtml text={movie?.data?.text} />
 						</div>
 					</div>
-					<VideosMediaManager
-						auth={auth}
-						token={token}
-						object={movie?.data}
-						objects={videos}
-						searchParams={awtdSearchParams}
-					/>
+					<Suspense
+						key={new URLSearchParams(awtdSearchParams).toString()}
+						fallback={<FileManagerSkeleton manager="videos" rows={limit} />}
+					>
+						<VideosMediaManager
+							auth={auth}
+							token={token}
+							object={movie?.data}
+							objects={videos}
+							searchParams={awtdSearchParams}
+						/>
+					</Suspense>
 				</div>
 				<div className="col-xl-2 col-lg-2 col-md-2 col-sm-12 col-xs-12 d-none d-sm-none d-md-none d-lg-block dm-xl-block">
 					<figure className="mb-3 bg-dark">

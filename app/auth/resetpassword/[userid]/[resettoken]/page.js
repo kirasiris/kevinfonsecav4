@@ -1,13 +1,37 @@
 import { redirect } from "next/navigation";
 import Globalcontent from "@/layout/content";
 import ResetPasswordForm from "@/forms/auth/resetpasswordform";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
 
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { auth, settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Reset Password`,
+		description: "Reset your account password",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/auth/resetpassword/${awtdParams.userid}/${awtdParams.resettoken}`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
+
 const ResetPassword = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const { auth, settings } = await getGlobalData();
 
@@ -23,25 +47,6 @@ const ResetPassword = async ({ params, searchParams }) => {
 					}
 				`}
 			</style>
-			<Head
-				title={`${settings?.data?.title} - Reset Password`}
-				description={"Reset your account password"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/auth/resetpassword/${awtdParams.userid}/${awtdParams.resettoken}`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<div
 					className="container align-content-center container"

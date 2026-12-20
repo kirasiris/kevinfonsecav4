@@ -180,7 +180,7 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 						onClick={() => openFileManager(field)}
 						title={"Pick " + FIELD_LABELS[field] + " from files"}
 					>
-						<i className="fa-solid fa-folder-open me-1" />
+						<i className="fa-solid fa-folder-open me-1" aria-hidden="true" />
 						Files
 					</button>
 					{(value.url || value.id) && (
@@ -189,7 +189,10 @@ const CreateCertificateForm = ({ token = {}, auth = {}, params = {} }) => {
 							className="btn btn-outline-secondary"
 							onClick={() => clearField(field)}
 						>
-							<i className="fa-solid fa-xmark align-middle" />
+							<i
+								className="fa-solid fa-xmark align-middle"
+								aria-hidden="true"
+							/>
 							<span className="visually-hidden">
 								{"Clear " + FIELD_LABELS[field]}
 							</span>

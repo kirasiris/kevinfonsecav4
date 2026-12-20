@@ -1,4 +1,5 @@
 "use client";
+import { useResolved } from "@/helpers/useresolved";
 import AdminCardHeaderMenu from "@/components/noadmin/admincardheadermenu";
 import {
 	useAdminListActions,
@@ -18,7 +19,8 @@ const List = ({
 	searchParams = {},
 	statusFilter = "",
 }) => {
-	const list = usePagedList({ objects, searchParams });
+	const resolvedObjects = useResolved(objects);
+	const list = usePagedList({ objects: resolvedObjects, searchParams });
 	const {
 		rows,
 		visibleCount,
@@ -37,17 +39,8 @@ const List = ({
 		isBusy,
 		handleAcquireIt,
 		handleDisposeIt,
-		handleDraftIt,
-		handlePublishIt,
-		handleTrashIt,
-		handleScheduleIt,
-		handleFeatureIt,
-		handleUnfeatureIt,
-		handleDeleteIt,
 		trashingAll,
 		deletingAll,
-		handleTrashAll,
-		handleDeleteAll,
 	} = useAdminListActions({
 		list,
 		endpoint: "/noadmin/weaponacquisitionsdisposals",

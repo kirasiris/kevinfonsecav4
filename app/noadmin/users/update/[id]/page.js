@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import {
 	fetchurl,
-	getAuthTokenOnServer,
 	getUserOnServer,
 } from "@/helpers/setTokenOnServer";
 import UpdateUserForm from "@/forms/noadmin/users/updateuserform";
@@ -14,8 +13,6 @@ async function getUsers(params) {
 
 const UpdateUser = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
-	const token = await getAuthTokenOnServer();
 	const auth = await getUserOnServer();
 
 	const user = await getUsers(`/${awtdParams.id}`);

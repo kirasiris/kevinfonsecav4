@@ -10,7 +10,6 @@ async function getMenu(params) {
 
 const UpdateMenu = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const menu = await getMenu(`/${awtdParams.id}`);
 

@@ -1,7 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
 import Image from "next/image";
-import { unstable_rethrow } from "next/navigation";
 import { toast } from "react-toastify";
 
 const FALLBACK_SIZE = 800;
@@ -51,7 +50,6 @@ const MasonryLayout = ({
 							className="w-100 h-auto"
 							style={{
 								display: "block",
-								// borderRadius: "12px",
 							}}
 							unoptimized
 							loading="eager"
@@ -68,7 +66,7 @@ const MasonryLayout = ({
 							) : (
 								<button
 									type="button"
-									className="btn btn-secondary btn-sm"
+									className="btn btn-light btn-sm"
 									onClick={() => choosePicture(object._id)}
 									disabled={isPending}
 								>

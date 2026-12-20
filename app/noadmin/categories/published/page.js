@@ -13,7 +13,6 @@ async function getCategories(params) {
 }
 
 const AdminCategoriesPublishedIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;

@@ -77,7 +77,7 @@ const ReadRealEstate = async ({ params, searchParams }) => {
 											: "space-evenly",
 								}}
 							>
-								{realestate?.data?.amenities.map((ameniti, index) => (
+								{realestate?.data?.amenities?.map((ameniti, index) => (
 									<li
 										key={index}
 										className="text-capitalize"

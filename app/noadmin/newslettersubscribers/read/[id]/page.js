@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import ParseHtml from "@/layout/parseHtml";
 
 async function getNewsletterSubscribers(params) {
 	const res = await fetchurl(
@@ -15,7 +14,6 @@ async function getNewsletterSubscribers(params) {
 
 const ReadNewslettersSubscriber = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const newslettersubscriber = await getNewsletterSubscribers(
 		`/${awtdParams.id}`,
 	);

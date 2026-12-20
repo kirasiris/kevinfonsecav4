@@ -12,7 +12,6 @@ async function getComment(params) {
 
 const ReadComment = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const comment = await getComment(`/${awtdParams.id}`);
 
 	return (

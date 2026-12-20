@@ -6,7 +6,7 @@ import { fetchurl } from "@/helpers/setTokenOnServer";
 import Sidebar from "@/layout/auth/sidebar";
 import Globalcontent from "@/layout/content";
 import Loading from "@/app/blog/loading";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
 import List from "@/components/auth/addresses/list";
@@ -14,6 +14,31 @@ import List from "@/components/auth/addresses/list";
 async function getAddresses(params) {
 	const res = await fetchurl(`/global/addresses${params}`, "GET", "no-cache");
 	return res;
+}
+
+export async function generateMetadata() {
+	const { auth, settings } = await getGlobalData();
+	const addresses = await getAddresses(`?user=${auth?.data?._id}`);
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Account Addresses`,
+		description: "Manage your addresses",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/auth/addresses`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
 }
 
 const AddressesPage = async ({ params, searchParams }) => {
@@ -59,25 +84,6 @@ const AddressesPage = async ({ params, searchParams }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Account Addresses`}
-				description={"Manage your addresses"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/auth/addresses`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<div className="container my-4">

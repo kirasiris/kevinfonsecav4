@@ -16,7 +16,8 @@ const RankedList = ({
 							{item.title}
 						</span>
 						<span className="text-body-secondary text-nowrap">
-							{item.count.toLocaleString()} {item.count === 1 ? singular : plural}
+							{item.count.toLocaleString("en-US")}{" "}
+							{item.count === 1 ? singular : plural}
 						</span>
 					</div>
 					<div

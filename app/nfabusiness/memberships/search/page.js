@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
 import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/memberships/list";
+import { ListSkeleton } from "@/components/nfabusiness/skeletons";
 
 async function getMembershipsPublished(params) {
 	const res = await fetchurl(`/global/memberships${params}`, "GET", "no-cache");
@@ -9,7 +11,6 @@ async function getMembershipsPublished(params) {
 }
 
 const NFAMembershipsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -19,7 +20,7 @@ const NFAMembershipsSearchIndex = async ({ params, searchParams }) => {
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
 	const auth = await getUserOnServer();
-	const memberships = await getMembershipsPublished(
+	const memberships = getMembershipsPublished(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -41,17 +42,22 @@ const NFAMembershipsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink="/nfabusiness/memberships/disactivated"
 			/>
 			<div className="card rounded-0">
-				<List
-					stripeChargesEnabled={auth?.userStripeChargesEnabled}
-					allLink="/nfabusiness/memberships"
-					pageText="Memberships"
-					addLink="/nfabusiness/memberships/create"
-					searchOn="/nfabusiness/memberships"
-					searchedKeyword={keyword}
-					objects={memberships}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="memberships" rows={limit} />}
+				>
+					<List
+						stripeChargesEnabled={auth?.userStripeChargesEnabled}
+						allLink="/nfabusiness/memberships"
+						pageText="Memberships"
+						addLink="/nfabusiness/memberships/create"
+						searchOn="/nfabusiness/memberships"
+						searchedKeyword={keyword}
+						objects={memberships}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

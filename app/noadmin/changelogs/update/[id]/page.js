@@ -14,7 +14,6 @@ async function getChangelog(params) {
 
 const UpdateChangelog = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 	const token = await getAuthTokenOnServer();
 
 	const auth = await getUserOnServer();

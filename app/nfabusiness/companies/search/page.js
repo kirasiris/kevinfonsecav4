@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/companies/list";
+import { ListSkeleton } from "@/components/nfabusiness/skeletons";
 
 async function getCompanies(params) {
 	const res = await fetchurl(`/global/companies${params}`, "GET", "no-cache");
@@ -8,7 +10,6 @@ async function getCompanies(params) {
 }
 
 const AdminCompaniesSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -17,7 +18,7 @@ const AdminCompaniesSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const companies = await getCompanies(
+	const companies = getCompanies(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -40,16 +41,21 @@ const AdminCompaniesSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/nfabusiness/companies"
-					pageText="Companies"
-					addLink="/nfabusiness/companies/create"
-					searchOn="/nfabusiness/companies"
-					searchedKeyword={keyword}
-					objects={companies}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="companies" rows={limit} />}
+				>
+					<List
+						allLink="/nfabusiness/companies"
+						pageText="Companies"
+						addLink="/nfabusiness/companies/create"
+						searchOn="/nfabusiness/companies"
+						searchedKeyword={keyword}
+						objects={companies}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

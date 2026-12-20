@@ -2,7 +2,7 @@ import { fetchurl } from "@/helpers/setTokenOnServer";
 import Header from "@/layout/header";
 import List from "@/components/comment/list";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import { toPublicComments } from "@/helpers/comments";
 
@@ -14,6 +14,31 @@ async function getComments(params) {
 	);
 	return toPublicComments(res);
 }
+
+export async function generateMetadata() {
+	const { settings } = await getGlobalData();
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - Comments`,
+		description: "See what everyone is commenting!",
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `comment`,
+		author: "",
+		createdAt: "",
+		updatedAt: "",
+		locales: "",
+		posType: "page",
+	});
+}
+
 const CommentIndex = async ({ params, searchParams }) => {
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
@@ -23,30 +48,11 @@ const CommentIndex = async ({ params, searchParams }) => {
 	const { settings } = await getGlobalData();
 
 	const getCommentsData = getComments(
-		`?page=${page}&limit=${limit}&sort=${sort}&status=published`,
+		`?page=${page}&limit=${limit}&sort=${sort}&postType=comment&status=published`,
 	);
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - Comments`}
-				description={"See what everyone is commenting!"}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`comment`}
-				author=""
-				createdAt=""
-				updatedAt=""
-				locales=""
-				posType="page"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<>
 					<Header

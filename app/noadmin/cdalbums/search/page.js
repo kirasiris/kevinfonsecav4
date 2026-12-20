@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/cdalbums/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getPlaylists(params) {
 	const res = await fetchurl(
@@ -12,7 +14,6 @@ async function getPlaylists(params) {
 }
 
 const AdminCDAlbumsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -21,7 +22,7 @@ const AdminCDAlbumsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const cdalbums = await getPlaylists(
+	const cdalbums = getPlaylists(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -44,17 +45,22 @@ const AdminCDAlbumsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/cdalbums"
-					pageText="CD Albums"
-					addLink="/noadmin/cdalbums/create"
-					searchOn="/noadmin/cdalbums"
-					searchedKeyword={keyword}
-					objects={cdalbums}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-					onairType="cd-album"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="cdalbums" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/cdalbums"
+						pageText="CD Albums"
+						addLink="/noadmin/cdalbums/create"
+						searchOn="/noadmin/cdalbums"
+						searchedKeyword={keyword}
+						objects={cdalbums}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+						onairType="cd-album"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

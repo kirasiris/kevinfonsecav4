@@ -104,7 +104,7 @@ const Single = ({
 					? { overflow: "hidden", pointerEvents: "none" }
 					: entering
 						? { overflow: "hidden" }
-						: undefined
+						: { backgroundColor: "transparent" }
 			}
 		>
 			<div className="d-flex align-items-start gap-3">
@@ -112,9 +112,7 @@ const Single = ({
 					<time
 						dateTime={day.iso}
 						className={`flex-shrink-0 text-center ${
-							object.status === "published"
-								? "text-body-emphasis"
-								: "text-body-secondary"
+							object.status === "published" ? "" : "text-body-secondary"
 						}`}
 						style={{ width: "2.5rem" }}
 					>
@@ -125,7 +123,7 @@ const Single = ({
 							{day.day}
 						</span>
 						<span
-							className="d-block mt-1 small text-uppercase text-body-secondary"
+							className="d-block mt-1 small text-uppercase"
 							aria-hidden="true"
 						>
 							{day.weekday}
@@ -143,11 +141,11 @@ const Single = ({
 				>
 					<div className="d-flex flex-wrap align-items-center gap-2 mb-1 small">
 						{version && (
-							<span className="px-1 border rounded font-monospace text-body-emphasis">
+							<span className="px-1 border rounded font-monospace">
 								v{version}
 							</span>
 						)}
-						<span className="text-body-secondary">
+						<span>
 							{PROJECTS[object.project] || object.project || PROJECTS.all}
 						</span>
 						{statusTone && (
@@ -160,7 +158,6 @@ const Single = ({
 								pathname: `/noadmin/changelogs/update/${id}`,
 								query: {},
 							}}
-							className="link-body-emphasis link-underline-opacity-0 link-underline-opacity-100-hover"
 						>
 							{title}
 						</Link>
@@ -179,7 +176,7 @@ const Single = ({
 						</ul>
 					)}
 					{excerpt && !notesOpen && (
-						<p className="mb-1 small text-body-secondary" style={TWO_LINES}>
+						<p className="mb-1 small" style={TWO_LINES}>
 							{excerpt}
 						</p>
 					)}

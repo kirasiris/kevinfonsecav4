@@ -39,8 +39,6 @@ const PageList = ({
 		handlePublishIt,
 		handleTrashIt,
 		handleScheduleIt,
-		handleFeatureIt,
-		handleUnfeatureIt,
 		handleDeleteIt,
 		trashingAll,
 		deletingAll,

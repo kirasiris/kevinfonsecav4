@@ -65,6 +65,7 @@ const isEmptyList = (res) =>
 const loaded = (res, text) =>
 	res?.success || isEmptyList(res) ? text : `Could not load`;
 
+// Stats from only the responses a card or panel waited for.
 const statsOf = (sources) =>
 	buildDashboard(
 		Object.fromEntries(
@@ -162,7 +163,7 @@ const AdminHome = async ({ params, searchParams }) => {
 					title="Active Users"
 					data={activeusers}
 					text={(res) => getTotal(res) || `0`}
-					subtext=""
+					// subtext={loaded(users, `${formatBytes(stats.totalFileBytes)} stored`)}
 					myLink="/noadmin/users"
 					myQuery={listQuery}
 				/>
@@ -171,7 +172,7 @@ const AdminHome = async ({ params, searchParams }) => {
 					title="Inactive Users"
 					data={inactiveusers}
 					text={(res) => getTotal(res) || `0`}
-					subtext=""
+					// subtext={loaded(users, `${formatBytes(stats.totalFileBytes)} stored`)}
 					myLink="/noadmin/users"
 					myQuery={listQuery}
 				/>

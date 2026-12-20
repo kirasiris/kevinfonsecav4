@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import JobList from "@/components/nfabusiness/companies/joblist";
+import { JobsListSkeleton } from "@/components/nfabusiness/skeletons";
 import Map from "@/components/global/map";
 
 async function getCompany(params) {
@@ -28,7 +30,7 @@ const AdminCompanyReadSearchIndex = async ({ params, searchParams }) => {
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
 	const company = await getCompany(`/${awtdParams.id}`);
-	const jobs = await getJobs(
+	const jobs = getJobs(
 		`?resourceId=${company?.data?._id}&page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -49,16 +51,21 @@ const AdminCompanyReadSearchIndex = async ({ params, searchParams }) => {
 						</div>
 					</div>
 					<div className="card rounded-0 mb-3">
-						<JobList
-							allLink={`/nfabusiness/companies/read/${company?.data?._id}`}
-							pageText="Jobs"
-							addLink={`/nfabusiness/companies/job/${company?.data?._id}/create`}
-							searchOn={`/nfabusiness/companies/read/${company?.data?._id}`}
-							searchedKeyword={keyword}
-							objects={jobs}
-							searchParams={awtdSearchParams}
-							statusFilter=""
-						/>
+						<Suspense
+							key={new URLSearchParams(awtdSearchParams).toString()}
+							fallback={<JobsListSkeleton rows={limit} />}
+						>
+							<JobList
+								allLink={`/nfabusiness/companies/read/${company?.data?._id}`}
+								pageText="Jobs"
+								addLink={`/nfabusiness/companies/job/${company?.data?._id}/create`}
+								searchOn={`/nfabusiness/companies/read/${company?.data?._id}`}
+								searchedKeyword={keyword}
+								objects={jobs}
+								searchParams={awtdSearchParams}
+								statusFilter=""
+							/>
+						</Suspense>
 					</div>
 					<div className="card rounded-0 mb-3">
 						<div className="card-header">

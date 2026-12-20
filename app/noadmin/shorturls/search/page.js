@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/shorturls/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 import CreateShortUrlForm from "@/forms/noadmin/shorturls/createshorturlform";
 
 async function getShortUrls(params) {
@@ -13,7 +15,6 @@ async function getShortUrls(params) {
 }
 
 const AdminShortUrlsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -24,7 +25,7 @@ const AdminShortUrlsSearchIndex = async ({ params, searchParams }) => {
 
 	const auth = await getUserOnServer();
 
-	const shorturls = await getShortUrls(
+	const shorturls = getShortUrls(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -52,17 +53,22 @@ const AdminShortUrlsSearchIndex = async ({ params, searchParams }) => {
 				</div>
 				<div className="col-lg-10">
 					<div className="card rounded-0">
-						<List
-							allLink="/noadmin/shorturls"
-							pageText="Short Urls"
-							addLink="/noadmin/shorturls/create"
-							searchOn="/noadmin/shorturls"
-							searchedKeyword={keyword}
-							objects={shorturls}
-							searchParams={awtdSearchParams}
-							statusFilter=""
-							postType="short"
-						/>
+						<Suspense
+							key={new URLSearchParams(awtdSearchParams).toString()}
+							fallback={<ListSkeleton section="shorturls" rows={limit} />}
+						>
+							<List
+								allLink="/noadmin/shorturls"
+								pageText="Short Urls"
+								addLink="/noadmin/shorturls/create"
+								searchOn="/noadmin/shorturls"
+								searchedKeyword={keyword}
+								objects={shorturls}
+								searchParams={awtdSearchParams}
+								statusFilter=""
+								postType="short"
+							/>
+						</Suspense>
 					</div>
 				</div>
 			</div>

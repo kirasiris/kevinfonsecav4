@@ -1,11 +1,13 @@
 "use client";
+import { useResolved } from "@/helpers/useresolved";
 import AdminCardHeaderMenu from "@/components/noadmin/admincardheadermenu";
 import {
 	useAdminListActions,
+	useLoadMore,
 	usePagedList,
 } from "@/components/noadmin/adminlistactions";
 import Single from "./single";
-import NumericPagination from "@/layout/numericpagination";
+import LoadMoreFooter from "@/components/noadmin/loadmorefooter";
 import NothingFoundAlert from "@/layout/nothingfoundalert";
 
 const List = ({
@@ -17,16 +19,21 @@ const List = ({
 	objects = [],
 	searchParams = {},
 	statusFilter = "",
+	nsfwFilter = "",
+	loadMoreUrl = "",
 }) => {
-	const list = usePagedList({ objects, searchParams });
+	const resolvedObjects = useResolved(objects);
+	const list = usePagedList({
+		objects: resolvedObjects,
+		searchParams,
+		keepLoaded: true,
+	});
 	const {
 		rows,
 		visibleCount,
 		visibleCountAll,
 		leavingIds,
 		enteringIds,
-		currentPage,
-		totalPages,
 		loadError,
 		leaveRow,
 		finishLeave,
@@ -38,9 +45,6 @@ const List = ({
 		handleDraftIt,
 		handlePublishIt,
 		handleTrashIt,
-		handleScheduleIt,
-		handleFeatureIt,
-		handleUnfeatureIt,
 		handleDeleteIt,
 		trashingAll,
 		deletingAll,
@@ -54,11 +58,22 @@ const List = ({
 		statusFilter,
 	});
 
+	const { hasMore, loading, error, loadMore } = useLoadMore({
+		list,
+		url: loadMoreUrl,
+	});
+
+	const filterText =
+		nsfwFilter === "true"
+			? " among NSFW secrets"
+			: nsfwFilter === "false"
+				? " among safe for work secrets"
+				: "";
 	const emptyText =
 		loadError ||
 		(searchedKeyword
-			? `Nothing found with "${searchedKeyword}"`
-			: "Nothing found");
+			? `Nothing found with "${searchedKeyword}"${filterText}`
+			: `Nothing found${filterText}`);
 
 	return (
 		<>
@@ -76,15 +91,12 @@ const List = ({
 				handleAllUsageCountEnabled={false}
 				handleAllUsageCount={undefined}
 				countingAll={false}
-				// isDirty={isDirty}
-				// saving={saving}
-				// handleSave={handleSave}
 			/>
 			{rows.length > 0 ? (
 				<>
 					<ul
 						className="list-group list-group-flush"
-						aria-busy={trashingAll || deletingAll || undefined}
+						aria-busy={trashingAll || deletingAll || loading || undefined}
 					>
 						{rows.map((secret) => (
 							<Single
@@ -93,16 +105,10 @@ const List = ({
 								handleDraft={handleDraftIt}
 								handlePublish={handlePublishIt}
 								handleTrash={handleTrashIt}
-								handleSchedule={undefined}
-								handleFeature={undefined}
-								handleUnfeature={undefined}
 								handleDelete={handleDeleteIt}
 								isDrafting={isBusy(secret._id, "draft")}
 								isPublishing={isBusy(secret._id, "publish")}
 								isTrashing={isBusy(secret._id, "trash")}
-								isScheduling={false}
-								isFeaturing={false}
-								isUnfeaturing={false}
 								isDeleting={isBusy(secret._id, "delete")}
 								leaving={leavingIds.has(secret._id)}
 								entering={enteringIds.has(secret._id)}
@@ -111,15 +117,16 @@ const List = ({
 								onDeleted={leaveRow}
 							/>
 						))}
-						<li className="list-group-item">
-							{currentPage}&nbsp;/&nbsp;
-							{totalPages}
-						</li>
 					</ul>
-					<NumericPagination
-						totalPages={totalPages}
-						searchParams={searchParams}
-						siblings={1}
+					<LoadMoreFooter
+						hasMore={hasMore}
+						loading={loading}
+						error={error}
+						loadMore={loadMore}
+						shown={visibleCount}
+						total={visibleCountAll}
+						noun="secrets"
+						paused={trashingAll || deletingAll}
 					/>
 				</>
 			) : (

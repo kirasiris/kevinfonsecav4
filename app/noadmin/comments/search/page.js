@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import AdminStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/noadmin/comments/list";
+import { ListSkeleton } from "@/components/noadmin/skeletons";
 
 async function getComments(params) {
 	const res = await fetchurl(
@@ -12,7 +14,6 @@ async function getComments(params) {
 }
 
 const AdminCommentsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -21,7 +22,7 @@ const AdminCommentsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const comments = await getComments(
+	const comments = getComments(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -44,17 +45,22 @@ const AdminCommentsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/noadmin/comments"
-					pageText="Comments"
-					addLink=""
-					searchOn="/noadmin/comments"
-					searchedKeyword={keyword}
-					objects={comments}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-					postType="comment"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="comments" rows={limit} />}
+				>
+					<List
+						allLink="/noadmin/comments"
+						pageText="Comments"
+						addLink=""
+						searchOn="/noadmin/comments"
+						searchedKeyword={keyword}
+						objects={comments}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+						postType="comment"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

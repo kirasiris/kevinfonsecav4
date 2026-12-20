@@ -217,7 +217,7 @@ const UpdateCertificateForm = ({
 						onClick={() => openFileManager(field)}
 						title={"Pick " + FIELD_LABELS[field] + " from files"}
 					>
-						<i className="fa-solid fa-folder-open me-1" />
+						<i className="fa-solid fa-folder-open me-1" aria-hidden="true" />
 						Files
 					</button>
 					{isDirty(field) && (
@@ -227,7 +227,10 @@ const UpdateCertificateForm = ({
 							onClick={() => resetField(field)}
 							title={"Undo " + FIELD_LABELS[field] + " change"}
 						>
-							<i className="fa-solid fa-rotate-left align-middle" />
+							<i
+								className="fa-solid fa-rotate-left align-middle"
+								aria-hidden="true"
+							/>
 							<span className="visually-hidden">
 								{"Undo " + FIELD_LABELS[field] + " change"}
 							</span>
@@ -240,7 +243,10 @@ const UpdateCertificateForm = ({
 							onClick={() => clearField(field)}
 							title={"Clear " + FIELD_LABELS[field]}
 						>
-							<i className="fa-solid fa-xmark align-middle" />
+							<i
+								className="fa-solid fa-xmark align-middle"
+								aria-hidden="true"
+							/>
 							<span className="visually-hidden">
 								{"Clear " + FIELD_LABELS[field]}
 							</span>

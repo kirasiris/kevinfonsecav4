@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import { formatDateWithoutTime } from "befree-utilities";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
@@ -12,7 +13,6 @@ async function getChapter(params) {
 
 const ReadChapter = async ({ params, searchParams }) => {
 	const awtdParams = await params;
-	const awtdSearchParams = await searchParams;
 
 	const chapter = await getChapter(`/${awtdParams.id}`);
 

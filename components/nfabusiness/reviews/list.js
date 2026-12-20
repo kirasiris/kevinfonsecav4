@@ -1,4 +1,5 @@
 "use client";
+import { useResolved } from "@/helpers/useresolved";
 import AdminCardHeaderMenu from "@/components/noadmin/admincardheadermenu";
 import {
 	useAdminListActions,
@@ -19,7 +20,8 @@ const List = ({
 	statusFilter = "",
 	postType = "",
 }) => {
-	const list = usePagedList({ objects, searchParams });
+	const resolvedObjects = useResolved(objects);
+	const list = usePagedList({ objects: resolvedObjects, searchParams });
 	const {
 		rows,
 		visibleCount,
@@ -40,8 +42,6 @@ const List = ({
 		handlePublishIt,
 		handleTrashIt,
 		handleScheduleIt,
-		handleFeatureIt,
-		handleUnfeatureIt,
 		handleDeleteIt,
 		trashingAll,
 		deletingAll,

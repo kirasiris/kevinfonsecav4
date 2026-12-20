@@ -47,7 +47,7 @@ const isDate = (value) =>
 
 const Detail = ({ label, wide = false, className = "", children }) => (
 	<div className={wide ? "col-12" : "col-6"}>
-		<dt className="fw-normal text-body-secondary mb-1">{label}</dt>
+		<dt className=" mb-1">{label}</dt>
 		<dd className={`mb-0 d-flex align-items-center gap-1 ${className}`}>
 			{children}
 		</dd>
@@ -92,7 +92,7 @@ const IssueReadModal = ({
 							<h2 className="modal-title h5 mb-0 text-break" id={titleId}>
 								{issue.title || "Untitled"}
 							</h2>
-							<span className="small text-body-secondary d-inline-flex align-items-center gap-2">
+							<span className="small  d-inline-flex align-items-center gap-2">
 								<span
 									aria-hidden
 									className="d-inline-block rounded-circle"
@@ -115,7 +115,7 @@ const IssueReadModal = ({
 									Description
 								</h3>
 								{description === null ? (
-									<p className="small text-body-secondary mb-0">
+									<p className="small  mb-0">
 										This issue&apos;s description didn&apos;t load. Reload the
 										board to see it.
 									</p>
@@ -125,9 +125,7 @@ const IssueReadModal = ({
 										classList="border rounded px-3 pt-3 pb-1 text-break overflow-x-auto"
 									/>
 								) : (
-									<p className="border rounded p-3 text-body-secondary mb-0">
-										No description
-									</p>
+									<p className="border rounded p-3  mb-0">No description</p>
 								)}
 							</section>
 							<div className="col-lg-4 d-flex flex-column gap-3">
@@ -154,7 +152,7 @@ const IssueReadModal = ({
 															{userName(user)}
 														</span>
 														{user.username && (
-															<span className="text-truncate text-body-secondary">
+															<span className="text-truncate">
 																@{user.username}
 															</span>
 														)}
@@ -163,9 +161,7 @@ const IssueReadModal = ({
 											))}
 										</ul>
 									) : (
-										<p className="small text-body-secondary mb-0">
-											No one is assigned yet.
-										</p>
+										<p className="small  mb-0">No one is assigned yet.</p>
 									)}
 								</section>
 								<dl className="row g-2 small mb-0">
@@ -213,7 +209,7 @@ const IssueReadModal = ({
 											{labels.map((label) => (
 												<li
 													key={label.id}
-													className="badge rounded-pill border text-body-secondary fw-normal d-inline-flex align-items-center gap-1"
+													className="badge bg-secondary rounded-pill border  d-inline-flex align-items-center gap-1"
 												>
 													<span
 														aria-hidden
@@ -228,9 +224,7 @@ const IssueReadModal = ({
 											))}
 										</ul>
 									) : (
-										<p className="small text-body-secondary mb-0">
-											No labels yet.
-										</p>
+										<p className="small  mb-0">No labels yet.</p>
 									)}
 								</section>
 							</div>

@@ -10,6 +10,7 @@ import {
 } from "@/helpers/filemanagerhelpers";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
+import FflField from "@/components/nfabusiness/fflfield";
 import { useIsMounted } from "@/components/global/filemanagerui";
 import {
 	actionMessage,
@@ -189,21 +190,15 @@ const UpdateAcquisitionDisposalForm = ({
 			</div>
 			<div className="col-lg-6">
 				<h6 className="display-6">Receipt</h6>
-				<label htmlFor="fromWhomReceived" className="form-label">
-					From Whom Received
-				</label>
-				<input
+				<FflField
 					id="fromWhomReceived"
 					name="fromWhomReceived"
+					label="From Whom Received"
 					defaultValue={object?.data?.fromWhomReceived}
-					type="text"
-					className="form-control"
+					placeholder="Shootsmart 1-57-031-07-9F-12345"
+					transferredOn={object?.data?.receiptdate || object?.data?.createdAt}
 					required
-					placeholder="Shootsmart"
 				/>
-				<small className="mb-3">
-					Name and Address or Name and License Number &quot;FFL&quot;
-				</small>
 				<h6 className="display-6">Disposal</h6>
 				<label htmlFor="name" className="form-label">
 					Name
@@ -266,7 +261,7 @@ const UpdateAcquisitionDisposalForm = ({
 				<select
 					id="trackingCompany"
 					name="trackingCompany"
-					defaultValue={object?.data?.delivery.trackingCompany}
+					defaultValue={object?.data?.delivery?.trackingCompany}
 					className="form-select mb-3"
 				>
 					<option value="none">None</option>
@@ -282,7 +277,7 @@ const UpdateAcquisitionDisposalForm = ({
 				<input
 					id="trackingNumber"
 					name="trackingNumber"
-					defaultValue={object?.data?.delivery.trackingNumber}
+					defaultValue={object?.data?.delivery?.trackingNumber}
 					type="text"
 					className="form-control"
 					required

@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { fetchurl, getAuthTokenOnServer } from "@/helpers/setTokenOnServer";
 import ParseHtml from "@/layout/parseHtml";
 import { getGlobalData } from "@/helpers/globalData";
 import ChaptersMediaManager from "@/components/noadmin/animes/chaptersmediamanager";
+import { FileManagerSkeleton } from "@/components/global/filemanagerskeletons";
 
 async function getAnime(params) {
 	const res = await fetchurl(`/global/playlists${params}`, "GET", "no-cache");
@@ -28,7 +30,7 @@ const ReadAnime = async ({ params, searchParams }) => {
 	const sort = awtdSearchParams.sort || "orderingNumber";
 
 	const anime = await getAnime(`/${awtdParams.id}`);
-	const chapters = await getChapters(
+	const chapters = getChapters(
 		`?resourceId=${anime?.data?._id}&page=${page}&limit=${limit}&sort=${sort}`,
 	);
 
@@ -44,13 +46,18 @@ const ReadAnime = async ({ params, searchParams }) => {
 							<ParseHtml text={anime?.data?.text} />
 						</div>
 					</div>
-					<ChaptersMediaManager
-						auth={auth}
-						token={token}
-						object={anime?.data}
-						objects={chapters}
-						searchParams={awtdSearchParams}
-					/>
+					<Suspense
+						key={new URLSearchParams(awtdSearchParams).toString()}
+						fallback={<FileManagerSkeleton manager="chapters" rows={limit} />}
+					>
+						<ChaptersMediaManager
+							auth={auth}
+							token={token}
+							object={anime?.data}
+							objects={chapters}
+							searchParams={awtdSearchParams}
+						/>
+					</Suspense>
 				</div>
 				<div className="col-xl-2 col-lg-2 col-md-2 col-sm-12 col-xs-12 d-none d-sm-none d-md-none d-lg-block dm-xl-block">
 					<figure className="mb-3 bg-dark">

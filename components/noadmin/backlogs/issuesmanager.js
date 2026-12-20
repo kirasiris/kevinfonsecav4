@@ -33,12 +33,10 @@ import {
 	topNumber,
 	viewOf,
 } from "@/helpers/issueboard";
+import { useResolved } from "@/helpers/useresolved";
+import { BOARD_STYLE } from "./skeletons";
 
-const BOARD_STYLE = {
-	height: "max(28rem, calc(100vh - 20rem))",
-	scrollSnapType: "x proximity",
-	contain: "inline-size",
-};
+const isPending = (value) => typeof value?.then === "function";
 
 const OTHER_COLUMNS = Object.fromEntries(
 	ISSUE_COLUMNS.map(({ id }) => [
@@ -83,10 +81,9 @@ const seedColumns = (objects) => {
 	const columns = {};
 	for (const { id } of ISSUE_COLUMNS) {
 		const res = objects?.[id];
-		columns[id] =
-			res === undefined
-				? emptyColumn()
-				: applyPage(emptyColumn(), res, boardKeys(columns));
+		if (res === undefined) columns[id] = emptyColumn();
+		else if (isPending(res)) columns[id] = emptyColumn({ status: "loading" });
+		else columns[id] = applyPage(emptyColumn(), res, boardKeys(columns));
 	}
 	return columns;
 };
@@ -116,7 +113,7 @@ const IssuesManager = ({
 }) => {
 	const isMountedRef = useIsMounted();
 	const backlogId = object?._id;
-	const directory = useUserDirectory(users);
+	const directory = useUserDirectory(useResolved(users));
 
 	const columnsRef = useRef(null);
 	if (columnsRef.current === null) columnsRef.current = seedColumns(objects);
@@ -211,6 +208,35 @@ const IssuesManager = ({
 		},
 		[backlogId, commit, isMountedRef, updateColumn],
 	);
+
+	useEffect(() => {
+		const generation = generationRef.current;
+		let active = true;
+		for (const { id } of ISSUE_COLUMNS) {
+			const pending = objects?.[id];
+			if (!isPending(pending)) continue;
+			Promise.resolve(pending)
+				.catch((error) => ({
+					success: false,
+					message: error?.message || "Could not load these issues.",
+				}))
+				.then((res) => {
+					if (!active || generation !== generationRef.current) return;
+					commit((current) => {
+						const column = current[id];
+						if (column.status !== "loading" || column.items.length > 0)
+							return current;
+						return {
+							...current,
+							[id]: applyPage(emptyColumn(), res, boardKeys(current)),
+						};
+					});
+				});
+		}
+		return () => {
+			active = false;
+		};
+	}, [objects, commit]);
 
 	const retryColumn = useCallback(
 		(id) => {
@@ -678,7 +704,7 @@ const IssuesManager = ({
 							<button
 								key={option.id}
 								type="button"
-								className={`btn ${active ? "btn-dark" : "btn-outline-dark"}`}
+								className={`btn ${active ? "active" : "btn-link"} btn-sm`}
 								aria-pressed={active}
 								onClick={() => changeView(option.id)}
 							>
@@ -708,7 +734,7 @@ const IssuesManager = ({
 				</form>
 			</div>
 			<div className="card-body p-2">
-				<p className="small text-body-secondary mb-2">{hint}</p>
+				<p className="small mb-2">{hint}</p>
 				<div className="d-flex gap-2 overflow-x-auto pb-1" style={BOARD_STYLE}>
 					{ISSUE_COLUMNS.map((column) => {
 						const state = columns[column.id];

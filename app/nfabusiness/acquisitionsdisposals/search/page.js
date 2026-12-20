@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/acquisitionsdisposals/list";
+import { ListSkeleton } from "@/components/nfabusiness/skeletons";
 
 async function getAcquisitionsDisposals(params) {
 	const res = await fetchurl(
@@ -12,7 +14,6 @@ async function getAcquisitionsDisposals(params) {
 }
 
 const NFAAcquisitionDisposalsSearchIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const keyword = awtdSearchParams.keyword || "";
 	const page = awtdSearchParams.page || 1;
@@ -21,7 +22,7 @@ const NFAAcquisitionDisposalsSearchIndex = async ({ params, searchParams }) => {
 	const keywordQuery =
 		keyword !== "" && keyword !== undefined ? `&keyword=${keyword}` : "";
 
-	const acquisitionsdisposals = await getAcquisitionsDisposals(
+	const acquisitionsdisposals = getAcquisitionsDisposals(
 		`?page=${page}&limit=${limit}&sort=${sort}${keywordQuery}`,
 	);
 
@@ -44,16 +45,23 @@ const NFAAcquisitionDisposalsSearchIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					allLink="/nfabusiness/acquisitionsdisposals"
-					pageText="Acquisitions and Disposals"
-					addLink="/nfabusiness/acquisitionsdisposals/create"
-					searchOn="/nfabusiness/acquisitionsdisposals"
-					searchedKeyword={keyword}
-					objects={acquisitionsdisposals}
-					searchParams={awtdSearchParams}
-					statusFilter=""
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={
+						<ListSkeleton section="acquisitionsdisposals" rows={limit} />
+					}
+				>
+					<List
+						allLink="/nfabusiness/acquisitionsdisposals"
+						pageText="Acquisitions and Disposals"
+						addLink="/nfabusiness/acquisitionsdisposals/create"
+						searchOn="/nfabusiness/acquisitionsdisposals"
+						searchedKeyword={keyword}
+						objects={acquisitionsdisposals}
+						searchParams={awtdSearchParams}
+						statusFilter=""
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

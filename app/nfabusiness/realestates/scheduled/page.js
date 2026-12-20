@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { fetchurl, getUserOnServer } from "@/helpers/setTokenOnServer";
 import NFAStatusesMenu from "@/components/global/globalstatusesmenu";
 import List from "@/components/nfabusiness/realestates/list";
+import { ListSkeleton } from "@/components/nfabusiness/skeletons";
 
 async function getRealEstates(params) {
 	const res = await fetchurl(
@@ -12,14 +14,13 @@ async function getRealEstates(params) {
 }
 
 const NFARealEstatesScheduledIndex = async ({ params, searchParams }) => {
-	const awtdParams = await params;
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
 	const sort = awtdSearchParams.sort || "-createdAt";
 
 	const auth = await getUserOnServer();
-	const realestates = await getRealEstates(
+	const realestates = getRealEstates(
 		`?page=${page}&limit=${limit}&sort=${sort}`,
 	);
 
@@ -42,18 +43,23 @@ const NFARealEstatesScheduledIndex = async ({ params, searchParams }) => {
 				disactivatedLink=""
 			/>
 			<div className="card rounded-0">
-				<List
-					stripeChargesEnabled={auth?.userStripeChargesEnabled}
-					allLink="/nfabusiness/realestates"
-					pageText="Real Estates"
-					addLink="/nfabusiness/realestates/create"
-					searchOn="/nfabusiness/realestates"
-					searchedKeyword=""
-					objects={realestates}
-					searchParams={awtdSearchParams}
-					statusFilter="scheduled"
-					postType="realestate"
-				/>
+				<Suspense
+					key={new URLSearchParams(awtdSearchParams).toString()}
+					fallback={<ListSkeleton section="realestates" rows={limit} />}
+				>
+					<List
+						stripeChargesEnabled={auth?.userStripeChargesEnabled}
+						allLink="/nfabusiness/realestates"
+						pageText="Real Estates"
+						addLink="/nfabusiness/realestates/create"
+						searchOn="/nfabusiness/realestates"
+						searchedKeyword=""
+						objects={realestates}
+						searchParams={awtdSearchParams}
+						statusFilter="scheduled"
+						postType="realestate"
+					/>
+				</Suspense>
 			</div>
 		</div>
 	);

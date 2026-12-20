@@ -9,13 +9,40 @@ import NewsletterForm from "@/components/global/newsletter";
 import ExportModal from "@/components/global/exportmodal";
 import ReportModal from "@/components/global/reportmodal";
 import ErrorPage from "@/layout/errorpage";
-import Head from "@/app/head";
+import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
 async function getChangelog(params) {
 	const res = await fetchurl(`/global/changelogs${params}`, "GET", "no-cache");
 	if (!res.success) notFound();
 	return res;
+}
+
+export async function generateMetadata({ params }) {
+	const awtdParams = await params;
+	const { settings } = await getGlobalData();
+	const getChangelogsData = getChangelog(`/${awtdParams.id}`);
+	const changelog = await getChangelogsData;
+
+	return buildMetadata({
+		title: `${settings?.data?.title} - ${changelog.data.title}`,
+		description: changelog.data.excerpt || changelog.data.text,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings.data.showcase_image?.location?.secure_location,
+		imageWidth: "",
+		imageHeight: "",
+		videoWidth: "",
+		videoHeight: "",
+		card: "summary",
+		robots: "",
+		category: "",
+		url: `/changelog/${changelog.data._id}/${changelog.data.slug}`,
+		author: changelog.data.user.name,
+		createdAt: changelog.data.createdAt,
+		updatedAt: changelog.data.updatedAt,
+		locales: "",
+		posType: "changelog",
+	});
 }
 
 const ChangelogRead = async ({ params }) => {
@@ -29,25 +56,6 @@ const ChangelogRead = async ({ params }) => {
 
 	return (
 		<>
-			<Head
-				title={`${settings?.data?.title} - ${changelog.data.title}`}
-				description={changelog.data.excerpt || changelog.data.text}
-				favicon={settings?.data?.favicon?.location?.secure_location}
-				postImage={settings.data.showcase_image?.location?.secure_location}
-				imageWidth=""
-				imageHeight=""
-				videoWidth=""
-				videoHeight=""
-				card="summary"
-				robots=""
-				category=""
-				url={`/changelog/${changelog.data._id}/${changelog.data.slug}`}
-				author={changelog.data.user.name}
-				createdAt={changelog.data.createdAt}
-				updatedAt={changelog.data.updatedAt}
-				locales=""
-				posType="changelog"
-			/>
 			{settings?.data?.maintenance === false ? (
 				<Suspense fallback={<Loading />}>
 					<Header title={changelog?.data?.title} />

@@ -3,8 +3,9 @@ import { toast } from "react-toastify";
 import Image from "next/image";
 import Link from "next/link";
 import { loadStripe } from "@stripe/stripe-js";
-import { currencyFormatter, formatDateWithoutTime } from "befree-utilities";
+import { currencyFormatter } from "befree-utilities";
 import Menu from "./menu";
+import LocalDate from "@/components/global/localdate";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 
 const Jumbotron = ({
@@ -174,7 +175,7 @@ const Jumbotron = ({
 								{/* updatedAt */}
 								<p>
 									Last&nbsp;updated&nbsp;
-									{formatDateWithoutTime(object.data.updatedAt)}
+									<LocalDate value={object.data.updatedAt} />
 								</p>
 								{/* price */}
 								<p className="fs-4 fw-bolder">

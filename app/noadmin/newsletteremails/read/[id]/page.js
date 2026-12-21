@@ -141,7 +141,6 @@ const RecipientsCard = ({ recipients }) => (
 
 const ReadNewsletterEmail = async ({ params }) => {
 	const { id } = await params;
-	// The id is interpolated into an API path sent with the admin's token.
 	if (!OBJECT_ID.test(id)) notFound();
 
 	const [newsletteremail, replies, token, auth] = await Promise.all([

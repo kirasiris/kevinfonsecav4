@@ -24,17 +24,9 @@ import {
 	uploaderFields,
 } from "@/helpers/filemanagerhelpers";
 
-/* -------------------------------------------------------------------------- */
-/* Upload helpers                                                             */
-/* -------------------------------------------------------------------------- */
-
 const ACCEPTED_FILE_TYPES = "image/*,video/*";
 
 const isAcceptedFile = (file) => matchesAccept(file, ACCEPTED_FILE_TYPES);
-
-/* -------------------------------------------------------------------------- */
-/* Component                                                                  */
-/* -------------------------------------------------------------------------- */
 
 const ThemesMediaManager = ({
 	auth = {},
@@ -43,8 +35,6 @@ const ThemesMediaManager = ({
 	objects = [],
 	searchParams = {},
 }) => {
-	/* ------------------------------ Paging setup ---------------------------- */
-
 	const {
 		limit,
 		sentinelRef,
@@ -65,11 +55,7 @@ const ThemesMediaManager = ({
 		failMessage: "Failed to retrieve files",
 	});
 
-	/* ------------------------------- List state ----------------------------- */
-
 	const isMountedRef = useRef(false);
-
-	/* ------------------------------ Upload state ---------------------------- */
 
 	const [files, setFiles] = useState([]);
 	const [isRecording, setIsRecording] = useState(false);
@@ -87,23 +73,17 @@ const ThemesMediaManager = ({
 	const startingMediaRef = useRef(false);
 	const attachQueueRef = useRef(Promise.resolve());
 
-	/* -------------------------------- Lifecycle ----------------------------- */
-
 	useEffect(() => {
 		uploadsRef.current = files;
 	}, [files]);
 
 	useEffect(() => {
-		// Strict Mode runs this cleanup on its fake unmount, so the flag has to
-		// be set back to true on every setup.
 		isMountedRef.current = true;
 		const recorder = mediaRecorderRef;
 		const stream = streamRef;
 		const xhrs = uploadXhrsRef;
 		return () => {
 			isMountedRef.current = false;
-			// Detach first: stopping a live recorder fires onstop, which would
-			// otherwise start a new upload after the component is gone.
 			const rec = recorder.current;
 			if (rec) {
 				rec.ondataavailable = null;
@@ -118,15 +98,9 @@ const ThemesMediaManager = ({
 		};
 	}, []);
 
-	/* ------------------------------- Object URLs ---------------------------- */
-
 	const { createObjectUrl, revokeObjectUrl, keepObjectUrl } = useObjectUrls();
 
-	/* ------------------------------- Row actions ---------------------------- */
-
 	const { isDeleting, handleDeleteIt } = useFileActions();
-
-	/* ------------------------------- Derived list --------------------------- */
 
 	const items = useMemo(
 		() =>
@@ -141,15 +115,9 @@ const ThemesMediaManager = ({
 		[newobjects],
 	);
 
-	/* ------------------------------ Media elements -------------------------- */
-
 	const { pauseAllMedia, registerMediaElement, forgetMediaElement } =
 		useMediaElements();
 
-	/* -------------------------------- Uploading ----------------------------- */
-
-	// Uploads run in parallel, but the theme is updated one file at a time so two
-	// requests never read and save the same document concurrently.
 	const attachFileToRecord = useCallback(
 		(fileId) => {
 			const run = () =>
@@ -164,7 +132,6 @@ const ThemesMediaManager = ({
 							false,
 						)
 					: { status: "error", message: "Missing theme or file id" };
-			// safeFetch never rejects, so one failure cannot break the chain.
 			const next = attachQueueRef.current.then(run);
 			attachQueueRef.current = next;
 			return next;
@@ -175,8 +142,6 @@ const ThemesMediaManager = ({
 	const finishUpload = useCallback(
 		(fileObj, serverObj) => {
 			const loc = serverObj.location || {};
-			// With no remote URL the list keeps showing the local preview, so
-			// that URL has to outlive the tray card.
 			if (loc.secure_location) {
 				revokeObjectUrl(fileObj.url);
 			} else {
@@ -225,8 +190,6 @@ const ThemesMediaManager = ({
 				const message =
 					res?.message || "Could not attach the file to the theme";
 				toast.error(message);
-				// The upload itself succeeded, so keep the server file for a retry
-				// instead of uploading the same bytes again.
 				setFiles((prev) =>
 					prev.map((f) =>
 						f.id === fileObj.id
@@ -264,7 +227,6 @@ const ThemesMediaManager = ({
 				token,
 				fields: {
 					...uploaderFields(auth),
-					// Themes are Blog records with postType "theme".
 					onModel: "Blog",
 					resourceId: object?._id,
 					album: "themes",
@@ -288,7 +250,6 @@ const ThemesMediaManager = ({
 					if (!serverObj._id) {
 						throw new Error("Upload finished but the server sent no file id");
 					}
-					// The bytes are on the server; aborting now would cancel nothing.
 					uploadXhrsRef.current.delete(fileObj.id);
 					return attachAndFinish(fileObj, serverObj);
 				})
@@ -316,7 +277,6 @@ const ThemesMediaManager = ({
 	);
 
 	const handleFileUpload = (e) => {
-		// Copied before the input is reset, which empties its FileList.
 		const selected = Array.from(e.target.files || []);
 		if (fileInputRef.current) {
 			fileInputRef.current.value = "";
@@ -325,7 +285,6 @@ const ThemesMediaManager = ({
 		if (accepted.length < selected.length) {
 			toast.error("Only image and video files can be uploaded here.");
 		}
-		// A File already is a Blob, so it is uploaded as-is.
 		accepted.forEach((file) => {
 			addAndUploadFile({
 				id: generateId(),
@@ -349,8 +308,6 @@ const ThemesMediaManager = ({
 			uploadXhrsRef.current.delete(id);
 		}
 		forgetMediaElement(id);
-		// Revoked outside the state updater: updaters must stay pure (Strict Mode
-		// runs them twice).
 		const fileToRemove = uploadsRef.current.find((f) => f.id === id);
 		if (fileToRemove) {
 			revokeObjectUrl(fileToRemove.url);
@@ -364,8 +321,6 @@ const ThemesMediaManager = ({
 		}
 	};
 
-	/* ------------------------------- Permissions ---------------------------- */
-
 	const grantAndStart = async (type) => {
 		const ok = await startMediaStream(type);
 		if (ok) {
@@ -375,13 +330,10 @@ const ThemesMediaManager = ({
 	};
 
 	const requestPermission = async (type) => {
-		// Skip the modal if permission was already granted this session.
 		if (permissions[type]) {
 			startMediaStream(type);
 			return;
 		}
-		// The in-memory flag resets on remount, but the browser persists the
-		// grant. Query the Permissions API so an approved user isn't re-prompted.
 		try {
 			if (navigator.permissions?.query) {
 				const states = await Promise.all(
@@ -397,9 +349,7 @@ const ThemesMediaManager = ({
 					return;
 				}
 			}
-		} catch {
-			// Permissions API unsupported for these names — fall back to the modal.
-		}
+		} catch {}
 		if (!isMountedRef.current) {
 			return;
 		}
@@ -422,11 +372,7 @@ const ThemesMediaManager = ({
 		setPendingMediaType(null);
 	};
 
-	/* --------------------------------- Capture ------------------------------ */
-
 	const startMediaStream = async (type) => {
-		// Two quick clicks would otherwise open two streams, and the first one
-		// would keep the camera light on with nothing left to stop it.
 		if (startingMediaRef.current || streamRef.current) {
 			return false;
 		}
@@ -436,7 +382,6 @@ const ThemesMediaManager = ({
 				video: true,
 				audio: true,
 			});
-			// The user may have left the page while the browser prompt was open.
 			if (!isMountedRef.current) {
 				stream.getTracks().forEach((track) => track.stop());
 				return false;
@@ -471,7 +416,6 @@ const ThemesMediaManager = ({
 		if (!video || !streamRef.current) {
 			return;
 		}
-		// Before the first frame arrives the size is 0x0 and toBlob gives null.
 		if (!video.videoWidth || !video.videoHeight) {
 			toast.info("The camera is still starting. Try again in a moment.");
 			return;
@@ -511,7 +455,6 @@ const ThemesMediaManager = ({
 			toast.error("Recording is not supported in this browser.");
 			return;
 		}
-		// Captured per recording, so a late onstop can't mix up chunks.
 		const chunks = [];
 		chunksRef.current = chunks;
 		mediaRecorderRef.current = mediaRecorder;
@@ -529,7 +472,6 @@ const ThemesMediaManager = ({
 				return;
 			}
 			setIsRecording(false);
-			// Use the format the browser actually produced (Safari records mp4).
 			const mimeType = mediaRecorder.mimeType || "video/webm";
 			const blob = new Blob(chunks, { type: mimeType });
 			chunks.length = 0;
@@ -560,15 +502,11 @@ const ThemesMediaManager = ({
 	};
 
 	const closeMediaStream = () => {
-		// Stop the recorder before its tracks so the final chunk is flushed and
-		// the recording is still saved.
 		stopRecording();
 		streamRef.current?.getTracks().forEach((track) => track.stop());
 		streamRef.current = null;
 		setShowCamera(false);
 	};
-
-	/* ----------------------------- Reorder uploads -------------------------- */
 
 	const {
 		draggedIndex,
@@ -580,8 +518,6 @@ const ThemesMediaManager = ({
 		handleDragEnd,
 	} = useUploadReorder(setFiles, uploadsRef);
 
-	/* --------------------------------- Search ------------------------------- */
-
 	const {
 		keyword,
 		setKeyword,
@@ -590,8 +526,6 @@ const ThemesMediaManager = ({
 		clearSearch,
 		displayedItems,
 	} = useListSearch(items, (item) => item?.raw?.title || item.filename);
-
-	/* --------------------------------- Render ------------------------------- */
 
 	const permissionLabel = "camera and microphone";
 	const totalSize = files.reduce((acc, f) => acc + (f.size || 0), 0);
@@ -605,7 +539,6 @@ const ThemesMediaManager = ({
 
 	return (
 		<>
-			{/* FILE UPLOADER */}
 			<div className="mb-1">
 				{showPermissionModal && (
 					<div
@@ -703,7 +636,6 @@ const ThemesMediaManager = ({
 							</div>
 						</div>
 
-						{/* Live capture panel */}
 						{showCamera && (
 							<div className="card mb-3 border-2 border-primary">
 								<div className="card-body">
@@ -929,7 +861,6 @@ const ThemesMediaManager = ({
 				</div>
 			</div>
 
-			{/* GET API ENDPOINT ERRORS */}
 			{error && (
 				<div
 					className="alert alert-danger d-flex justify-content-between align-items-center"
@@ -985,8 +916,6 @@ const ThemesMediaManager = ({
 
 			{items.length > 0 && (
 				<>
-					{/* Dismissed through state: Bootstrap's data-bs-dismiss would remove
-              nodes React still owns. */}
 					{debouncedKeyword && displayedItems.length === 0 && (
 						<div
 							className="alert alert-info alert-dismissible rounded-0 mb-1"
@@ -1016,7 +945,6 @@ const ThemesMediaManager = ({
 				</>
 			)}
 
-			{/* Sentinel + status row */}
 			<div ref={sentinelRef} className="text-center py-4">
 				{loading && items.length > 0 && (
 					<div className="d-inline-flex align-items-center gap-2 text-muted">

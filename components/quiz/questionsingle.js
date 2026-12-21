@@ -19,7 +19,6 @@ const Single = ({ object = {}, objectData = {}, setObjectData = () => {} }) => {
 									type="radio"
 									value={key}
 									onChange={() => {
-										// Find existing record
 										const updatedChosen = objectData.chosen.map((item) => {
 											if (item.question === object?._id) {
 												return {
@@ -32,7 +31,6 @@ const Single = ({ object = {}, objectData = {}, setObjectData = () => {} }) => {
 											return item;
 										});
 
-										// Otherwise replace with new record
 										const isNewQuestion = !objectData.chosen.some(
 											(item) => item.question === object?._id,
 										);
@@ -60,7 +58,6 @@ const Single = ({ object = {}, objectData = {}, setObjectData = () => {} }) => {
 								/>
 								&nbsp;
 								<label htmlFor={key}>{value.text}</label>{" "}
-								{/* Access the `text` property */}
 							</li>
 						))}
 					</ul>

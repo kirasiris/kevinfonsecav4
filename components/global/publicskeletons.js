@@ -27,7 +27,6 @@ const TextLines = ({ lines = 2, className = "card-text" }) => {
 	);
 };
 
-/* Course and snippet cards: image, date, title, optional excerpt, button. */
 export const PostCardSkeleton = ({
 	index = 0,
 	columnClass = "col",
@@ -192,7 +191,6 @@ export const ChangelogSkeleton = ({ count = 10 }) => {
 	return (
 		<>
 			<LoadingStatus text="Loading changelogs..." />
-			{/* Mirrors components/changelog/list.js + single.js: one month header, day column rows. */}
 			<div className="card overflow-hidden mb-4 placeholder-glow" aria-hidden="true">
 				<h2
 					className="mb-0 px-3 py-2 bg-body-tertiary border-bottom text-uppercase fw-semibold"
@@ -365,7 +363,6 @@ const SidebarColumn = ({ children }) => {
 	);
 };
 
-/* Index pages: header, main column and the section's sidebar. */
 export const PublicListPageSkeleton = ({
 	variant = "cards",
 	count = 10,
@@ -379,14 +376,6 @@ export const PublicListPageSkeleton = ({
 				<PostCardSkeleton />
 				<div className="row">
 					<PostCardsSkeleton count={count} label={label} />
-				</div>
-			</>
-		),
-		snippets: (
-			<>
-				<PostCardSkeleton textLines={2} />
-				<div className="row">
-					<PostCardsSkeleton count={count} label={label} textLines={2} />
 				</div>
 			</>
 		),
@@ -473,7 +462,6 @@ const FormFieldsSkeleton = ({ fields = 3 }) => {
 	));
 };
 
-/* QR code generator and short URL pages: form sidebar + list card. */
 export const ToolListPageSkeleton = ({ count = 10, label = "links" }) => {
 	return (
 		<>
@@ -509,7 +497,6 @@ export const ToolListPageSkeleton = ({ count = 10, label = "links" }) => {
 	);
 };
 
-/* Read pages: header + article column + sidebar. */
 export const PublicReadPageSkeleton = ({
 	sidebar = true,
 	image = true,
@@ -561,7 +548,6 @@ const FormCardSkeleton = ({ title, fields = 4, footer = false }) => {
 	);
 };
 
-/* Account pages: the real account menu (static) + the page's form card. */
 export const AccountFormPageSkeleton = ({ sidebar = null, title, fields }) => {
 	return (
 		<div className="container my-4">
@@ -576,7 +562,6 @@ export const AccountFormPageSkeleton = ({ sidebar = null, title, fields }) => {
 	);
 };
 
-/* Login, register and token pages: one centered card. */
 export const CenteredFormPageSkeleton = ({ title, fields = 2 }) => {
 	return (
 		<div className="container align-content-center" style={{ height: "100vh" }}>

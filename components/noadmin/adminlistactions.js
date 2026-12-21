@@ -38,8 +38,6 @@ const queryKeyOf = (searchParams) => {
 	return params.toString();
 };
 
-// keepLoaded: infinite lists keep the rows they appended past the first page
-// when a same-query refresh re-seeds them, instead of collapsing to page one.
 export function usePagedList({ objects, searchParams = {}, keepLoaded = false }) {
 	const router = useRouter();
 	const page = positiveNumber(searchParams.page) || 1;
@@ -192,10 +190,6 @@ export function usePagedList({ objects, searchParams = {}, keepLoaded = false })
 	};
 }
 
-// Infinite scrolling on top of usePagedList({ keepLoaded: true }). `url` is the
-// list query without page/skip; the next batch starts after the rows already
-// shown (skip), so rows removed by an action never make it skip records, and
-// rows a refresh shifted down are de-duplicated by appendRows.
 export function useLoadMore({ list, url }) {
 	const isMountedRef = useIsMounted();
 	const { rows, leavingIds, visibleCount, visibleCountAll, appendRows } = list;

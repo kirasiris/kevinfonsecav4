@@ -53,7 +53,6 @@ const ThankYouRead = async ({ params, searchParams }) => {
 
 	const { auth, settings } = await getGlobalData();
 
-	// Redirect if user is not loggedIn
 	(auth?.error?.statusCode === 401 || !auth?.data?.isOnline) &&
 		redirect(
 			`/auth/login?returnpage=/thankyou/${awtdParams.id}/membership/${awtdParams.userid}?returnpage=${searchParams.returnpage}`,

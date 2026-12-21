@@ -50,6 +50,7 @@ const MasonryLayout = ({
 							className="w-100 h-auto"
 							style={{
 								display: "block",
+								// borderRadius: "12px",
 							}}
 							unoptimized
 							loading="eager"

@@ -256,8 +256,6 @@ const ActivityChart = ({
 		[maxCount, thresholds],
 	);
 
-	// Days, months and labels depend on the viewer's time zone and locale, so
-	// the server (UTC) render would not match: draw the chart after hydration.
 	const hydrated = useSyncExternalStore(
 		subscribeNoop,
 		() => true,

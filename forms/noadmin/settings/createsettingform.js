@@ -37,8 +37,6 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
 
-	// FormButtons reads useFormStatus, which only tracks `action` forms, so this
-	// onSubmit form has to hand it the pending state itself.
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [isLeaving, startLeaving] = useTransition();
 	const [error, setError] = useState("");
@@ -49,7 +47,6 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 		logo: EMPTY_FIELD,
 	});
 
-	// Every field on this form is an image, so the browser only lists images.
 	const fileBrowser = useFileBrowser({ formatType: "image" });
 	const [fileTarget, setFileTarget] = useState("");
 
@@ -58,7 +55,6 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 		fileBrowser.openFileManager();
 	};
 
-	// Takes the item directly so double-click doesn't read a stale selection.
 	const applyFile = (item) => {
 		if (!item || !fileTarget) return;
 		setFiles((prev) => ({
@@ -99,8 +95,6 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 
 		const formData = new FormData(form);
 
-		// favicon, logo and showcase_image are ObjectId paths, so "" fails the
-		// cast: an empty field is left out.
 		const rawFormData = {
 			author: formData.get("author"),
 			author_email: formData.get("author_email"),

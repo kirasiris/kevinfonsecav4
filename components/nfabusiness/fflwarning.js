@@ -54,7 +54,6 @@ const FflWarning = ({
 
 	const license = hydrated ? findFflNumber(text) : null;
 	const number = license?.number || "";
-
 	const stale = Boolean(license?.expiration?.expired);
 
 	useEffect(() => {

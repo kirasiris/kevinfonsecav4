@@ -8,7 +8,6 @@ const Gallery = ({ objects = [] }) => {
 	const [lightboxOpen, setLightboxOpen] = useState(false);
 	const [currentIndex, setCurrentIndex] = useState(0);
 
-	// Handlers
 	const handleThumbnailClick = (img, index) => {
 		setSelectedImage(img);
 		setCurrentIndex(index);
@@ -29,7 +28,6 @@ const Gallery = ({ objects = [] }) => {
 		setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
 	}, [images.length]);
 
-	// Keyboard navigation
 	useEffect(() => {
 		if (!lightboxOpen) return;
 		const handleKey = (e) => {
@@ -41,7 +39,6 @@ const Gallery = ({ objects = [] }) => {
 		return () => window.removeEventListener("keydown", handleKey);
 	}, [lightboxOpen, showNext, showPrev]);
 
-	// Update main image when index changes
 	useEffect(() => {
 		if (images[currentIndex]) setSelectedImage(images[currentIndex]);
 	}, [currentIndex, images]);
@@ -50,7 +47,6 @@ const Gallery = ({ objects = [] }) => {
 		<>
 			<div className="container-fluid py-4">
 				<div className="row g-3 align-items-start">
-					{/* LEFT: Main image */}
 					<div className="col-lg-9 col-md-8 col-12">
 						<div
 							className="position-relative overflow-hidden rounded-3 shadow-sm"
@@ -70,7 +66,6 @@ const Gallery = ({ objects = [] }) => {
 						</div>
 					</div>
 
-					{/* RIGHT: Thumbnails */}
 					<div className="col-lg-3 col-md-4 col-12 d-flex flex-column gap-3">
 						{images.slice(0, 4).map((img, index) => (
 							<div
@@ -89,7 +84,6 @@ const Gallery = ({ objects = [] }) => {
 									style={{ objectFit: "cover" }}
 									className="rounded-3 thumb-image"
 								/>
-								{/* Overlay for +x more */}
 								{index === 3 && images.length > 4 && (
 									<div className="position-absolute top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex justify-content-center align-items-center text-white fs-4 fw-bold">
 										+{images.length - 4}
@@ -100,9 +94,6 @@ const Gallery = ({ objects = [] }) => {
 					</div>
 				</div>
 
-				{/* ------------------------------------------------------- */}
-				{/* 🔮 Lightbox Modal */}
-				{/* ------------------------------------------------------- */}
 				{lightboxOpen && (
 					<div
 						className="modal fade show d-block bg-dark bg-opacity-90"

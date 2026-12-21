@@ -37,7 +37,6 @@ const excerptOf = (text) =>
 				.trim()
 		: "";
 
-// Titles are free-form nicknames, often starting with an emoji.
 const glyphOf = (title) => Array.from(String(title || "").trim())[0] || "?";
 
 const FullSecret = ({ text }) =>
@@ -73,8 +72,7 @@ const Single = ({
 	const [revealed, setRevealed] = useState(false);
 	const id = object._id;
 	const title = object.title || "Anonymous";
-	const isEncrypted =
-		object.text !== undefined && typeof object.text !== "string";
+	const isEncrypted = object.text !== undefined && typeof object.text !== "string";
 	const excerpt = excerptOf(object.text);
 	const isLong =
 		excerpt.length > LONG_SECRET ||
@@ -163,7 +161,9 @@ const Single = ({
 						<div
 							aria-hidden={hidden || undefined}
 							style={
-								hidden ? { filter: "blur(6px)", userSelect: "none" } : undefined
+								hidden
+									? { filter: "blur(6px)", userSelect: "none" }
+									: undefined
 							}
 						>
 							{isEncrypted ? (

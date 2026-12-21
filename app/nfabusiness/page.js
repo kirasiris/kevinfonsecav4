@@ -49,7 +49,6 @@ const isEmptyList = (res) =>
 const loaded = (res, text) =>
 	res?.success || isEmptyList(res) ? text : `Could not load`;
 
-// Stats from only the responses a card or panel waited for.
 const statsOf = (sources) =>
 	buildBusinessDashboard(
 		Object.fromEntries(

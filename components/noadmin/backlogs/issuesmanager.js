@@ -499,8 +499,6 @@ const IssuesManager = ({
 		[isMountedRef, patchIssue],
 	);
 
-	/* ---------------------------------- Moves ------------------------------- */
-
 	const [focusKey, setFocusKey] = useState(null);
 	const clearFocusKey = useCallback(() => setFocusKey(null), []);
 
@@ -670,8 +668,6 @@ const IssuesManager = ({
 		},
 		[dragKey, moveIssue],
 	);
-
-	/* --------------------------------- Render ------------------------------- */
 
 	const movesLocked = saving || creating > 0 || Boolean(filter.keyword);
 	const hint = filter.keyword

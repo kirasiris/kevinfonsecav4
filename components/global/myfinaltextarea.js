@@ -21,8 +21,6 @@ const escapeHtml = (s) => {
 	});
 };
 
-// A mention renders as <a href="/profile/<id>/<username>">, so the id survives
-// even when the markup loses its data-* attributes on the way to the database.
 const PROFILE_HREF_RE = /\/profile\/([^/?#"']+)(?:\/([^/?#"']*))?/;
 
 const safeDecode = (s) => {
@@ -33,7 +31,6 @@ const safeDecode = (s) => {
 	}
 };
 
-// Same file under http/https, with or without a query string or trailing slash.
 const normalizeFileUrl = (url) =>
 	String(url || "")
 		.trim()
@@ -42,37 +39,24 @@ const normalizeFileUrl = (url) =>
 		.replace(/\/+$/, "")
 		.toLowerCase();
 
-// Seeding paints content into the editor and fills the hidden fields, so it
-// runs before the browser paints. There is no DOM to seed while rendering on
-// the server, where useLayoutEffect would only warn.
 const useIsomorphicLayoutEffect =
 	typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-// The hidden fields are written straight to the DOM rather than through React
-// state: `new FormData(form)` reads the DOM, and a state update queued by the
-// last edit may not have been flushed by the time the submit handler runs.
 const writeField = (ref, value) => {
 	if (ref.current && ref.current.value !== value) ref.current.value = value;
 };
 
 const ICON_PATHS = {
-	// paperclip
 	paperclip:
 		"M18.5 6.5l-8.6 8.6a2 2 0 1 0 2.8 2.8l8.1-8.1a4 4 0 1 0-5.7-5.7l-8.1 8.1a6 6 0 1 0 8.5 8.5l7.6-7.6",
-	// circled user
 	user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-6 2.2-6 5v1h12v-1c0-2.8-2.7-5-6-5z",
-	// music note
 	music:
 		"M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
-	// x mark
 	xmark: "M6 6l12 12M18 6L6 18",
-	// warning triangle
 	warning: "M12 3L2 21h20L12 3zm0 7v5m0 3v.01",
-	// trash can
 	trash: "M4 7h16M9 7V4h6v3m-8 0l1 13h8l1-13",
 };
 
-// `filled` icons use the path as a fill shape; the rest render as strokes.
 const iconSvg = (name, filled = name === "user") => {
 	const p = ICON_PATHS[name] || ICON_PATHS.paperclip;
 	return (
@@ -118,8 +102,6 @@ const extractUploadUrl = (data) => {
 	return null;
 };
 
-// Device uploads only land in `text_files` when the uploader hands back the
-// stored document's id, so every shape the endpoint may answer with is probed.
 const extractUploadFileId = (data) => {
 	if (!data || typeof data !== "object") return "";
 	const candidates = [
@@ -212,10 +194,6 @@ const uploadFileToServer = (
 
 const generateUploadId = () => Math.random().toString(36).slice(2, 9);
 
-// Captions read as labels, not filenames, so drop a trailing extension —
-// "Screaming Skull.jfif" becomes "Screaming Skull". Titles without one
-// ("Crimson Desert") are left alone, and a name that is nothing but an
-// extension keeps its text rather than collapsing to an empty caption.
 const captionTextOf = (name) => {
 	const label = (name || "").trim();
 	const stripped = label.replace(/\.[A-Za-z0-9]{2,5}$/, "").trim();
@@ -256,7 +234,6 @@ const BLOCK_TAGS = [
 	"LI",
 ];
 
-// Collapses whatever was typed into a clean, de-duplicated token list.
 const normalizeTokens = (value) =>
 	Array.from(
 		new Set(
@@ -273,8 +250,6 @@ const setOrRemoveAttr = (el, attr, value) => {
 
 const MEDIA_TAGS = ["IMG", "VIDEO", "AUDIO"];
 
-// Classes a media wrapper cannot work without. The classes dialog hides them
-// and always writes them back, so custom classes only ever add to them.
 const PROTECTED_CLASSES = {
 	figure: ["figure"],
 	gallery: ["row"],
@@ -292,7 +267,6 @@ const MEDIA_LABELS = {
 const mediaKindOf = (el) =>
 	el.tagName === "IMG" ? "image" : el.tagName === "VIDEO" ? "video" : "audio";
 
-// A gallery is a Bootstrap row whose tiles are <figure>s holding images.
 const isGalleryRow = (el) =>
 	!!el &&
 	el.tagName === "DIV" &&
@@ -322,8 +296,6 @@ const BLOCK_MENU_ITEMS = [
 	{ tag: "pre", label: "Code block", icon: "fa-code" },
 ];
 
-// Styling for the block handle, the drop indicator and the block being
-// dragged. Everything here targets chrome the component renders itself.
 const BLOCK_DND_CSS = `
 .editor-block-handle {
   position: absolute;
@@ -434,20 +406,14 @@ body.editor-block-dragging {
   z-index: 3;
   user-select: none;
 }
-/* Image captions match the carousel's: labels, not editable text, so a
-   drag-select across the post never reaches into one. */
 .editor-surface .figure-caption,
 .editor-surface .figure-caption * {
   user-select: none;
 }
 `;
 
-// `charactersLimit` falls back to this sentinel, which the footer reads as
-// "no practical limit" and renders as a running total instead of "used / allowed".
 const NO_CHARACTER_LIMIT = 99999;
 
-// Counts what the writer sees rather than the markup that carries it, so tags,
-// attributes and entities never inflate the number.
 const countCharacters = (node) => (node.textContent || "").length;
 
 const MyTextArea = ({
@@ -456,9 +422,6 @@ const MyTextArea = ({
 	id = "",
 	name = "",
 	defaultValue = "",
-	// The files the record already has embedded. Only needed on an edit form:
-	// the API strips data-* attributes on write, so the ids are matched back to
-	// the surviving <img>/<a> URLs instead of being read off the markup.
 	defaultFiles = [],
 	onModel = "Blog",
 	advancedTextEditor = true,
@@ -476,18 +439,11 @@ const MyTextArea = ({
 	const usersFieldRef = useRef(null);
 	const hashtagsFieldRef = useRef(null);
 	const filesFieldRef = useRef(null);
-	// The markup the editor was last seeded with, and how it looked once chips
-	// and hashtags were normalised. Together they let a late-arriving
-	// `defaultValue` be applied without ever overwriting the writer's own edits.
 	const seededHtmlRef = useRef(null);
 	const normalizedHtmlRef = useRef(null);
 
-	// `||`, not `??`: the `defaultValue = ''` default turns an omitted prop into an
-	// empty string, which `??` would happily accept and leave the contenteditable
-	// with no block element for the caret to sit in.
 	const startingHtml = defaultValue || "<p><br></p>";
 
-	// Every URL a known file can appear under, pointing back at its id.
 	const fileIdByUrl = useMemo(() => {
 		const map = new Map();
 		const list = Array.isArray(defaultFiles) ? defaultFiles : [];
@@ -515,9 +471,6 @@ const MyTextArea = ({
 
 	const [status, setStatus] = useState("Ready");
 
-	// Plain-text length of the current content. The rich editor gets its real
-	// value from syncContent on mount; the plain textarea can measure its own
-	// starting value straight away.
 	const [charCount, setCharCount] = useState(() =>
 		advancedTextEditor ? 0 : (defaultValue || "").length,
 	);
@@ -530,21 +483,13 @@ const MyTextArea = ({
 		(charCount === 1 && !hasCharacterLimit ? " character" : " characters");
 
 	const uploadsRef = useRef(new Map());
-	// Blob URLs handed to the content itself (demo uploads keep the local
-	// preview as their final src). They outlive their upload entry, so they are
-	// tracked separately and only released when the editor goes away.
 	const keptBlobsRef = useRef(new Set());
 
-	// Guards the state setters that run from a promise: a fetch, an unfurl or an
-	// upload can land long after the writer navigated away.
 	const isMountedRef = useRef(true);
 	const setStatusSafe = (message) => {
 		if (isMountedRef.current) setStatus(message);
 	};
 
-	// Animation frames still queued. Tracked so unmounting cannot leave a
-	// callback behind that writes to a detached editor or steals the page's
-	// selection a frame after this component is gone.
 	const pendingFramesRef = useRef(new Set());
 	const scheduleFrame = (fn) => {
 		const frames = pendingFramesRef.current;
@@ -555,8 +500,6 @@ const MyTextArea = ({
 		frames.add(id);
 		return id;
 	};
-
-	// ---- Tables ---------------------------------------------------------------
 
 	const [tableBar, setTableBar] = useState(null); // { top, left }
 	const activeTableRef = useRef(null);
@@ -577,7 +520,6 @@ const MyTextArea = ({
 	const [linkTip, setLinkTip] = useState(null); // { href, top, left }
 	const editingLinkRef = useRef(null);
 
-	// Formatting commands whose on/off state is reflected on the toolbar buttons.
 	const [activeFormats, setActiveFormats] = useState({});
 
 	const [showPreview, setShowPreview] = useState(false);
@@ -592,9 +534,7 @@ const MyTextArea = ({
 		error: "",
 	});
 	const [fileSearch, setFileSearch] = useState("");
-	// Multi-select: array of { url, name, kind } picked in the File Manager.
 	const [fileSelection, setFileSelection] = useState([]);
-	// How multiple images get inserted: "stacked" | "gallery" | "carousel"
 	const [imageLayout, setImageLayout] = useState("stacked");
 
 	const [showUsers, setShowUsers] = useState(false);
@@ -609,19 +549,14 @@ const MyTextArea = ({
 
 	const [blockMenu, setBlockMenu] = useState(null); // { top, left }
 
-	// Block reordering (WordPress-style). The handle and the drop indicator are
-	// React nodes rendered next to the contentEditable, never inside it, so
-	// moving a block only ever relocates the element that is already there.
 	const [blockHandle, setBlockHandle] = useState(null); // { top, first, last }
 	const [blockDrop, setBlockDrop] = useState(null); // { top }
 	const hoveredBlockRef = useRef(null);
 	const blockDragRef = useRef(null);
 
-	// @mention autocomplete: { top, left, query } while the user types "@..."
 	const [mention, setMention] = useState(null);
 	const [mentionIndex, setMentionIndex] = useState(0);
 
-	// Live code snippet modal (HTML + CSS + JS -> sandboxed iframe)
 	const [showSnippet, setShowSnippet] = useState(false);
 	const [snippet, setSnippet] = useState({
 		html: "",
@@ -632,8 +567,6 @@ const MyTextArea = ({
 		jsUrls: "",
 	});
 
-	// Abort in-flight uploads, release their blob URLs, and drop any queued
-	// frame on unmount.
 	useEffect(() => {
 		isMountedRef.current = true;
 		const uploads = uploadsRef.current;
@@ -646,8 +579,6 @@ const MyTextArea = ({
 				URL.revokeObjectURL(u.blobUrl);
 			});
 			uploads.clear();
-			// Blob previews still painted into the content are only safe to release
-			// now that the markup holding them is being torn down with us.
 			kept.forEach((url) => URL.revokeObjectURL(url));
 			kept.clear();
 			frames.forEach((id) => cancelAnimationFrame(id));
@@ -655,12 +586,6 @@ const MyTextArea = ({
 		};
 	}, []);
 
-	// ---- Seeding --------------------------------------------------------------
-
-	// Loads the saved draft into the editor and syncs the hidden fields from it.
-	// Keyed on the markup rather than running once, because `defaultValue` often
-	// lands a render late on an edit page whose record is still being fetched.
-	// Declared above the observer effect so the first sync already sees content.
 	useIsomorphicLayoutEffect(() => {
 		const editor = editorRef.current;
 		if (!editor) return;
@@ -672,7 +597,6 @@ const MyTextArea = ({
 			!current.trim() ||
 			current === "<p><br></p>" ||
 			current === normalizedHtmlRef.current;
-		// A prop that arrives late must never overwrite work in progress.
 		if (!untouched) return;
 
 		if (current !== startingHtml) editor.innerHTML = startingHtml;
@@ -680,13 +604,9 @@ const MyTextArea = ({
 		rehydrateStrippedIds();
 		upgradeUserChips();
 		highlightHashtags();
-		// Chip upgrades and hashtag wrapping rewrite the markup, so what counts as
-		// "still untouched" is the normalised result, not the raw prop.
 		normalizedHtmlRef.current = editor.innerHTML;
 		syncContent();
 	}, [startingHtml]);
-
-	// ---- Selection handling ---------------------------------------------------
 
 	useEffect(() => {
 		const editor = editorRef.current;
@@ -694,12 +614,8 @@ const MyTextArea = ({
 
 		try {
 			document.execCommand("defaultParagraphSeparator", false, "p");
-		} catch (_) {
-			/* not supported everywhere; harmless */
-		}
+		} catch (_) {}
 
-		// Bootstrap's JS enables the inserted carousels (prev/next, indicators)
-		// right inside the editor. Loaded dynamically because it's browser-only.
 		import("bootstrap/dist/js/bootstrap.bundle.min.js").catch(() => {});
 
 		const insideUploadPlaceholder = (node) => {
@@ -720,7 +636,6 @@ const MyTextArea = ({
 			if (r.type === "attributes")
 				return (
 					(r.attributeName || "").indexOf("data-fa-") === 0 ||
-					// The flag that styles the block being dragged is transient UI.
 					r.attributeName === "data-block-dragging" ||
 					isFaIconNode(r.target)
 				);
@@ -750,18 +665,11 @@ const MyTextArea = ({
 		}
 		document.addEventListener("selectionchange", onSelectionChange);
 
-		// `new FormData(form)` reads the DOM, so the hidden fields are refreshed
-		// one last time in the capture phase — before React's own onSubmit handler
-		// runs — and what gets posted always matches what is on screen.
 		const form = editor.closest("form");
 		const onFormSubmit = () => syncContent();
-		// A native reset restores the hidden fields but leaves the contenteditable
-		// alone, so the editor is put back to the saved draft by hand.
 		const onFormReset = () => {
 			scheduleFrame(() => {
 				if (!editorRef.current) return;
-				// The blocks the handle and the saved caret pointed at are about to be
-				// thrown away, so neither may outlive the markup it referenced.
 				hoveredBlockRef.current = null;
 				setBlockHandle(null);
 				savedRangeRef.current = null;
@@ -796,8 +704,6 @@ const MyTextArea = ({
 			editor.textContent.trim() !== "" ||
 			!!editor.querySelector("img, video, audio, iframe");
 
-		// Placeholders for in-flight uploads are transient UI, so they are stripped
-		// from the submitted markup and from the character count alike.
 		let source = editor;
 		if (
 			hasContent &&
@@ -809,12 +715,9 @@ const MyTextArea = ({
 			source
 				.querySelectorAll("[data-upload-id]")
 				.forEach((node) => node.remove());
-			// The drag flag is editor-only chrome and must never reach the database.
 			source
 				.querySelectorAll("[data-block-dragging]")
 				.forEach((node) => node.removeAttribute("data-block-dragging"));
-			// Captions are held inert by editor-only attributes; readers get plain
-			// markup, so the lock is cleaned off every kind of caption on save.
 			source
 				.querySelectorAll(
 					".carousel-caption, .carousel-caption [contenteditable], .figure-caption",
@@ -835,13 +738,10 @@ const MyTextArea = ({
 		writeField(filesFieldRef, JSON.stringify(files));
 	};
 
-	// Every embedded file carries its id on the element itself, so the ids can be
-	// read straight back out of the markup — the same trick `.user-chip` uses.
 	const extractFiles = (editor) => {
 		const files = [];
 		const seenFiles = new Set();
 		editor.querySelectorAll("[data-file-id]").forEach((node) => {
-			// A placeholder for an upload still in flight is not embedded content.
 			if (node.closest("[data-upload-id]")) return;
 			const id = (node.getAttribute("data-file-id") || "").trim();
 			if (!id || seenFiles.has(id)) return;
@@ -886,9 +786,6 @@ const MyTextArea = ({
 			);
 		});
 
-		// Read the text once: `textContent` rebuilds the whole string on every
-		// access, so scanning against the getter re-flattened the document for
-		// each hashtag found.
 		const text = editor.textContent || "";
 		const re = /(^|[^\p{L}\p{N}_#])#([\p{L}\p{N}_]+)/gu;
 		let m;
@@ -896,8 +793,6 @@ const MyTextArea = ({
 
 		return { users, hashtags, files };
 	};
-
-	// ---- Hashtag highlighting -----------------------------------------------
 
 	const HASHTAG_RE = /^#[\p{L}\p{N}_]+$/u;
 
@@ -908,7 +803,6 @@ const MyTextArea = ({
 		const caretNode = sel && sel.rangeCount > 0 ? sel.anchorNode : null;
 		const caretOffset = sel && sel.rangeCount > 0 ? sel.anchorOffset : 0;
 
-		// 1. Unwrap spans that no longer hold a valid hashtag.
 		editor.querySelectorAll("span.hashtag").forEach((sp) => {
 			if (HASHTAG_RE.test(sp.textContent)) {
 				sp.setAttribute("data-hashtag", sp.textContent.slice(1));
@@ -932,7 +826,6 @@ const MyTextArea = ({
 			}
 		});
 
-		// 2. Wrap hashtags found in plain text nodes.
 		const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, {
 			acceptNode(node) {
 				let el = node.parentNode;
@@ -963,10 +856,8 @@ const MyTextArea = ({
 			let m;
 			while ((m = scanRe.exec(text))) {
 				const before = m.index === 0 ? "" : text[m.index - 1];
-				// # must start a token, not sit inside a word or another hashtag.
 				if (before && /[\p{L}\p{N}_#]/u.test(before)) continue;
 				const end = m.index + m[0].length;
-				// Never wrap the token the caret is inside (still being typed).
 				if (node === caretNode && caretOffset >= m.index && caretOffset <= end)
 					continue;
 				matches.push({ start: m.index, end });
@@ -1032,12 +923,9 @@ const MyTextArea = ({
 				next[cmd] = false;
 			}
 		}
-		// Inline code has no execCommand, so its state comes from the DOM.
 		next.inlineCode = !!findInlineCodeAncestor();
-		// Same for links: queryCommandState has no "link" state.
 		next.link = !!findLinkAncestor();
 		setActiveFormats((prev) => {
-			// Avoid a re-render when nothing changed (selectionchange fires often).
 			for (const key of Object.keys(next)) {
 				if (prev[key] !== next[key]) return next;
 			}
@@ -1056,8 +944,6 @@ const MyTextArea = ({
 		return a && editor.contains(a) ? a : null;
 	};
 
-	// Mention chips and link-preview cards are inert, so only a plain inline
-	// link can be rewritten through the link dialog.
 	const isEditableLink = (a) => !!a && !a.closest('[contenteditable="false"]');
 
 	const findInlineCodeAncestor = () => {
@@ -1095,10 +981,6 @@ const MyTextArea = ({
 		editor.focus();
 		const range = savedRangeRef.current;
 		if (!range) return;
-		// A saved Range keeps its nodes alive even after the markup around them
-		// was replaced (a form reset, a cleared editor, a re-seed). Re-applying a
-		// range that no longer points into the editor drops the caret outside the
-		// content, so a stale one is discarded instead.
 		if (!editor.contains(range.commonAncestorContainer)) {
 			savedRangeRef.current = null;
 			return;
@@ -1114,9 +996,6 @@ const MyTextArea = ({
 		if (!editor) return;
 		restoreSelection();
 		const sel = window.getSelection();
-		// Without a caret of our own, appending is the only safe landing spot —
-		// inserting into a range that points somewhere else on the page would put
-		// the node outside the editor entirely.
 		if (
 			!sel ||
 			sel.rangeCount === 0 ||
@@ -1147,7 +1026,6 @@ const MyTextArea = ({
 			!el.querySelector("img, video, audio, iframe");
 
 		const finish = () => {
-			// Guarantee an editable paragraph right after the block for the caret.
 			let after = node.nextSibling;
 			const afterIsUsable =
 				after &&
@@ -1177,18 +1055,15 @@ const MyTextArea = ({
 			return;
 		}
 
-		// Caret directly on the editor element: insert at that child index.
 		if (anchor === editor) {
 			editor.insertBefore(node, editor.childNodes[sel.anchorOffset] || null);
 			finish();
 			return;
 		}
 
-		// Find the top-level child of the editor that contains the caret.
 		let block = anchor;
 		while (block.parentNode !== editor) block = block.parentNode;
 
-		// Bare text node sitting directly under the editor: split it in two.
 		if (block.nodeType === 3) {
 			const off = anchor === block ? sel.anchorOffset : 0;
 			const tailText = block.splitText(off);
@@ -1197,7 +1072,6 @@ const MyTextArea = ({
 			return;
 		}
 
-		// Atomic block (carousel, embed card...): insert right after it.
 		if (
 			block.nodeType === 1 &&
 			block.getAttribute("contenteditable") === "false"
@@ -1210,15 +1084,12 @@ const MyTextArea = ({
 		const range = sel.getRangeAt(0);
 		range.deleteContents();
 
-		// Empty paragraph: place the block before it and reuse it for the caret.
 		if (isEmptyBlock(block)) {
 			editor.insertBefore(node, block);
 			finish();
 			return;
 		}
 
-		// Split the block at the caret: content after the caret moves into a
-		// clone that lands below the inserted node.
 		const afterRange = document.createRange();
 		afterRange.selectNodeContents(block);
 		afterRange.setStart(range.endContainer, range.endOffset);
@@ -1236,10 +1107,6 @@ const MyTextArea = ({
 		finish();
 	};
 
-	// ---- External URL embedding (paste-to-embed) --------------------------------
-
-	// A paste is treated as "embed this URL" only when the clipboard contains
-	// nothing but a single http(s) URL.
 	const extractLoneUrl = (text) => {
 		const t = (text || "").trim();
 		if (!t || /\s/.test(t)) return null;
@@ -1259,8 +1126,6 @@ const MyTextArea = ({
 
 		e.preventDefault();
 
-		// Insert a placeholder immediately so the user sees feedback while the
-		// server unfurls the URL.
 		const placeholder = document.createElement("div");
 		placeholder.className =
 			"card my-2 p-3 d-flex flex-row align-items-center gap-2 text-body-secondary";
@@ -1291,9 +1156,6 @@ const MyTextArea = ({
 				} else {
 					node = linkParagraph(data.url);
 				}
-				// The writer may have deleted the placeholder — or left the page —
-				// while the server was fetching. `replaceWith` on a detached node
-				// silently drops the embed, so the result is discarded explicitly.
 				if (!placeholder.isConnected) return;
 				placeholder.replaceWith(node);
 				setStatusSafe(
@@ -1311,7 +1173,6 @@ const MyTextArea = ({
 			});
 	};
 
-	// WordPress serves every post at <post-url>/embed/ with its own custom CSS.
 	const buildWordPressEmbed = (data) => {
 		const fig = document.createElement("figure");
 		fig.className = "my-3";
@@ -1331,8 +1192,6 @@ const MyTextArea = ({
 		return fig;
 	};
 
-	// OpenGraph object: a clickable Bootstrap card with image, title,
-	// description and site name.
 	const buildOgCard = (data) => {
 		const a = document.createElement("a");
 		a.href = data.url;
@@ -1382,8 +1241,6 @@ const MyTextArea = ({
 		return a;
 	};
 
-	// ---- Toolbar commands -----------------------------------------------------
-
 	const exec = (cmd, value = null) => {
 		restoreSelection();
 		document.execCommand(cmd, false, value);
@@ -1392,15 +1249,12 @@ const MyTextArea = ({
 		editorRef.current && editorRef.current.focus();
 	};
 
-	// Bootstrap button class helper: adds .active while the format is on.
 	const tbtn = (cmd, base = "btn btn-outline-secondary btn-sm") => {
 		return activeFormats[cmd] ? base + " active" : base;
 	};
 
 	const inList =
 		!!activeFormats.insertUnorderedList || !!activeFormats.insertOrderedList;
-
-	// ---- Inline code -----------------------------------------------------------
 
 	const toggleInlineCode = () => {
 		restoreSelection();
@@ -1410,7 +1264,6 @@ const MyTextArea = ({
 
 		const codeEl = findInlineCodeAncestor();
 		if (codeEl) {
-			// Deactivate: unwrap the <code> element but keep its contents.
 			const parent = codeEl.parentNode;
 			const range = document.createRange();
 			let first = null;
@@ -1432,7 +1285,6 @@ const MyTextArea = ({
 			const range = sel.getRangeAt(0);
 			const code = document.createElement("code");
 			if (range.collapsed) {
-				// No selection: create an empty inline code and put the caret inside.
 				code.appendChild(document.createTextNode("\u200B"));
 				range.insertNode(code);
 				const inner = document.createRange();
@@ -1441,8 +1293,6 @@ const MyTextArea = ({
 				sel.removeAllRanges();
 				sel.addRange(inner);
 			} else {
-				// Wrap the selected text in <code>. extractContents keeps the
-				// selection's inline formatting (bold, links, etc.) intact.
 				code.appendChild(range.extractContents());
 				range.insertNode(code);
 				const wrap = document.createRange();
@@ -1457,16 +1307,12 @@ const MyTextArea = ({
 		setStatus(codeEl ? "Inline code removed" : "Inline code applied");
 	};
 
-	// ---- Enter-twice: fresh paragraph + block menu -----------------------------
-
 	const currentBlock = () => {
 		const editor = editorRef.current;
 		const sel = window.getSelection();
 		if (!editor || !sel || sel.rangeCount === 0) return null;
 		let node = sel.anchorNode;
 		if (!node || !editor.contains(node)) return null;
-		// When the caret sits directly on the editor element, resolve to the
-		// child block at the caret offset.
 		if (node === editor) {
 			const idx = Math.min(sel.anchorOffset, editor.childNodes.length - 1);
 			node = editor.childNodes[idx] || null;
@@ -1480,12 +1326,6 @@ const MyTextArea = ({
 		return null;
 	};
 
-	// ---- Block classes ---------------------------------------------------------
-
-	// Resolves any node to the media structure it belongs to, always at the
-	// outermost level: a gallery tile or its ratio box resolves to the gallery,
-	// a slide to the carousel, an <img> to its <figure>. Inner parts are never
-	// returned, so their structural classes can't be overwritten.
 	const mediaTargetFrom = (start) => {
 		const editor = editorRef.current;
 		let node = start;
@@ -1503,7 +1343,6 @@ const MyTextArea = ({
 					const media = singleMediaOf(node);
 					if (media) return { kind: mediaKindOf(media), wrapper: node, media };
 				}
-				// Older posts may hold a bare <img>/<video> with no <figure> around it.
 				if (!loose && MEDIA_TAGS.indexOf(node.tagName) !== -1) loose = node;
 			}
 			node = node.parentNode;
@@ -1513,8 +1352,6 @@ const MyTextArea = ({
 			: null;
 	};
 
-	// With the caret parked on the editor itself (beside an atomic block such
-	// as a carousel), the blocks on both sides of the offset are checked.
 	const mediaTargetFromCaret = () => {
 		const editor = editorRef.current;
 		const sel = window.getSelection();
@@ -1532,8 +1369,6 @@ const MyTextArea = ({
 	const mediaElementOf = (target) =>
 		target ? target.wrapper || target.media : null;
 
-	// The outline is drawn beside the contentEditable, never on the media
-	// itself, so selecting something never adds markup to the saved HTML.
 	const positionMediaOutline = () => {
 		const target = selectedMediaRef.current;
 		const el = mediaElementOf(target);
@@ -1645,7 +1480,6 @@ const MyTextArea = ({
 		closeBlockClassModal();
 		restoreSelection();
 		editorRef.current && editorRef.current.focus();
-		// New classes can resize the media, so the outline follows on next paint.
 		requestAnimationFrame(positionMediaOutline);
 	};
 
@@ -1660,7 +1494,6 @@ const MyTextArea = ({
 		if (!el) return false;
 		const text = (el.textContent || "").replace(/\u00A0/g, " ").trim();
 		if (text) return false;
-		// Blocks containing media or chips are not empty
 		return !el.querySelector("img,video,audio,iframe,.user-chip,figure");
 	};
 
@@ -1685,13 +1518,6 @@ const MyTextArea = ({
 		});
 	};
 
-	// ---- Block reordering (drag the handle, or the arrow keys) ----------------
-
-	// Every direct child of the editor is a "block": a paragraph, a heading, a
-	// figure, a table wrapper, a carousel... Reordering is a single
-	// `insertBefore` of that very element, so no wrapper is ever introduced and
-	// the markup that gets saved keeps exactly the nodes the writer inserted.
-
 	const topLevelBlockFrom = (node) => {
 		const editor = editorRef.current;
 		if (!editor || !node) return null;
@@ -1713,8 +1539,6 @@ const MyTextArea = ({
 		const rect = el.getBoundingClientRect();
 		const wrapRect = wrapper.getBoundingClientRect();
 		hoveredBlockRef.current = el;
-		// Sit at the block's vertical midpoint; the handle itself is translated
-		// up by half its own height in CSS so it stays centred whatever its size.
 		setBlockHandle({
 			top: rect.top - wrapRect.top + rect.height / 2,
 			first: !el.previousElementSibling,
@@ -1728,7 +1552,6 @@ const MyTextArea = ({
 		setBlockHandle(null);
 	};
 
-	// Keyboard users never hover: the handle follows the block the caret is in.
 	const trackBlockHandleFromCaret = () => {
 		if (blockDragRef.current) return;
 		const sel = window.getSelection();
@@ -1740,17 +1563,14 @@ const MyTextArea = ({
 	};
 
 	const onEditorMouseMove = (e) => {
-		// While dragging, the handle owns the pointer; the hover target is frozen.
 		if (blockDragRef.current) return;
 		updateLinkTip(e.target);
-		// Media can move under the outline (images loading, blocks reordered).
 		if (selectedMediaRef.current) positionMediaOutline();
 		const el = topLevelBlockFrom(e.target);
 		if (!el || el === hoveredBlockRef.current) return;
 		positionBlockHandle(el);
 	};
 
-	// Keyboard equivalent of the drag: one step up or down per press.
 	const moveHoveredBlock = (direction) => {
 		const editor = editorRef.current;
 		const el = hoveredBlockRef.current;
@@ -1770,8 +1590,6 @@ const MyTextArea = ({
 		setStatus(direction < 0 ? "Block moved up" : "Block moved down");
 	};
 
-	// Where the block would land if it were dropped at `clientY`: the sibling to
-	// insert it before (null = last position) and the indicator's offset.
 	const blockDropTargetFor = (clientY) => {
 		const editor = editorRef.current;
 		const wrapper = wrapperRef.current;
@@ -1796,27 +1614,17 @@ const MyTextArea = ({
 	const startBlockDrag = (e) => {
 		const editor = editorRef.current;
 		const el = hoveredBlockRef.current;
-		// A second pointer going down mid-drag (a touch alongside a mouse) would
-		// overwrite `blockDragRef` and strand the first drag's window listeners
-		// with no `detach` left to call.
 		if (blockDragRef.current) return;
 		if (!editor || !el || !editor.contains(el)) return;
 		e.preventDefault();
 		const handle = e.currentTarget;
 		try {
 			handle.setPointerCapture(e.pointerId);
-		} catch (_) {
-			/* capture is best-effort; the window listeners below are the real path */
-		}
+		} catch (_) {}
 		el.setAttribute("data-block-dragging", "true");
 		document.body.classList.add("editor-block-dragging");
 		const target = blockDropTargetFor(e.clientY);
 
-		// The drag is tracked on the window rather than the handle. Pointer
-		// capture can be refused, and a release outside the handle — or a lost
-		// pointer from an alt-tab or a context menu — would then never deliver
-		// pointerup, stranding `blockDragRef` and leaving the whole page
-		// unselectable under the grabbing cursor.
 		const onPointerMove = (ev) => onBlockDragMove(ev);
 		const onPointerUp = (ev) => {
 			if (ev.pointerId === e.pointerId) endBlockDrag(true);
@@ -1860,7 +1668,6 @@ const MyTextArea = ({
 				? prev
 				: { top: target.top },
 		);
-		// Keep the drop point reachable when the document runs past the viewport.
 		if (e.clientY < 72) window.scrollBy(0, -16);
 		else if (e.clientY > window.innerHeight - 72) window.scrollBy(0, 16);
 	};
@@ -1873,17 +1680,13 @@ const MyTextArea = ({
 		if (detach) detach();
 		try {
 			handle.releasePointerCapture(pointerId);
-		} catch (_) {
-			/* already released */
-		}
+		} catch (_) {}
 		el.removeAttribute("data-block-dragging");
 		document.body.classList.remove("editor-block-dragging");
 		setBlockDrop(null);
 
 		const editor = editorRef.current;
 		const stillThere = editor && editor.contains(el);
-		// `before` is only a valid reference point while it is still a child of
-		// the editor; insertBefore throws if it was removed mid-drag.
 		const targetValid = !before || (editor && before.parentNode === editor);
 		const unchanged = before
 			? el.nextElementSibling === before
@@ -1898,8 +1701,6 @@ const MyTextArea = ({
 		positionBlockHandle(stillThere ? el : null);
 	};
 
-	// A drag that outlives the component would leave the page unselectable and
-	// its window listeners attached.
 	useEffect(() => {
 		const drag = blockDragRef;
 		return () => {
@@ -1911,7 +1712,6 @@ const MyTextArea = ({
 
 	const handleKeyDown = (e) => {
 		clearMediaSelection();
-		// @mention dropdown captures navigation keys while open.
 		if (mention) {
 			if (e.key === "ArrowDown") {
 				e.preventDefault();
@@ -1938,17 +1738,12 @@ const MyTextArea = ({
 			}
 		}
 
-		// Tab nests list items, or moves between table cells, instead of leaving
-		// the editor. Lists win when the caret is inside one, including a list
-		// that happens to live in a table cell.
 		if (e.key === "Tab" && handleListTab(e)) return;
 		if (e.key === "Tab" && handleTableTab(e)) return;
 
-		// Any key other than Enter dismisses the block menu.
 		if (blockMenu && e.key !== "Enter") setBlockMenu(null);
 
 		if (e.key !== "Enter") return;
-		// Respect CJK IME composition.
 		if (e.nativeEvent.isComposing || e.keyCode === 229) return;
 		if (e.shiftKey) return; // Shift+Enter = soft line break, browser default
 
@@ -1967,14 +1762,11 @@ const MyTextArea = ({
 
 		if (top === block) {
 			if (block.tagName === "P") {
-				// Empty paragraph: add a new line below it.
 				top.after(p);
 			} else {
-				// Empty heading / quote / code block: convert it into a paragraph.
 				top.replaceWith(p);
 			}
 		} else {
-			// Empty block nested inside blockquote/pre wrapper: exit the wrapper.
 			top.after(p);
 			block.remove();
 			if (isEmptyBlock(top) && !top.textContent.trim()) top.remove();
@@ -1994,7 +1786,6 @@ const MyTextArea = ({
 		if (!p || !editorRef.current || !editorRef.current.contains(p)) return;
 		placeCaretIn(p);
 		if (tag === "p") {
-			// already a paragraph — the default
 		} else if (tag === "ul") {
 			document.execCommand("insertUnorderedList", false, null);
 		} else if (tag === "ol") {
@@ -2005,8 +1796,6 @@ const MyTextArea = ({
 		saveSelection();
 		editorRef.current.focus();
 	};
-
-	// ---- Link ------------------------------------------------------------------
 
 	const openLinkModal = () => {
 		saveSelection();
@@ -2030,8 +1819,6 @@ const MyTextArea = ({
 		setShowLink(true);
 	};
 
-	// Picking "New tab" with no rel yet fills in the safe default, but a rel the
-	// user already typed is never overwritten.
 	const changeLinkTarget = (value) => {
 		setLinkTarget(value);
 		if (value === "_blank" && !linkRel.trim())
@@ -2060,8 +1847,6 @@ const MyTextArea = ({
 		const existing = editingLinkRef.current;
 		if (existing && existing.isConnected) {
 			existing.setAttribute("href", url);
-			// Rewriting textContent would drop bold/italic inside the link, so the
-			// children are only replaced when the text actually changed.
 			if (text !== existing.textContent) existing.textContent = text;
 			applyLinkAttributes(existing);
 			closeLinkModal();
@@ -2090,8 +1875,6 @@ const MyTextArea = ({
 		updateActiveFormats();
 	};
 
-	// The status-bar URL never appears for links inside a contentEditable host,
-	// so the editor shows its own tip under the hovered link.
 	const updateLinkTip = (target) => {
 		const editor = editorRef.current;
 		const wrapper = wrapperRef.current;
@@ -2117,8 +1900,6 @@ const MyTextArea = ({
 				: { href, top, left },
 		);
 	};
-
-	// ---- Device upload ----------------------------------------------------------
 
 	const onPickFiles = (e) => {
 		const files = Array.prototype.slice.call(e.target.files || []);
@@ -2158,7 +1939,6 @@ const MyTextArea = ({
 						(data && data.message) ||
 							"Upload succeeded but no URL was returned.",
 					);
-				// A demo response never persisted anything, so it has no id to track.
 				const fileId = data && data.demo ? "" : extractUploadFileId(data);
 				finishUpload(uploadId, url, file, !(data && data.demo), fileId);
 				setStatusSafe("Uploaded " + file.name);
@@ -2181,7 +1961,6 @@ const MyTextArea = ({
 		figure.className = "my-2 upload-figure";
 		figure.setAttribute("data-upload-id", uploadId);
 		figure.setAttribute("data-upload-kind", kind);
-		// Atomic while uploading: clicks hit the cancel button, not a text caret.
 		figure.setAttribute("contenteditable", "false");
 
 		const media = document.createElement("div");
@@ -2200,7 +1979,6 @@ const MyTextArea = ({
 			video.className = "w-100 rounded";
 			media.appendChild(video);
 		} else {
-			// Audio and generic files have no useful still frame: show a name card.
 			const card = document.createElement("div");
 			card.className =
 				"upload-file-card d-flex align-items-center gap-2 rounded border p-3";
@@ -2236,8 +2014,6 @@ const MyTextArea = ({
 		cancel.innerHTML =
 			iconSvg("xmark") + '<span class="visually-hidden">Cancel upload</span>';
 		cancel.title = "Cancel upload";
-		// Plain DOM listener: this node lives inside the contentEditable surface,
-		// so React never owns it.
 		cancel.addEventListener("click", (e) => {
 			e.preventDefault();
 			cancelUpload(uploadId);
@@ -2273,15 +2049,10 @@ const MyTextArea = ({
 		if (percent) percent.textContent = "Finishing…";
 	};
 
-	// Swap the temporary blob for the stored file and drop the overlay, leaving
-	// exactly the same markup a File Manager insertion produces.
 	const finishUpload = (uploadId, url, file, revoke, fileId) => {
 		const entry = uploadsRef.current.get(uploadId);
 		const figure = uploadFigure(uploadId);
 		uploadsRef.current.delete(uploadId);
-		// A demo upload keeps the local blob as its permanent src, so it can never
-		// be revoked here. Hand it to the kept set instead of dropping it with the
-		// upload entry, or nothing is left holding it at unmount.
 		if (!revoke && entry) keptBlobsRef.current.add(entry.blobUrl);
 		if (!figure) {
 			if (revoke && entry) URL.revokeObjectURL(entry.blobUrl);
@@ -2295,13 +2066,10 @@ const MyTextArea = ({
 			p.appendChild(node);
 			figure.replaceWith(p);
 		}
-		// Only safe once the final src no longer points at the blob.
 		if (revoke && entry) URL.revokeObjectURL(entry.blobUrl);
 		syncContent();
 	};
 
-	// Keep the preview on screen and turn the overlay into an error state with a
-	// retry, so a failed file is never silently lost.
 	const failUpload = (uploadId, message) => {
 		const figure = uploadFigure(uploadId);
 
@@ -2338,7 +2106,6 @@ const MyTextArea = ({
 		overlay.appendChild(remove);
 	};
 
-	// Abort (if still running) and pull the placeholder back out of the content.
 	const cancelUpload = (uploadId) => {
 		const entry = uploadsRef.current.get(uploadId);
 		if (entry) {
@@ -2351,22 +2118,8 @@ const MyTextArea = ({
 		syncContent();
 	};
 
-	// ---- Embedding ----------------------------------------------------------------
-
-	// Captions are inert for the same reason slide captions are: they label the
-	// media rather than being body copy, so `contenteditable="false"` keeps them
-	// from being typed into, selected into, or half-deleted. Bootstrap's own
-	// `.figure-caption` does the styling, so the blog renders it unchanged, and
-	// the class is what the save/load pass matches on — the API strips `data-*`.
-	//
-	// The element is a <div>, not a <figcaption>: the API's sanitiser drops
-	// `figcaption` on write and keeps only its inner text, which would turn a
-	// caption into a stray line under the image that no longer re-locks on
-	// load. A classed <div> is the same shape the carousel captions already
-	// round-trip through, and `.figure-caption` still gives Bootstrap styling.
 	const buildFigureCaption = (text) => {
 		const label = captionTextOf(text);
-		// No name means no caption, rather than an empty bar under the image.
 		if (!label) return null;
 		const cap = document.createElement("div");
 		cap.className = "figure-caption mt-1";
@@ -2381,8 +2134,6 @@ const MyTextArea = ({
 		if (kind === "image") {
 			node = document.createElement("img");
 			node.src = url;
-			// Screen readers get the same label a sighted reader sees, minus the
-			// file extension.
 			node.alt = captionTextOf(name) || "Uploaded image";
 			node.className = "img-fluid rounded my-2";
 		} else if (kind === "video") {
@@ -2402,12 +2153,8 @@ const MyTextArea = ({
 			node.rel = "noopener noreferrer";
 			node.className =
 				"d-inline-flex align-items-center gap-2 my-2 text-decoration-none";
-			// Inline SVG, NOT an fa- <i>: FA SVG+JS rewriting the icon inside the
-			// contentEditable is what froze PDF/file embeds.
 			node.innerHTML = iconSvg("paperclip") + escapeHtml(name || url);
 		}
-		// The id rides on the media element (never the <figure>), so an emptied
-		// wrapper left behind by an edit can't keep reporting a deleted file.
 		if (fileId) node.setAttribute("data-file-id", fileId);
 		if (kind === "image" || kind === "video" || kind === "audio") {
 			const fig = document.createElement("figure");
@@ -2425,8 +2172,6 @@ const MyTextArea = ({
 		if (block) insertBlockAtCursor(node);
 		else insertNodeAtCursor(node);
 	};
-
-	// ---- Multi-file insertion ---------------------------------------------------
 
 	const toggleFileSelection = (item) => {
 		const url = fileUrlOf(item);
@@ -2453,7 +2198,6 @@ const MyTextArea = ({
 
 		const allImages = files.every((f) => f.kind === "image");
 		if (files.length === 1 || !allImages || imageLayout === "stacked") {
-			// One below the other; non-images embed with their own element type.
 			for (const f of files) embedByUrl(f.url, f.name, undefined, f.id);
 		} else if (imageLayout === "gallery") {
 			insertImageGallery(files);
@@ -2473,15 +2217,9 @@ const MyTextArea = ({
 		row.className = "row g-2 my-2";
 		const col = files.length >= 3 ? "col-6 col-md-4" : "col-6";
 		for (const f of files) {
-			// Each tile is a <figure> so the caption belongs to its image. `mb-0`
-			// leaves the row's own gutters in charge of the spacing.
 			const cell = document.createElement("figure");
 			cell.className = col + " figure d-block mb-0";
 
-			// A fixed ratio replaces the old `h-100` stretch: with a caption below
-			// it, stretching the image to the full column height would push the
-			// tile past the row. The ratio box keeps every image the same height
-			// whether or not its neighbour has a caption.
 			const frame = document.createElement("div");
 			frame.className = "ratio ratio-4x3";
 
@@ -2506,8 +2244,6 @@ const MyTextArea = ({
 		carousel.id = id;
 		carousel.className = "carousel slide my-3";
 		carousel.setAttribute("data-bs-ride", "carousel");
-		// Keep the carousel atomic inside the editor so clicks hit the controls,
-		// not the text caret.
 		carousel.setAttribute("contenteditable", "false");
 
 		let indicators = '<div class="carousel-indicators">';
@@ -2523,14 +2259,7 @@ const MyTextArea = ({
 				' aria-label="Slide ' +
 				(i + 1) +
 				'"></button>';
-			// The whole caption is inert: `contenteditable="false"` on the wrapper
-			// covers its descendants too, so neither the box nor its text can be
-			// edited, selected into, or backspaced away. The label comes from the
-			// file name. Styled with Bootstrap utilities only, so it renders the
-			// same on the blog.
 			const caption =
-				// `mb-4` + `z-3` keep the caption clear of the indicators, which share
-				// the bottom of the slide and would otherwise swallow clicks on it.
 				'<div class="carousel-caption z-3 mb-4 bg-dark bg-opacity-50 rounded px-2 py-1" contenteditable="false">' +
 				'<p class="mb-0 small">' +
 				escapeHtml(captionTextOf(f.name)) +
@@ -2560,13 +2289,9 @@ const MyTextArea = ({
 			'" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next</span></button>';
 
 		carousel.innerHTML = indicators + inner + controls;
-		// insertBlockAtCursor also creates the paragraph after the carousel so
-		// the user can keep typing below it.
 		insertBlockAtCursor(carousel);
 	};
 
-	// A mention is an <a> pointing at /profile/<id>/<username>. Users with no id
-	// have nowhere to point at, so those fall back to the original plain span.
 	const embedUser = (user) => {
 		const name = user.name || user.username || "Unknown";
 		const username = user.username || "";
@@ -2592,8 +2317,6 @@ const MyTextArea = ({
 				escapeHtml(avatar) +
 				'" alt="" crossorigin="anonymous" />';
 		} else {
-			// Inline SVG, NOT an fa- <i>: FA SVG+JS rewriting the icon inside the
-			// contentEditable is what froze mentions of avatar-less users.
 			inner += iconSvg("user");
 		}
 		inner += "<span>@" + escapeHtml(handle) + "</span>";
@@ -2602,19 +2325,12 @@ const MyTextArea = ({
 		insertNodeAtCursor(document.createTextNode("\u00A0"));
 	};
 
-	// The API sanitises on write and drops every data-* attribute, so a saved
-	// draft comes back without the ids the side-channel fields are built from.
-	// Both are recoverable: the mention id still sits in its /profile/<id>/<user>
-	// href, and an embed can be matched back to its file by URL. Putting them
-	// back on load is what keeps an untouched edit from posting empty arrays.
 	const rehydrateStrippedIds = () => {
 		const editor = editorRef.current;
 		if (!editor) return;
 
 		editor.querySelectorAll('a[href*="/profile/"]').forEach((link) => {
 			if ((link.getAttribute("data-user-id") || "").trim()) return;
-			// A mention always reads "@handle"; a profile link written by hand in
-			// the middle of a sentence is left as the plain link it is.
 			const isChip =
 				link.classList.contains("user-chip") ||
 				link.textContent.trim().startsWith("@");
@@ -2631,9 +2347,6 @@ const MyTextArea = ({
 			link.setAttribute("contenteditable", "false");
 		});
 
-		// Re-lock captions on load. Matched by structure because the API strips
-		// data-* attributes. Any inner `contenteditable` is cleared as well, so
-		// posts saved while captions were editable become inert too.
 		editor
 			.querySelectorAll(".carousel-caption, .figure-caption")
 			.forEach((box) => {
@@ -2657,8 +2370,6 @@ const MyTextArea = ({
 			});
 	};
 
-	// Drafts saved before mentions were links still hold <span class="user-chip">.
-	// Rewriting them on load makes existing content clickable too.
 	const upgradeUserChips = () => {
 		const editor = editorRef.current;
 		if (!editor) return;
@@ -2685,13 +2396,9 @@ const MyTextArea = ({
 		});
 	};
 
-	// A browser never follows a link inside a contentEditable host, so the click
-	// is forwarded by hand. New tab keeps the in-progress draft on screen.
 	const handleEditorClick = (e) => {
 		const target = e.target;
 		if (!target || typeof target.closest !== "function") return;
-		// Images, videos, audio, galleries and carousels can't hold a caret, so a
-		// click selects them for the classes dialog instead.
 		const media = mediaTargetFrom(target);
 		if (media) selectMedia(media);
 		else clearMediaSelection();
@@ -2703,8 +2410,6 @@ const MyTextArea = ({
 		e.preventDefault();
 		window.open(href, "_blank", "noopener,noreferrer");
 	};
-
-	// ---- File manager -----------------------------------------------------------
 
 	const openFileManager = () => {
 		saveSelection();
@@ -2743,8 +2448,6 @@ const MyTextArea = ({
 			setFileState((s) => ({ ...s, loading: false, error: err.message }));
 		}
 	};
-
-	// ---- Users --------------------------------------------------------------------
 
 	const openUsers = () => {
 		saveSelection();
@@ -2785,13 +2488,8 @@ const MyTextArea = ({
 		}
 	};
 
-	// ---- @mention autocomplete ----------------------------------------------------
-
-	// Matches an "@query" token that ends exactly at the caret. Group 1 is the
-	// boundary before the @, group 2 the typed query.
 	const MENTION_RE = /(^|[\s\u00A0(>])@([\w.-]*)$/;
 
-	// Users filtered by what's typed after the @.
 	const mentionMatches = mention
 		? userState.items
 				.filter((u) => {
@@ -2806,8 +2504,6 @@ const MyTextArea = ({
 				.slice(0, 6)
 		: [];
 
-	// Runs on keyup/mouseup: shows the user dropdown while the caret sits at
-	// the end of an "@..." token, hides it otherwise.
 	const detectMention = () => {
 		const editor = editorRef.current;
 		const wrapper = wrapperRef.current;
@@ -2827,7 +2523,6 @@ const MyTextArea = ({
 			setMention(null);
 			return;
 		}
-		// Never trigger inside code, links, or an existing user chip.
 		let el = node.parentNode;
 		while (el && el !== editor) {
 			const tag = el.tagName;
@@ -2855,11 +2550,9 @@ const MyTextArea = ({
 			query: m[2],
 		});
 		setMentionIndex(0);
-		// Fetch the users from the DB the first time an @ is typed.
 		if (!userState.items.length && !userState.loading) loadUsers(1);
 	};
 
-	// Replaces the typed "@query" with the chosen user's chip.
 	const applyMention = (user) => {
 		const sel = window.getSelection();
 		if (sel && sel.rangeCount > 0) {
@@ -2887,8 +2580,6 @@ const MyTextArea = ({
 		if (editorRef.current) editorRef.current.focus();
 	};
 
-	// ---- Live code snippets ---------------------------------------------------------
-
 	const openSnippet = () => {
 		saveSelection();
 		setSnippet({
@@ -2902,7 +2593,6 @@ const MyTextArea = ({
 		setShowSnippet(true);
 	};
 
-	// Parses a textarea of URLs (one per line), keeping only valid http(s) ones.
 	const parseResourceUrls = (text) => {
 		return (text || "")
 			.split(/\r?\n/)
@@ -2942,7 +2632,6 @@ const MyTextArea = ({
 		const fig = document.createElement("figure");
 		fig.className = "code-snippet my-3";
 		fig.setAttribute("contenteditable", "false");
-		// Keep the raw sources on the element so they survive save/load.
 		fig.setAttribute(
 			"data-snippet-html",
 			encodeURIComponent(snippet.html || ""),
@@ -2993,8 +2682,6 @@ const MyTextArea = ({
 		setStatus("Code snippet inserted");
 	};
 
-	// ---- Tables ---------------------------------------------------------------------
-
 	const DEFAULT_TABLE_CLASS = "table table-bordered align-middle";
 
 	const newCell = (tag, text) => {
@@ -3004,7 +2691,6 @@ const MyTextArea = ({
 		return cell;
 	};
 
-	// Walks up from the caret to the table / cell it sits in.
 	const closestInEditor = (tagNames) => {
 		const editor = editorRef.current;
 		const sel = window.getSelection();
@@ -3022,7 +2708,6 @@ const MyTextArea = ({
 	const currentTable = () => closestInEditor(["TABLE"]);
 	const currentCell = () => closestInEditor(["TD", "TH"]);
 
-	// Shows the floating table toolbar whenever the caret is inside a table.
 	const detectTable = () => {
 		const wrapper = wrapperRef.current;
 		const table = currentTable();
@@ -3034,12 +2719,8 @@ const MyTextArea = ({
 		const rect = table.getBoundingClientRect();
 		const wrapRect = wrapper.getBoundingClientRect();
 		const above = rect.top - wrapRect.top - 44;
-		// Above the table normally, but moved below it when the table is flush
-		// with the top of the editor and the bar would cover the header row.
 		const top = above < 4 ? rect.bottom - wrapRect.top + 6 : above;
 		const left = Math.max(4, rect.left - wrapRect.left);
-		// selectionchange fires on every caret move, so only re-render when the
-		// bar actually needs to move.
 		setTableBar((prev) =>
 			prev && Math.abs(prev.top - top) < 0.5 && Math.abs(prev.left - left) < 0.5
 				? prev
@@ -3064,8 +2745,6 @@ const MyTextArea = ({
 		return body;
 	};
 
-	// Grows/shrinks an existing table to `rows` x `cols` and syncs the header row,
-	// keeping whatever the user already typed in the surviving cells.
 	const applyTableShape = (table, rows, cols, header) => {
 		if (header && !table.tHead) {
 			const thead = document.createElement("thead");
@@ -3077,7 +2756,6 @@ const MyTextArea = ({
 			table.removeChild(table.tHead);
 		}
 
-		// Column count, every section.
 		Array.from(table.rows).forEach((row) => {
 			const isHeaderRow = table.tHead && row.parentNode === table.tHead;
 			while (row.cells.length > cols) row.deleteCell(-1);
@@ -3085,7 +2763,6 @@ const MyTextArea = ({
 				row.appendChild(newCell(isHeaderRow ? "th" : "td"));
 		});
 
-		// Body row count.
 		const body = bodyOf(table);
 		while (body.rows.length > rows) body.deleteRow(-1);
 		while (body.rows.length < rows) {
@@ -3121,8 +2798,6 @@ const MyTextArea = ({
 		});
 	};
 
-	// Reads the live table back into the dialog so rows, columns, classes and
-	// caption can all be changed after insertion.
 	const openTableEditor = () => {
 		const table = activeTableRef.current;
 		if (!table) return;
@@ -3213,7 +2888,6 @@ const MyTextArea = ({
 		if (!table || !cell) return;
 		const row = cell.parentNode;
 		const inHeader = !!table.tHead && row.parentNode === table.tHead;
-		// Never add a second row above the header row.
 		const index = inHeader || below ? row.rowIndex + 1 : row.rowIndex;
 		const cols = row.cells.length;
 		const tr = table.insertRow(Math.min(index, table.rows.length));
@@ -3286,11 +2960,6 @@ const MyTextArea = ({
 		if (editorRef.current) editorRef.current.focus();
 	};
 
-	// ---- List nesting ---------------------------------------------------------
-
-	// Nesting moves the <li> element itself between lists, so the writer's own
-	// markup is preserved — no wrapper divs, no re-created items, no lost caret.
-
 	const isListEl = (el) => !!el && (el.tagName === "UL" || el.tagName === "OL");
 
 	const currentListItem = () => {
@@ -3303,8 +2972,6 @@ const MyTextArea = ({
 		return li && editor.contains(li) ? li : null;
 	};
 
-	// A trailing <ul>/<ol> inside an <li> is where its children live. Reuse it
-	// when there is one so repeated indents don't stack empty sibling lists.
 	const childListOf = (li, type) => {
 		const last = li.lastElementChild;
 		if (isListEl(last)) return last;
@@ -3315,7 +2982,6 @@ const MyTextArea = ({
 
 	const indentListItem = (li) => {
 		const prev = li.previousElementSibling;
-		// The first item of a list has nothing to become a child of.
 		if (!prev || prev.tagName !== "LI") return false;
 		childListOf(prev, li.parentElement.tagName).appendChild(li);
 		return true;
@@ -3324,11 +2990,8 @@ const MyTextArea = ({
 	const outdentListItem = (li) => {
 		const list = li.parentElement;
 		const parentLi = list && list.parentElement;
-		// Already at the top level of the list.
 		if (!isListEl(list) || !parentLi || parentLi.tagName !== "LI") return false;
 
-		// Items below the promoted one become its children, so their depth
-		// relative to the surrounding text does not change.
 		const following = [];
 		for (let n = li.nextElementSibling; n; n = n.nextElementSibling)
 			following.push(n);
@@ -3342,8 +3005,6 @@ const MyTextArea = ({
 		return true;
 	};
 
-	// Collapse the caret back onto a remembered position. Clamped because the
-	// node may have been normalised while the item moved.
 	const collapseCaretTo = (node, offset) => {
 		if (!node || !node.isConnected) return false;
 		const sel = window.getSelection();
@@ -3358,15 +3019,10 @@ const MyTextArea = ({
 		return true;
 	};
 
-	// Tab / Shift+Tab inside a list, and the toolbar's indent buttons.
 	const nestListItem = (outdent) => {
 		const li = currentListItem();
 		if (!li) return false;
 		const sel = window.getSelection();
-		// Reparenting the <li> collapses a live Range to the list boundary, which
-		// leaves the caret sitting on the following line. The caret's text node
-		// travels with the item, so remember the spot as node + offset and put
-		// the caret back on it once the move is done.
 		const anchor =
 			sel && sel.rangeCount > 0
 				? {
@@ -3378,7 +3034,6 @@ const MyTextArea = ({
 		const moved = outdent ? outdentListItem(li) : indentListItem(li);
 
 		if (!moved) {
-			// Nothing changed, so leave the caret exactly where the writer put it.
 			setStatus(
 				outdent
 					? "Already at the top level of this list"
@@ -3393,14 +3048,9 @@ const MyTextArea = ({
 				: false;
 		if (!restored) placeCaretIn(li);
 
-		// Some engines only repaint the caret on the next frame and drop it to the
-		// line below in the meantime. Re-assert it then, but only if it actually
-		// drifted out of the item — never fight a caret the writer has moved.
 		if (anchor) {
 			scheduleFrame(() => {
 				const editor = editorRef.current;
-				// Only correct a caret that is still ours: if the editor went away or
-				// focus moved on, the selection now belongs to something else.
 				if (!editor || !li.isConnected || document.activeElement !== editor)
 					return;
 				const current = window.getSelection();
@@ -3426,7 +3076,6 @@ const MyTextArea = ({
 		return true;
 	};
 
-	// Tab / Shift+Tab hops between cells; Tab in the last cell appends a row.
 	const handleTableTab = (e) => {
 		const table = currentTable();
 		const cell = currentCell();
@@ -3443,12 +3092,7 @@ const MyTextArea = ({
 		return true;
 	};
 
-	// ---- Footer actions -------------------------------------------------------------
-
 	const clearEditor = () => {
-		// Wiping the content takes every upload placeholder with it, so the
-		// requests behind them have nowhere left to land: stop them and release
-		// their previews rather than letting them run to completion unseen.
 		uploadsRef.current.forEach((entry) => {
 			entry.xhr.abort();
 			URL.revokeObjectURL(entry.blobUrl);
@@ -3482,8 +3126,6 @@ const MyTextArea = ({
 			);
 	};
 
-	// ---- Derived lists ----------------------------------------------------------------
-
 	const fq = fileSearch.trim().toLowerCase();
 	const visibleFiles = fileState.items.filter((item) => {
 		const url = fileUrlOf(item);
@@ -3499,12 +3141,8 @@ const MyTextArea = ({
 
 	return advancedTextEditor ? (
 		<>
-			{/* Chrome for the block handle. Scoped to the classes this component
-          renders, so it can ship with the component instead of the global
-          stylesheet. */}
 			<style>{BLOCK_DND_CSS}</style>
 			<div className="card shadow-sm mb-3">
-				{/* Toolbar */}
 				<div className="card-header p-2">
 					<div
 						className="d-flex flex-wrap align-items-center gap-1"
@@ -3677,8 +3315,6 @@ const MyTextArea = ({
 									aria-hidden={true}
 								/>
 							</button>
-							{/* Nesting only means something inside a list, so these follow
-                  the list state rather than a format toggle. */}
 							<button
 								type="button"
 								className="btn btn-outline-secondary btn-sm"
@@ -3849,7 +3485,6 @@ const MyTextArea = ({
 						/>
 					</div>
 				</div>
-				{/* Editor surface */}
 				<div
 					className="card-body p-0 position-relative"
 					ref={wrapperRef}
@@ -3873,12 +3508,8 @@ const MyTextArea = ({
 						onMouseMove={onEditorMouseMove}
 						onKeyDown={handleKeyDown}
 						onKeyUp={(e) => {
-							// Wrap/unwrap hashtags as the user types. The token under the
-							// caret is skipped, so this is safe to run on every keyup.
 							if (!e.nativeEvent.isComposing) {
 								highlightHashtags();
-								// Navigation keys are handled by keydown; anything else may
-								// have changed the "@query" token under the caret.
 								if (
 									!["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].includes(
 										e.key,
@@ -3891,7 +3522,6 @@ const MyTextArea = ({
 							trackBlockHandleFromCaret();
 						}}
 						onMouseUp={() => {
-							// Clicking away from a half-typed tag completes it.
 							highlightHashtags();
 							detectMention();
 							saveSelection();
@@ -3900,10 +3530,6 @@ const MyTextArea = ({
 						onPaste={handlePaste}
 					/>
 
-					{/* Hidden form field: mirrors the editor HTML so a plain
-              `new FormData(form)` submit picks it up under `name`.
-              Kept focusable (not display:none) so native `required`
-              validation can still fire; focusing it forwards to the editor. */}
 					{name && (
 						<>
 							<textarea
@@ -3919,11 +3545,6 @@ const MyTextArea = ({
 								onFocus={() => editorRef.current && editorRef.current.focus()}
 								onChange={() => {}}
 							/>
-							{/* JSON arrays kept in sync, so FormData also carries the
-                  embedded users, the hashtags and the embedded file ids as
-                  separate fields. Seeded from `defaultValue` so an edit form
-                  submitted untouched still posts what the draft already had,
-                  then written straight to the DOM on every sync. */}
 							<input ref={usersFieldRef} type="hidden" name={name + "_users"} />
 							<input
 								ref={hashtagsFieldRef}
@@ -3933,9 +3554,6 @@ const MyTextArea = ({
 							<input ref={filesFieldRef} type="hidden" name={name + "_files"} />
 						</>
 					)}
-					{/* Block handle: lives next to the contentEditable, never inside it,
-              so dragging a block only relocates the element already in the
-              content — no wrapper markup is added. */}
 					{blockHandle && (
 						<div
 							className="editor-block-handle"
@@ -3988,7 +3606,6 @@ const MyTextArea = ({
 							</button>
 						</div>
 					)}
-					{/* Where the dragged block will land */}
 					{blockDrop && (
 						<div
 							className="editor-block-drop"
@@ -3996,7 +3613,6 @@ const MyTextArea = ({
 							aria-hidden="true"
 						/>
 					)}
-					{/* @mention autocomplete dropdown */}
 					{mention && (
 						<div
 							className="dropdown-menu show shadow block-menu mention-menu"
@@ -4073,7 +3689,6 @@ const MyTextArea = ({
 							})}
 						</div>
 					)}
-					{/* Block-type menu (appears after pressing Enter twice) */}
 					{blockMenu && (
 						<div
 							className="dropdown-menu show shadow block-menu"
@@ -4107,9 +3722,6 @@ const MyTextArea = ({
 							))}
 						</div>
 					)}
-					{/* Floating table toolbar: visible only while the caret sits
-                inside a table, so rows, columns and classes can be changed
-                after the table was inserted. */}
 					{mediaSel && (
 						<div
 							className="editor-media-outline"
@@ -4288,7 +3900,6 @@ const MyTextArea = ({
 					</div>
 				</div>
 			</div>
-			{/* File Manager modal */}
 			{showFiles && (
 				<BootstrapModal
 					title="File Manager"
@@ -4442,7 +4053,6 @@ const MyTextArea = ({
 					</div>
 				</BootstrapModal>
 			)}
-			{/* Users modal */}
 			{showUsers && (
 				<BootstrapModal
 					title="Embed a User"
@@ -4548,7 +4158,6 @@ const MyTextArea = ({
 					</div>
 				</BootstrapModal>
 			)}
-			{/* Link modal */}
 			{showLink && (
 				<BootstrapModal
 					title={editingLinkRef.current ? "Edit Link" : "Insert Link"}
@@ -4661,8 +4270,6 @@ const MyTextArea = ({
 					</div>
 				</BootstrapModal>
 			)}
-			{/* Block classes modal: edits the class attribute of the paragraph
-              (or heading, quote, list item…) holding the caret */}
 			{blockClassModal && (
 				<BootstrapModal
 					title={
@@ -4788,8 +4395,6 @@ const MyTextArea = ({
 					</div>
 				</BootstrapModal>
 			)}
-			{/* Table modal: same dialog for inserting and for editing an
-              existing table (rows, columns, class, caption, responsive wrap) */}
 			{tableModal && (
 				<BootstrapModal
 					title={
@@ -4930,7 +4535,6 @@ const MyTextArea = ({
 					</div>
 				</BootstrapModal>
 			)}
-			{/* Preview modal */}
 			{showPreview && (
 				<BootstrapModal
 					title="HTML Output"
@@ -4965,7 +4569,6 @@ const MyTextArea = ({
 					</div>
 				</BootstrapModal>
 			)}
-			{/* Code Snippet modal */}
 			{showSnippet && (
 				<BootstrapModal
 					title="Insert Code Snippet"

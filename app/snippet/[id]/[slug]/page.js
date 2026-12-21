@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Header from "@/layout/header";
-import Loading from "@/app/blog/loading";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import Globalcontent from "@/layout/content";
+import ParseHtml from "@/layout/parseHtml";
 import ErrorPage from "@/layout/errorpage";
-import LiveCode from "@/components/noadmin/snippets/livecode";
+import Pen from "@/components/snippet/pen";
+import { PenSkeleton } from "@/components/snippet/skeletons";
 import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
@@ -48,39 +48,38 @@ const SnippetRead = async ({ params, searchParams }) => {
 
 	const { settings } = await getGlobalData();
 
-
 	const getSnippetsData = getSnippet(`/${awtdParams.id}`);
 
 	const [snippet] = await Promise.all([getSnippetsData]);
 
+	const description =
+		typeof snippet?.data?.text === "string" ? snippet.data.text.trim() : "";
+
 	return (
 		<>
-			<style>
-				{`	.code-previewer {
-						height: 0%;
-					}`}
-			</style>
 			{settings?.data?.maintenance === false ? (
-				<Suspense fallback={<Loading />}>
-					<Header title={snippet.data.title} />
+				<Suspense fallback={<PenSkeleton />}>
+					<Header
+						title={snippet.data.title}
+						description="Create and Share HTML code with your Peers!"
+					/>
 					<section className="py-5">
 						<div className="container">
 							{snippet.data.status === "published" ||
 							awtdSearchParams.isAdmin === "true" ? (
-								<div className="row">
-									<Globalcontent containerClasses={`col-lg-12`}>
-										<LiveCode
-											object={snippet?.data}
-											title={snippet?.data?.title}
-											MyHtml={snippet?.data?.code?.html}
-											MyCss={snippet?.data?.code?.css}
-											MyJs={snippet?.data?.code?.javascript}
-											hasId={true}
-											positionFixed={false}
-											isFull={false}
-										/>
-									</Globalcontent>
-								</div>
+								<>
+									<Pen object={snippet?.data} title={snippet?.data?.title} />
+									{description !== "" && (
+										<div className="card mt-4">
+											<div className="card-header">
+												About&nbsp;this&nbsp;pen
+											</div>
+											<div className="card-body">
+												<ParseHtml text={description} />
+											</div>
+										</div>
+									)}
+								</>
 							) : (
 								<p>Not visible</p>
 							)}

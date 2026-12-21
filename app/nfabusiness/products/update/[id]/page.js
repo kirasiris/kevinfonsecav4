@@ -20,7 +20,6 @@ const UpdateProduct = async ({ params, searchParams }) => {
 
 	const weapon = await getProduct(`/${awtdParams.id}`);
 
-	// Redirect if not charges enabled
 	!auth?.userStripeChargesEnabled && <OnboardingLink />;
 
 	return (

@@ -89,7 +89,6 @@ export const ISSUE_SIZES = [
 	{ id: "tiny", label: "XS" },
 ];
 
-// GitHub's default label colours.
 export const ISSUE_LABELS = [
 	{ id: "bug", label: "bug", color: "#d73a4a" },
 	{ id: "duplicate", label: "duplicate", color: "#cfd3d7" },

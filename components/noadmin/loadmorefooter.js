@@ -16,8 +16,6 @@ const LoadMoreFooter = ({
 	const sentinelRef = useRef(null);
 	const canAutoLoad = hasMore && !loading && !error && !paused;
 
-	// Re-created after every batch so a sentinel that is still on screen
-	// (short pages, tall monitors) keeps loading until it scrolls out of view.
 	useEffect(() => {
 		const target = sentinelRef.current;
 		if (!canAutoLoad || !target || typeof IntersectionObserver === "undefined")

@@ -4,11 +4,6 @@ import WaveSurfer from "wavesurfer.js";
 import { FaPlayCircle, FaPauseCircle, FaStop } from "react-icons/fa";
 import { GoMute, GoUnmute } from "react-icons/go";
 
-/*
- *
- * https://andreidobrinski.com/blog/implementing-an-audio-waveform-with-react-hooks-and-wavesurferjs/
- *
- */
 const formatTime = (seconds) => {
 	const minutes = Math.floor(seconds / 60);
 	const secondsRemainder = Math.round(seconds) % 60;
@@ -20,8 +15,6 @@ const Waveform = ({ src = "", styleGiven = {} }) => {
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [isMute, setIsMute] = useState(false);
 
-	// Refs instead of `#waveform-${id}` lookups: a feed renders many players and
-	// they all used the default id, so every one drew into the first container.
 	const containerRef = useRef(null);
 	const timeRef = useRef(null);
 	const durationRef = useRef(null);
@@ -45,7 +38,6 @@ const Waveform = ({ src = "", styleGiven = {} }) => {
 		});
 		wavesurferRef.current = wavesurfer;
 
-		// destroy() aborts a pending load; that rejection is expected.
 		wavesurfer.load(src).catch((err) => {
 			if (err?.name !== "AbortError") console.error(err);
 		});

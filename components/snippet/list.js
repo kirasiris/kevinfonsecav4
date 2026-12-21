@@ -1,13 +1,10 @@
 "use client";
 import { Suspense } from "react";
 import Single from "./single";
+import { PenCardSkeleton, PenGridSkeleton } from "./skeletons";
 import Sidebar from "@/layout/snippet/sidebar";
 import Globalcontent from "@/layout/content";
-import {
-	PostCardSkeleton,
-	PostCardsSkeleton,
-	skeletonCountOf,
-} from "@/components/global/publicskeletons";
+import { skeletonCountOf } from "@/components/global/publicskeletons";
 import {
 	StreamedFeatured,
 	StreamedPage,
@@ -19,38 +16,45 @@ const List = ({ featured = {}, objects = [], searchParams = {} }) => {
 			<div className="container">
 				<div className="row">
 					<Globalcontent>
-						{/* Featured list */}
-						<Suspense fallback={<PostCardSkeleton textLines={2} />}>
+						<Suspense
+							fallback={
+								<div className="row row-cols-1 g-4 mb-4">
+									<PenCardSkeleton fullWidth={true} />
+								</div>
+							}
+						>
 							<StreamedFeatured value={featured}>
-								{(data) =>
-									data.map((featured) => (
-										<Single
-											key={featured._id}
-											object={featured}
-											fullWidth={true}
-										/>
-									))
-								}
+								{(data) => (
+									<div className="row row-cols-1 g-4 mb-4">
+										{data.map((snippet) => (
+											<Single
+												key={snippet._id}
+												object={snippet}
+												fullWidth={true}
+											/>
+										))}
+									</div>
+								)}
 							</StreamedFeatured>
 						</Suspense>
-						{/* Blog list */}
-						<div className="row">
-							<Suspense
-								fallback={
-									<PostCardsSkeleton
-										count={skeletonCountOf(searchParams.limit)}
-										label="snippets"
-										textLines={2}
-									/>
-								}
-							>
-								<StreamedPage value={objects} searchParams={searchParams}>
-									{(data) =>
-										data.map((blog) => <Single key={blog._id} object={blog} />)
-									}
-								</StreamedPage>
-							</Suspense>
-						</div>
+						<Suspense
+							fallback={
+								<PenGridSkeleton
+									count={skeletonCountOf(searchParams.limit)}
+									label="snippets"
+								/>
+							}
+						>
+							<StreamedPage value={objects} searchParams={searchParams}>
+								{(data) => (
+									<div className="row row-cols-1 row-cols-md-2 g-4">
+										{data.map((snippet) => (
+											<Single key={snippet._id} object={snippet} />
+										))}
+									</div>
+								)}
+							</StreamedPage>
+						</Suspense>
 					</Globalcontent>
 					<Sidebar />
 				</div>

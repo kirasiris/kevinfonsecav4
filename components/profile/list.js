@@ -233,7 +233,6 @@ const List = ({
 
 	return (
 		<>
-			{/* Stories */}
 			{/* {stories?.data?.length > 0 && (
 							<div className="row mb-3">
 								{stories.data?.map((story) => (
@@ -242,7 +241,6 @@ const List = ({
 							</div>
 						)} */}
 			<Filter params={params} />
-			{/* Featured list */}
 			{featured?.data?.length > 0 && (
 				<>
 					<h2>Featured</h2>
@@ -269,7 +267,6 @@ const List = ({
 					))}
 				</>
 			)}
-			{/* Post timeline */}
 			{objects?.data?.length > 0 ? (
 				<>
 					<h2>Timeline</h2>

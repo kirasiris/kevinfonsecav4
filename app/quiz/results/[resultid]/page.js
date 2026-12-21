@@ -207,13 +207,11 @@ const QuizResultsRead = async ({ params, searchParams }) => {
 																{quizresult.data.chosen.map(
 																	(questions, index) => (
 																		<div key={questions.question._id}>
-																			{/* Question Title */}
 																			<li
 																				className={`list-group-item ${index}`}
 																			>
 																				{questions.question.title}
 
-																				{/* Iterate over the single object in questionanswers */}
 																				{Object.entries(
 																					questions.questionanswers[0],
 																				).map(([key, value]) => (
@@ -228,14 +226,12 @@ const QuizResultsRead = async ({ params, searchParams }) => {
 																										: ""
 																							}`}
 																						>
-																							{/* Render answer key and text */}
 																							{key}:&nbsp;{value.text}
 																						</li>
 																					</ul>
 																				))}
 																			</li>
 
-																			{/* Correct and Given Answers */}
 																			<li className="list-group-item text-bg-success">
 																				Correct&nbsp;answer:&nbsp;
 																				{questions.correctanswer}

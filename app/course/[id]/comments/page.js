@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Loading from "@/app/course/loading";
 import ErrorPage from "@/layout/errorpage";
 import { fetchurl } from "@/helpers/setTokenOnServer";
+// import List from "@/components/course/commentslist";
 import Jumbotron from "@/components/course/jumbotron";
 import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";

@@ -27,7 +27,6 @@ const List = ({
 							params.subcategory !== undefined && (
 								<CreateForumForm params={params} searchParams={searchParams} />
 							)} */}
-						{/* Featured list */}
 						<Suspense fallback={null}>
 							<StreamedFeatured value={featured}>
 								{(data) =>
@@ -41,7 +40,6 @@ const List = ({
 								}
 							</StreamedFeatured>
 						</Suspense>
-						{/* Blog list */}
 						<div className="row">
 							<Suspense
 								fallback={

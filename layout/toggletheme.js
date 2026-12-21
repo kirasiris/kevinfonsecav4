@@ -1,7 +1,5 @@
 "use client";
 
-// Both icons are always rendered; app.css shows the one matching the <body>
-// class that ThemeScript sets before paint, so the icon never flickers.
 const Toggletheme = () => {
 	const changeTheme = () => {
 		const color = document.body.classList.contains("dark-mode")

@@ -1,11 +1,11 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
 import Sidebar from "@/layout/snippet/sidebar";
+import { skeletonCountOf } from "@/components/global/publicskeletons";
 import {
-	PublicListPageSkeleton,
-	PublicReadPageSkeleton,
-	skeletonCountOf,
-} from "@/components/global/publicskeletons";
+	PenPageSkeleton,
+	SnippetsPageSkeleton,
+} from "@/components/snippet/skeletons";
 
 const LIST_ROUTES = ["category", "search"];
 
@@ -17,14 +17,16 @@ const Loading = () => {
 
 	if (!first || LIST_ROUTES.includes(first))
 		return (
-			<PublicListPageSkeleton
-				variant="snippets"
+			<SnippetsPageSkeleton
 				count={skeletonCountOf(limit)}
-				label="snippets"
 				sidebar={<Sidebar />}
 			/>
 		);
-	return <PublicReadPageSkeleton sidebar={false} image={false} />;
+
+	if (first === "full")
+		return <PenPageSkeleton editors={false} header={false} />;
+
+	return <PenPageSkeleton />;
 };
 
 export default Loading;

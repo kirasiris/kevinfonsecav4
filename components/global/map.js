@@ -2,8 +2,6 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useRef, useState } from "react";
 
-const RTL_TEXT_PLUGIN =
-	"https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-rtl-text/v0.2.3/mapbox-gl-rtl-text.js";
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
 const MAP_STYLES = [
@@ -66,10 +64,6 @@ const Map = ({ object = {}, height = 350, id = "mapbox" }) => {
 			if (typeof mapboxgl.supported === "function" && !mapboxgl.supported()) {
 				setUnsupported(true);
 				return;
-			}
-
-			if (mapboxgl.getRTLTextPluginStatus() === "unavailable") {
-				mapboxgl.setRTLTextPlugin(RTL_TEXT_PLUGIN, null, true);
 			}
 
 			const map = new mapboxgl.Map({

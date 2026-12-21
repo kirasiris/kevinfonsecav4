@@ -4,7 +4,6 @@ import Image from "next/image";
 import NothingFoundAlert from "@/layout/nothingfoundalert";
 
 const List = ({ auth = {}, objects = [] }) => {
-	// Build initials as a fallback when there's no avatar
 	const getInitials = (name = "") =>
 		name
 			.split(" ")

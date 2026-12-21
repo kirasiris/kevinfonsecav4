@@ -30,7 +30,6 @@ const Jumbotron = ({
 				},
 			);
 
-			// Reload entire page
 			window.location.reload();
 		} catch (err) {
 			// const error = err.response.data.message;
@@ -70,7 +69,6 @@ const Jumbotron = ({
 				},
 			);
 
-			// Redirect to stripe
 			const stripe = await loadStripe(
 				process.env.NEXT_PUBLIC_STRIPE_SECRET_KEY,
 			);
@@ -106,7 +104,6 @@ const Jumbotron = ({
 				"no-cache",
 			);
 
-			// Reload page
 			window.location.reload();
 		} catch (err) {
 			// const error = err.response.data.message;
@@ -137,11 +134,8 @@ const Jumbotron = ({
 					<div className="row my-5">
 						<div className="col-lg-8">
 							<div className="text-white">
-								{/* title */}
 								<h1 className="fw-bolder">{object.data.title}</h1>
-								{/* description */}
 								<p className="lead">{object.data.sub_title}</p>
-								{/* category */}
 								<p>
 									Category&nbsp;
 									<Link
@@ -170,14 +164,11 @@ const Jumbotron = ({
 										{object.data.sub_category}
 									</Link>
 								</p>
-								{/* author */}
 								<p>Created&nbsp;by&nbsp;{object.data.user.name}</p>
-								{/* updatedAt */}
 								<p>
 									Last&nbsp;updated&nbsp;
 									<LocalDate value={object.data.updatedAt} />
 								</p>
-								{/* price */}
 								<p className="fs-4 fw-bolder">
 									Price&nbsp;
 									{object.data.isFree
@@ -187,7 +178,6 @@ const Jumbotron = ({
 							</div>
 						</div>
 						<div className="col-lg-4">
-							{/* show video or image preview */}
 							{object?.data?.files?.avatar?.location?.secure_location.includes(
 								".mp4",
 							) ? (
@@ -209,10 +199,8 @@ const Jumbotron = ({
 									/>
 								</figure>
 							)}
-							{/* enroll button */}
 
 							{auth?.data?.isOnline ? (
-								// If free and not enrolled
 								(object?.data?.isFree && !enrollmentVerification?.success && (
 									<button
 										className="btn btn-dark btn-sm w-100 mb-3"
@@ -221,7 +209,6 @@ const Jumbotron = ({
 										Enroll for Free
 									</button>
 								)) ||
-								// If not free and not enrolled
 								(!object?.data?.isFree &&
 									!enrollmentVerification?.success &&
 									(auth.data.stripe.latestStripeCheckoutLink === null ||
@@ -249,7 +236,6 @@ const Jumbotron = ({
 											</button>
 										</div>
 									))) ||
-								// If free/not free and already enrolled
 								((object?.data?.isFree || !object?.data?.isFree) &&
 									enrollmentVerification?.success && (
 										<p className="bg-dark text-bg-dark rounded text-center m-0 p-2">

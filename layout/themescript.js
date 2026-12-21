@@ -1,6 +1,3 @@
-// Runs before the first paint (it must be the first child of <body>), so the
-// saved theme is on <body> before anything renders; Toggletheme's icon follows
-// that class through app.css. Earlier versions saved the misspelled "ligth-mode".
 const themeScript = `(function () {
 	var theme = "light-mode";
 	try {

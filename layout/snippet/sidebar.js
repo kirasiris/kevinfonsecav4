@@ -23,7 +23,6 @@ const Sidebar = ({}) => {
 
 	return (
 		<Globalsidebar>
-			{/* Search box */}
 			<div className="card mb-4">
 				<div className="card-header">Search</div>
 				<div className="card-body">

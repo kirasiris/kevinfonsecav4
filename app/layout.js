@@ -15,6 +15,7 @@ const RootLayout = async ({ children }) => {
 
 	return (
 		<html lang="en" data-scroll-behavior="smooth">
+			{/* HEAD SHOULD NEVER BE WITHIN LAYOUT FILE AS IT WILL ALWAYS TRY TO FETCH INFORMATION FROM ITSELF UNLESS CHILD PAGES USE THEIR OWN LAYOUT FILES WHICH ARE NOT BEING USED */}
 			<body suppressHydrationWarning>
 				<ThemeScript />
 				<Menu

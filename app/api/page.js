@@ -1,5 +1,6 @@
 import Header from "@/layout/header";
 import ErrorPage from "@/layout/errorpage";
+// import { fetchurl } from "@/helpers/setTokenOnServer";
 import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
@@ -9,8 +10,8 @@ export async function generateMetadata() {
 	return buildMetadata({
 		title: `${settings?.data?.title} - API`,
 		description: `Learn how to programatically communicate with my DB!`,
-		favicon: settings.data.favicon,
-		postImage: settings.data.showcase_image,
+		favicon: settings?.data?.favicon?.location?.secure_location,
+		postImage: settings?.data?.showcase_image?.location?.secure_location,
 		imageWidth: "800",
 		imageHeight: "450",
 		videoWidth: "",

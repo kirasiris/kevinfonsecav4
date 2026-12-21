@@ -61,8 +61,6 @@ const ValidateTwoFactorAuthenticationForm = () => {
 
 		if (!failure) {
 			try {
-				// Else continue,
-				// furthermore, setAuthTokenOnServer needs to be prior to setUserOnServer
 				await setAuthTokenOnServer(res?.token);
 
 				const loadUser = await safeFetch(`/auth/me`, "GET", "default");

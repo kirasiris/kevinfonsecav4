@@ -3,11 +3,6 @@ import Image from "next/image";
 import { FaFilePdf, FaFileVideo } from "react-icons/fa";
 
 const AdminFeaturedImage = ({ avatar = "", avatarFormat = "image" }) => {
-	/*
-	 *
-	 * ANY OBJECT
-	 *
-	 */
 	const anyObj = () => {
 		return (
 			<figure>
@@ -26,11 +21,6 @@ const AdminFeaturedImage = ({ avatar = "", avatarFormat = "image" }) => {
 			</figure>
 		);
 	};
-	/*
-	 *
-	 * IMAGE OBJECT
-	 *
-	 */
 	const imgObj = () => {
 		return (
 			<figure>
@@ -49,11 +39,6 @@ const AdminFeaturedImage = ({ avatar = "", avatarFormat = "image" }) => {
 			</figure>
 		);
 	};
-	/*
-	 *
-	 * PDF OBJECT
-	 *
-	 */
 	const pdfObj = () => {
 		return (
 			<figure>
@@ -61,11 +46,6 @@ const AdminFeaturedImage = ({ avatar = "", avatarFormat = "image" }) => {
 			</figure>
 		);
 	};
-	/*
-	 *
-	 * VIDEO OBJECT
-	 *
-	 */
 	const vidObj = () => {
 		return (
 			<figure>
@@ -73,11 +53,6 @@ const AdminFeaturedImage = ({ avatar = "", avatarFormat = "image" }) => {
 			</figure>
 		);
 	};
-	/*
-	 *
-	 * AUDIO OBJECT
-	 *
-	 */
 	const audObj = () => {
 		return (
 			<figure>

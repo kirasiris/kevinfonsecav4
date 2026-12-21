@@ -11,8 +11,6 @@ async function getFflStatus() {
 	return res instanceof Error ? { status: "error", message: res.message } : res;
 }
 
-// The import itself runs in the browser: the ATF download is ~11MB and the API
-// takes it in 100kb chunks, so the file never passes through this page.
 const AdminFflsIndex = async () => {
 	const status = getFflStatus();
 

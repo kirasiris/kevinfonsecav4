@@ -52,38 +52,28 @@ const UpdateSettingForm = ({ token = {}, auth = {}, object = {} }) => {
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
 
-	// FormButtons reads useFormStatus, which only tracks `action` forms, so this
-	// onSubmit form has to hand it the pending state itself.
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [isLeaving, startLeaving] = useTransition();
 	const [error, setError] = useState("");
 
 	const settingsId = object?.data?._id;
 
-	// Prefilled synchronously so populated refs never flash an empty input
 	const [files, setFiles] = useState(() => hydrateFields(object?.data));
 
-	// Every field on this form is an image, so the browser only lists images.
 	const fileBrowser = useFileBrowser({ formatType: "image" });
 	const [fileTarget, setFileTarget] = useState("");
 
-	/* ---- Prefill from the DB record ---------------------------------------- */
-
-	// Re-seed the controlled inputs if the record arrives (or changes) after mount
 	useEffect(() => {
 		if (!object?.data) return;
 		setFiles(hydrateFields(object.data));
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [settingsId]);
 
-	/* ---- File manager ------------------------------------------------------ */
-
 	const openFileManager = (target) => {
 		setFileTarget(target);
 		fileBrowser.openFileManager();
 	};
 
-	// Takes the item directly so double-click doesn't read a stale selection.
 	const applyFile = (item) => {
 		if (!item || !fileTarget) return;
 		setFiles((prev) => ({
@@ -132,8 +122,6 @@ const UpdateSettingForm = ({ token = {}, auth = {}, object = {} }) => {
 
 		const formData = new FormData(form);
 
-		// favicon, logo and showcase_image are ObjectId paths, so "" fails the
-		// cast: an empty field is left out, or sent as null to clear a saved file.
 		const fileId = (field) =>
 			formData.get(field + "Id") ||
 			(normalizeFileValue(object?.data?.[field]).id ? null : undefined);

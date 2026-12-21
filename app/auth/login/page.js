@@ -1,10 +1,3 @@
-/**
- *
- * LOGIN PAGE IS THE ONLY THAT SHOULD NOT BE BLOCKED BY MAINTENANCE
- * ADMIN SHOULD BE ABLE TO ACCESS TO IT TO DISABLE IT ONCE MAINTENANCE HAS BEEN DONE OR WHILE ITS TAKING PLACE
- *
- *
- */
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import Globalcontent from "@/layout/content";
@@ -39,7 +32,6 @@ export async function generateMetadata() {
 const Login = async ({ params, searchParams }) => {
 	const { auth, settings } = await getGlobalData();
 
-	// Redirect if user is logged in
 	auth?.data?.isOnline && redirect(`/`);
 
 	return (

@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import Loading from "@/app/snippet/loading";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import LiveCode from "@/components/noadmin/snippets/livecode";
 import ErrorPage from "@/layout/errorpage";
+import Pen from "@/components/snippet/pen";
+import { PenSkeleton } from "@/components/snippet/skeletons";
 import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 
@@ -46,7 +46,6 @@ const SnippetRead = async ({ params, searchParams }) => {
 
 	const { settings } = await getGlobalData();
 
-
 	const getSnippetsData = getSnippet(`/${awtdParams.id}`);
 
 	const [snippet] = await Promise.all([getSnippetsData]);
@@ -62,27 +61,17 @@ const SnippetRead = async ({ params, searchParams }) => {
 					body {
 						margin: auto;
 					}
-
-					.code-previewer {
-						margin-top: 0px;
-						height: 100vh;
-						margin-bottom: -8px;
-					}
 				`}
 			</style>
 			{settings?.data?.maintenance === false ? (
-				<Suspense fallback={<Loading />}>
+				<Suspense fallback={<PenSkeleton editors={false} />}>
 					{snippet.data.status === "published" ||
 					awtdSearchParams.isAdmin === "true" ? (
-						<LiveCode
+						<Pen
 							object={snippet?.data}
 							title={snippet?.data?.title}
-							MyHtml={snippet?.data?.code?.html}
-							MyCss={snippet?.data?.code?.css}
-							MyJs={snippet?.data?.code?.javascript}
-							hasId={false}
-							positionFixed={false}
-							isFull={true}
+							resultHeight="calc(100vh - 4.25rem)"
+							full={true}
 						/>
 					) : (
 						<p>Not visible</p>

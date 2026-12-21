@@ -20,7 +20,6 @@ const UpdateMembership = async ({ params, searchParams }) => {
 
 	const membership = await getMembership(`/${awtdParams.id}`);
 
-	// Redirect if not charges enabled
 	!auth?.userStripeChargesEnabled && <OnboardingLink />;
 
 	return (

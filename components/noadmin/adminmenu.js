@@ -13,7 +13,6 @@ const AdminMenu = ({ auth = {}, settings = {} }) => {
 
 	return (
 		<>
-			{/* Logo/Brand */}
 			<div className="d-flex align-items-center gap-2 p-3 border-bottom">
 				<div
 					className="text-white d-flex align-items-center justify-content-center"
@@ -32,7 +31,6 @@ const AdminMenu = ({ auth = {}, settings = {} }) => {
 					<small>Dashboard</small>
 				</div>
 			</div>
-			{/* Navigation */}
 			<div className="py-3">
 				<small className="text-uppercase fw-semibold px-3">Navigation</small>
 				<nav className="nav flex-column mt-2">

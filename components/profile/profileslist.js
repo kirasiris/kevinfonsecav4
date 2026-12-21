@@ -14,7 +14,6 @@ const List = ({ objects = [], searchParams = {} }) => {
 			<div className="container">
 				<div className="row">
 					<Globalcontent containerClasses="col-lg-12">
-						{/* User list */}
 						<div className="row">
 							<Suspense
 								fallback={

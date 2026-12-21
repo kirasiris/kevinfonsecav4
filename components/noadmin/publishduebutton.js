@@ -5,7 +5,6 @@ import Link from "next/link";
 import { toast } from "react-toastify";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 
-// Pass `models={['Blog']}` to limit it to specific models; omit for all.
 const PublishDueButton = ({ models }) => {
 	const router = useRouter();
 

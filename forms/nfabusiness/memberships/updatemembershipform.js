@@ -36,7 +36,6 @@ const UpdateMembershipForm = ({ token = {}, auth = {}, object = {} }) => {
 				interval_count: formData.get("interval_count"),
 			},
 			isFree: formData.get("isFree"),
-			// price: formData.get("price"), // Price is not need on here as Stripe does not let you update prices
 			active: formData.get("active"), // Needed for Stripe
 			tax_behavior: formData.get("tax_behavior"),
 			statement_descriptor: formData.get("statement_descriptor"),

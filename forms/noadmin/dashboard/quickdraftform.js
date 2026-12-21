@@ -246,9 +246,6 @@ function CategoryField({
 	);
 	const tree = useMemo(() => flattenCategoryTree(list), [list]);
 
-	// Selection is controlled so a newly created category can be selected for the
-	// user. The seed is keyed by its ids, because `category` is often a fresh
-	// object on every parent render.
 	const defaults = toIdList(category);
 	const defaultsKey = defaults.join(",");
 	const defaultsRef = useRef(defaults);
@@ -270,9 +267,6 @@ function CategoryField({
 	const [createError, setCreateError] = useState("");
 	const [createNotice, setCreateNotice] = useState("");
 
-	// A native reset runs right after the "reset" event and would overwrite the
-	// controlled <select>, so restore state on the next task instead. New
-	// categories stay in the list because they already exist in the DB.
 	useEffect(() => {
 		const form = wrapperRef.current?.closest("form");
 		if (!form) return;
@@ -312,8 +306,6 @@ function CategoryField({
 		setCreateNotice("");
 	};
 
-	// Focus once the panel exists; an effect avoids reaching for a node that
-	// hasn't mounted yet.
 	useEffect(() => {
 		if (showAdd) titleInputRef.current?.focus();
 	}, [showAdd]);
@@ -353,7 +345,6 @@ function CategoryField({
 		try {
 			const body = {
 				title,
-				// The model requires `text`; fall back to the title when no description is given.
 				text: newDescription.trim() || title,
 				mentions: [],
 				tags: [],
@@ -414,7 +405,6 @@ function CategoryField({
 		}
 	};
 
-	// The panel lives inside the parent <form>, so Enter must not submit it.
 	const onTitleKeyDown = (e) => {
 		if (e.key !== "Enter") return;
 		e.preventDefault();
@@ -467,8 +457,6 @@ function CategoryField({
 						Add new category
 					</button>
 
-					{/* No `name` on these fields and no native `required`, so they never
-					    leak into or block the parent form's submit. */}
 					{showAdd && (
 						<div id={panelId} className="border rounded p-3 mt-1">
 							<label htmlFor={titleId} className="form-label">

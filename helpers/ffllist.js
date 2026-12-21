@@ -1,29 +1,9 @@
-// Reading the ATF "Listing of Federal Firearms Licensees" in the browser, so
-// /noadmin/ffls can run the same import scripts/importFflList.js runs from a
-// terminal.
-//
-// The complete file is ~11MB over ~77,000 rows and express.json() on the API
-// caps a body at 100kb, so the download is cut into chunks here and posted one
-// at a time. Chunks travel as base64 because the xss() middleware would
-// otherwise rewrite the "&" in a business name and delete anything shaped like
-// a tag before the importer ever sees it.
-//
-// Three things about the published file drive the code below:
-//   1. The header row can carry a UTF-8 BOM and older files are Windows-1252.
-//   2. Names are quoted and hold commas: "HERNANDEZ-MUNOZ, GILBERTO".
-//   3. A quoted field may hold a newline, so lines cannot be split on \n.
-
-// Raw list text per request, before base64 grows it by a third. 60000 lands
-// near 80kb on the wire, under the 100kb the API accepts.
 export const FFL_CHUNK_BYTES = 60000;
 
-// Below this a file is a single state list or a truncated download, and
-// pruning against it would delete every other licensee.
 export const FULL_LIST_MINIMUM = 50000;
 
 const encoder = new TextEncoder();
 
-// How many bytes a line takes on the wire, without allocating a copy of it.
 const utf8Length = (value) => {
 	let bytes = 0;
 	for (let index = 0; index < value.length; index += 1) {
@@ -31,7 +11,6 @@ const utf8Length = (value) => {
 		if (code < 0x80) bytes += 1;
 		else if (code < 0x800) bytes += 2;
 		else if (code >= 0xd800 && code <= 0xdbff) {
-			// A surrogate pair is one 4 byte character.
 			bytes += 4;
 			index += 1;
 		} else bytes += 3;
@@ -39,11 +18,6 @@ const utf8Length = (value) => {
 	return bytes;
 };
 
-/**
- * UTF-8 with or without a BOM, else Windows-1252 so accented names survive.
- * Decoding here rather than on the API means the bytes that go up are always
- * UTF-8, whatever the download was.
- */
 export const decodeFflBytes = (bytes) => {
 	const body =
 		bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
@@ -59,10 +33,6 @@ export const decodeFflBytes = (bytes) => {
 	}
 };
 
-/**
- * Catches the file people pick by mistake before a couple hundred requests go
- * out, and says which one it is.
- */
 export const describeWrongFile = (bytes) => {
 	if (!bytes || bytes.length === 0) return "the file is empty";
 
@@ -80,9 +50,6 @@ export const describeWrongFile = (bytes) => {
 	return null;
 };
 
-/**
- * Tab for the current MMYY-ffl-list_complete.txt, comma for the csv exports.
- */
 export const detectDelimiter = (text = "") => {
 	const firstLine = `${text}`.split(/\r?\n/, 1)[0] || "";
 	const tabs = (firstLine.match(/\t/g) || []).length;
@@ -92,10 +59,6 @@ export const detectDelimiter = (text = "") => {
 	return tabs > 0 ? "\t" : ",";
 };
 
-/**
- * Yields one logical line at a time. A quoted field may hold a newline, so the
- * quote state has to be tracked here rather than splitting on \n.
- */
 export function* iterateFflLines(text = "") {
 	let line = "";
 	let quoted = false;
@@ -125,7 +88,6 @@ export function* iterateFflLines(text = "") {
 export const currentListMonth = (date = new Date()) =>
 	`${date.getUTCFullYear()}-${`${date.getUTCMonth() + 1}`.padStart(2, "0")}`;
 
-/** 1226-ffl-list_complete.txt is the December 2026 list. */
 export const listMonthFromFileName = (name = "") => {
 	const match = `${name}`.match(
 		/(?:^|[^0-9])(0[1-9]|1[0-2])(\d{2})[^0-9]*ffl/i,
@@ -137,12 +99,6 @@ export const listMonthFromFileName = (name = "") => {
 export const isListMonth = (value) =>
 	/^\d{4}-(0[1-9]|1[0-2])$/.test(`${value}`.trim());
 
-/**
- * Cuts the list into chunks the API will accept. Every chunk is sent with the
- * header line, so the API maps the columns itself rather than trusting the
- * browser to have read them the same way, and with the number of rows already
- * sent, so a skipped row is reported by its line in the download.
- */
 export const buildFflChunks = (text, { chunkBytes = FFL_CHUNK_BYTES } = {}) => {
 	const size = Math.max(Number(chunkBytes) || FFL_CHUNK_BYTES, 1000);
 	const delimiter = detectDelimiter(text);
@@ -175,11 +131,9 @@ export const buildFflChunks = (text, { chunkBytes = FFL_CHUNK_BYTES } = {}) => {
 	return { header: first.value, delimiter, chunks, rows };
 };
 
-/** The chunk as base64, which is the only form the xss() middleware leaves alone. */
 export const encodeFflChunk = (text) => {
 	const bytes = encoder.encode(text);
 	let binary = "";
-	// String.fromCharCode blows the call stack somewhere above 100k arguments.
 	for (let index = 0; index < bytes.length; index += 0x8000) {
 		binary += String.fromCharCode.apply(
 			null,

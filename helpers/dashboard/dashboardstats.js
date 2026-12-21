@@ -17,7 +17,6 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC",
 });
 
-// fetchurl resolves (never rejects) with the error on failure, so check `success`.
 export const getItems = (res) =>
 	res?.success && Array.isArray(res.data) ? res.data : [];
 
@@ -71,8 +70,6 @@ export const monthlySeries = (items, months, field = "createdAt") => {
 	return months.map((m) => counts.get(m.key) || 0);
 };
 
-// Event `day` values are inconsistent in the API ("2026-09-06", "2026-10-1",
-// "03/05/2025"), so normalise the known shapes to UTC before falling back.
 export const parseEventDate = (event) => {
 	const raw = event.fullCalendarDateFormat || event.day;
 	if (!raw) return null;
@@ -148,8 +145,6 @@ export const summarizeTypes = (items, limit = 3) =>
 		.map(([type, n]) => `${n} ${type}${n === 1 ? "" : "s"}`)
 		.join(" · ");
 
-// Shared by the admin and NFA Business dashboards so both read the
-// weaponacquisitionsdisposals collection identically.
 export const buildTransferStats = (transfers, now = new Date()) => {
 	const firstReceipt = earliestDate([
 		transfers.map((t) => ({ createdAt: t.receiptdate || t.createdAt })),

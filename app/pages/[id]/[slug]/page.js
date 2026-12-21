@@ -57,18 +57,6 @@ const PageRead = async ({ params, searchParams }) => {
 
 	const [page] = await Promise.all([getPagesData]);
 
-	// Draft It
-
-	// Publish It
-
-	// Trash It
-
-	// Schedule It
-
-	// Handle Trash All
-
-	// Handle Delete All
-
 	return (
 		<>
 			{settings?.data?.maintenance === false ? (

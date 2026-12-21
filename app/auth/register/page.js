@@ -33,7 +33,6 @@ export async function generateMetadata() {
 const Register = async ({ params, searchParams }) => {
 	const { auth, settings } = await getGlobalData();
 
-	// Redirect if user is logged in
 	auth?.data?.isOnline && redirect(`/`);
 
 	return (

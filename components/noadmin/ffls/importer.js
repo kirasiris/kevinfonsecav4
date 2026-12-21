@@ -16,10 +16,6 @@ import {
 	listMonthFromFileName,
 } from "@/helpers/ffllist";
 
-// ATF blocks scripted downloads, so the list is downloaded in a browser and
-// handed to this page. Everything else matches scripts/importFflList.js: the
-// file goes up in chunks, every row is upserted on its license key so a chunk
-// can be replayed, and the licensees missing from the month are pruned last.
 const IMPORT_ENDPOINT = "/noadmin/ffls/import";
 const PRUNE_ENDPOINT = "/noadmin/ffls/prune";
 const ATF_DOWNLOAD =
@@ -51,8 +47,6 @@ const FflImporter = () => {
 	const percent =
 		run?.chunks > 0 ? Math.round(((run.sent || 0) / run.chunks) * 100) : 0;
 
-	// A reload in the middle of an import leaves the collection holding half of
-	// one month and half of another, which is exactly what prune refuses later.
 	useEffect(() => {
 		if (!running) return undefined;
 		const warn = (event) => {
@@ -145,7 +139,6 @@ const FflImporter = () => {
 				return;
 			}
 
-			// Let the reading state paint before parsing 11MB blocks the thread.
 			await wait(0);
 
 			const { header, delimiter, chunks, rows } = buildFflChunks(

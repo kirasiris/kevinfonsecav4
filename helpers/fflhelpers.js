@@ -1,11 +1,3 @@
-// Reading a Federal Firearms License number: 1-23-456-78-9A-12345
-//   1    region        1 digit
-//   23   district      2 digits
-//   456  county (FIPS) 3 digits
-//   78   license type  2 digits
-//   9A   expiration    last digit of the year + a month letter
-//   12345 sequence     5 digits
-// The month letters run A to M and skip I, so A is January and M is December.
 export const FFL_MONTH_LETTERS = "ABCDEFGHJKLM";
 
 export const FFL_LICENSE_TYPES = {
@@ -20,8 +12,6 @@ export const FFL_LICENSE_TYPES = {
 	11: "Importer of Destructive Devices",
 };
 
-// Types that can hold a Special Occupational Tax stamp and therefore handle
-// NFA items. 03 collectors and 06 ammunition makers cannot.
 export const NFA_LICENSE_TYPES = new Set([
 	"01",
 	"02",
@@ -52,8 +42,6 @@ const MONTH_NAMES = [
 	"December",
 ];
 
-// A license runs for three years, so a single year digit is unambiguous once
-// it is resolved inside a window of six years back and three years forward.
 const resolveYear = (digit, today) => {
 	const thisYear = today.getFullYear();
 	let year = thisYear - (thisYear % 10) + digit;
@@ -62,10 +50,6 @@ const resolveYear = (digit, today) => {
 	return year;
 };
 
-/**
- * Reads the expiration code ("9F") into a month, a year and the last day the
- * license is valid. ATF licenses run through the end of the month shown.
- */
 export const parseFflExpiration = (code = "", today = new Date()) => {
 	const match = `${code}`.toUpperCase().match(/^(\d)([A-M])$/);
 	if (!match) return null;
@@ -89,11 +73,6 @@ export const parseFflExpiration = (code = "", today = new Date()) => {
 	};
 };
 
-/**
- * Pulls a license number out of free text. The A&D field holds either a name
- * and address or a name and a license number, so anything without a license
- * shaped match simply returns null.
- */
 export const findFflNumber = (text = "", today = new Date()) => {
 	const match = `${text}`.match(FFL_PATTERN);
 	if (!match) return null;
@@ -134,17 +113,6 @@ const onDate = (value) => {
 const writtenDate = (date) =>
 	`${MONTH_NAMES[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 
-/**
- * What to say about the license number written on an A&D entry.
- *
- * The number carries the expiration the license had the day it was copied
- * into the book, so an entry from a few years back almost always reads
- * "expired" today. What makes an entry wrong is a license that had already
- * run out when the firearm changed hands, which is why `transferredOn` (the
- * receipt date) decides between the two. A license that lapsed afterwards is
- * only worth a note, and `record` (the licensee as the imported ATF list has
- * them) is what says whether they simply renewed.
- */
 export const fflExpirationNotice = (
 	license,
 	{ transferredOn = null, record = null } = {},
@@ -196,9 +164,6 @@ export const fflExpirationNotice = (
 	};
 };
 
-/**
- * One line a human can read: "Type 07 - Manufacturer... expires June 2027".
- */
 export const describeFflNumber = (license) => {
 	if (!license) return "";
 	const parts = [
@@ -215,8 +180,6 @@ export const describeFflNumber = (license) => {
 	return parts.join(" - ");
 };
 
-// The ATF download and a hand written API can disagree on field names, so read
-// whichever of them is present.
 const pick = (record, keys) => {
 	for (const key of keys) {
 		const value = record?.[key];
@@ -226,10 +189,6 @@ const pick = (record, keys) => {
 	return "";
 };
 
-/**
- * Normalizes one licensee record from the ATF list into the fields the UI
- * shows, whether it arrives camelCased or with the ATF column names.
- */
 export const normalizeFflRecord = (record = {}) => {
 	const data =
 		record?.data && !Array.isArray(record.data) ? record.data : record;
@@ -238,10 +197,6 @@ export const normalizeFflRecord = (record = {}) => {
 	const state = pick(data, ["premiseState", "PREMISE_STATE", "state"]);
 	const zip = pick(data, ["premiseZipCode", "PREMISE_ZIP_CODE", "zipCode"]);
 
-	// The API answers the lookup on the license key, which leaves the
-	// expiration out, so a number copied from an old 4473 still finds the
-	// licensee. expirationMatches is how it says the two disagree, and a
-	// licensee who is current under a different code has simply renewed.
 	const expired = typeof data.expired === "boolean" ? data.expired : null;
 	const expirationMatches =
 		typeof data.expirationMatches === "boolean" ? data.expirationMatches : null;

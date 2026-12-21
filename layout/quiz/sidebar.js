@@ -91,7 +91,6 @@ const Sidebar = ({ categories = [] }) => {
 
 	return (
 		<Globalsidebar>
-			{/* Search box */}
 			<div className="card mb-4">
 				<div className="card-header">Search</div>
 				<div className="card-body">
@@ -122,7 +121,6 @@ const Sidebar = ({ categories = [] }) => {
 					</form>
 				</div>
 			</div>
-			{/* Categories box */}
 			<Suspense fallback={<SidebarCardSkeleton title="Categories" />}>
 				<CategoriesCard categories={categories} />
 			</Suspense>

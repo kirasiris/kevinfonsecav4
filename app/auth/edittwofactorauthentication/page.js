@@ -160,6 +160,10 @@ const UpdateTwoFactorAuthentication = async ({ params, searchParams }) => {
 											)}
 										<UpdateTwoFactorAuthenticationForm
 											enabled={Boolean(auth?.data?.twoFactorTokenEnabled)}
+											pendingVerification={
+												!auth?.data?.twoFactorTokenEnabled &&
+												Boolean(auth?.data?.twoFactorToken?.otpauth_url)
+											}
 										/>
 									</div>
 								</div>

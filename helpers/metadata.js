@@ -74,7 +74,7 @@ export function buildMetadata({
 					...(filled(imageWidth) ? { width: Number(imageWidth) } : {}),
 					...(filled(imageHeight) ? { height: Number(imageHeight) } : {}),
 				},
-			]
+		  ]
 		: undefined;
 
 	const metadata = {
@@ -86,7 +86,7 @@ export function buildMetadata({
 						languages: Object.fromEntries(
 							localeList.map((locale) => [locale, `${SITE_URL}/${locale}`]),
 						),
-					}
+				  }
 				: {}),
 		},
 		openGraph: {
@@ -104,7 +104,7 @@ export function buildMetadata({
 						...(filled(category) ? { section: category } : {}),
 						...(filled(createdAt) ? { publishedTime: `${createdAt}` } : {}),
 						...(filled(updatedAt) ? { modifiedTime: `${updatedAt}` } : {}),
-					}
+				  }
 				: {}),
 		},
 		twitter: {

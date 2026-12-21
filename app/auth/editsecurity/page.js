@@ -124,6 +124,7 @@ const UpdatePasswords = async ({ params, searchParams }) => {
 										/>
 										<List
 											objects={auth?.data?.emails}
+											primaryEmail={auth?.data?.email}
 											handleIsPrimary={setPrimaryEmail}
 											handleRemoveEmail={removeEmail}
 										/>

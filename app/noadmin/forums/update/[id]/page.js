@@ -19,9 +19,6 @@ const UpdateForum = async ({ params, searchParams }) => {
 
 	const forum = await getForum(`/${awtdParams.id}`);
 
-	// FILES
-	// CATEGORIES
-
 	return (
 		<div className="container-fluid px-0">
 			<UpdateForumForm token={token} auth={auth} object={forum} />

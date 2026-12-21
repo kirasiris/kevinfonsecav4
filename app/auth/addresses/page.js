@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { fetchurl } from "@/helpers/setTokenOnServer";
+import { forceQuery, isFailure } from "@/helpers/filemanagerhelpers";
 import Sidebar from "@/layout/auth/sidebar";
 import Globalcontent from "@/layout/content";
 import Loading from "@/app/blog/loading";
 import { buildMetadata } from "@/helpers/metadata";
 import { getGlobalData } from "@/helpers/globalData";
 import ErrorPage from "@/layout/errorpage";
+import DeleteAllModal from "@/components/global/deleteallmodal";
 import List from "@/components/auth/addresses/list";
 
 async function getAddresses(params) {
@@ -50,11 +52,14 @@ const AddressesPage = async ({ params, searchParams }) => {
 
 	const addresses = await getAddresses(`?user=${auth?.data?._id}`);
 
-	const removeAddress = async (id) => {
+	const objects = Array.isArray(addresses?.data) ? addresses.data : [];
+	const primaryAddress = objects.find((address) => address?.isPrimary === true);
+
+	const removeAddress = async (id, sId, options) => {
 		"use server";
 		// const rawFormData = {}
-		await fetchurl(
-			`/protected/addresses/${id}/permanently`,
+		const res = await fetchurl(
+			`/protected/addresses/${id}/permanently${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 			{},
@@ -63,7 +68,31 @@ const AddressesPage = async ({ params, searchParams }) => {
 			false,
 		);
 
+		if (isFailure(res)) return res;
+
 		revalidatePath(`/auth/addresses`);
+
+		return res;
+	};
+
+	const removeAllAddresses = async () => {
+		"use server";
+		// const rawFormData = {}
+		const res = await fetchurl(
+			`/protected/addresses/deleteall/permanently`,
+			"DELETE",
+			"no-cache",
+			{},
+			undefined,
+			false,
+			false,
+		);
+
+		if (isFailure(res)) return res;
+
+		revalidatePath(`/auth/addresses`);
+
+		return res;
 	};
 
 	const setPrimaryAddress = async (id) => {
@@ -108,6 +137,14 @@ const AddressesPage = async ({ params, searchParams }) => {
 												>
 													Add&nbsp;Address
 												</Link>
+												<DeleteAllModal
+													action={removeAllAddresses}
+													classList="btn-danger"
+													text="Delete&nbsp;all"
+													message="Every address on your account will be deleted permanently."
+													disabled={objects.length === 0}
+													allowForce={false}
+												/>
 											</div>
 										</div>
 									</div>
@@ -118,18 +155,18 @@ const AddressesPage = async ({ params, searchParams }) => {
 										<input
 											id="address"
 											name="address"
-											defaultValue={
-												addresses?.data?.filter(
-													(address) => address.isPrimary === true,
-												)[0].address
-											}
+											defaultValue={primaryAddress?.address || ""}
 											type="text"
 											className="form-control mb-3"
 											disabled
-											placeholder="John Doe"
+											placeholder={
+												objects.length === 0
+													? "You have no addresses yet"
+													: "None of your addresses is primary yet"
+											}
 										/>
 										<List
-											objects={addresses?.data}
+											objects={objects}
 											handleIsPrimary={setPrimaryAddress}
 											handleRemoveAddress={removeAddress}
 										/>

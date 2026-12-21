@@ -78,7 +78,6 @@ const VideoRead = async ({ params, searchParams }) => {
 
 	const { auth, settings } = await getGlobalData();
 
-	// Redirect if user is not loggedIn
 	(auth?.error?.statusCode === 401 || !auth?.data?.isOnline) &&
 		redirect(
 			`/auth/login?returnpage=/course/${awtdParams.id}/${awtdParams.category}/${awtdParams.subcategory}/${awtdParams.slug}/video/${awtdParams.videoid}`,
@@ -89,7 +88,6 @@ const VideoRead = async ({ params, searchParams }) => {
 		`?resourceId=${awtdParams.id}&sort=orderingNumber&onModel=Course`,
 	);
 
-	// Verify if user is enrolled (it means if course is not free, user should have paid and/or enrolled already)
 	const verifyUserEnrollment = getCourseStudents(
 		`?user=${
 			auth?.data ? auth.data?._id : process.env.NEXT_PUBLIC_ADMIN_ACCOUNT_ID
@@ -106,8 +104,6 @@ const VideoRead = async ({ params, searchParams }) => {
 		getVideosData,
 	]);
 
-	// If course is free or not free and otherwise enrolled, let user access to video.
-	// If not, then redirect user to course overview page
 	(course?.data?.isFree ||
 		(!course?.data?.isFree && !verifyAuthEnrollment?.success)) &&
 		redirect(

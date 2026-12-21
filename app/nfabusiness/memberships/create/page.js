@@ -6,11 +6,9 @@ import OnboardingLink from "@/components/nfabusiness/onboardinglink";
 import CreateMembershipForm from "@/forms/nfabusiness/memberships/createmembershipform";
 
 const CreateMembership = async ({ params, searchParams }) => {
-
 	const token = await getAuthTokenOnServer();
 	const auth = await getUserOnServer();
 
-	// Redirect if not charges enabled
 	!auth?.userStripeChargesEnabled && <OnboardingLink />;
 
 	return (

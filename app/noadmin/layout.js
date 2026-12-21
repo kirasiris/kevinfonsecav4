@@ -38,7 +38,6 @@ export default async function AdminLayout({ children }) {
 	(auth?.error?.statusCode === 401 || !auth?.data?.isOnline) &&
 		redirect(`/auth/login`);
 
-	// Redirec if not founder
 	auth?.data?.isOnline &&
 		!auth?.data?.role?.includes("founder") &&
 		redirect(`/`);
@@ -46,7 +45,6 @@ export default async function AdminLayout({ children }) {
 	return (
 		<Suspense fallback={<Loading />}>
 			<div className="admin-header border-top p-3 d-flex align-items-center gap-3">
-				{/* Mobile menu button - visible on smaller screens */}
 				<button
 					className="btn btn-light d-lg-none"
 					type="button"
@@ -61,11 +59,9 @@ export default async function AdminLayout({ children }) {
 				<PublishDueButton />
 			</div>
 			<div className="d-flex" style={{ minWidth: 0 }}>
-				{/* Desktop Sidebar - visible on lg and up */}
 				<aside className="admin-sidebar border-end d-none d-lg-flex flex-column">
 					<AdminMenu auth={auth} settings={settings} />
 				</aside>
-				{/* Smaller Device Sidebar */}
 				<div
 					className="bg-dark text-bg-dark offcanvas offcanvas-start"
 					tabIndex={-1}

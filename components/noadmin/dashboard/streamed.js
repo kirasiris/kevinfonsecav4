@@ -1,6 +1,3 @@
-// Server components: import these from server pages only. `data` is a promise
-// or an object of promises; `children`, `text` and `subtext` are functions that
-// receive it resolved.
 import { Suspense } from "react";
 import DynamicCard from "@/components/noadmin/dynamiccard";
 import Panel from "@/components/noadmin/dashboard/panel";

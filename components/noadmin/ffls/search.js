@@ -4,10 +4,6 @@ import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import { Pagination, useIsMounted } from "@/components/global/filemanagerui";
 import { FFL_LICENSE_TYPES, normalizeFflRecord } from "@/helpers/fflhelpers";
 
-// The same imported list the A&D form checks a number against, read the other
-// way round: by name, city or state, for the book entries that carry only a
-// dealer's name. The API answers 503 until a month has been imported, so an
-// empty collection never reads as "this dealer is not licensed".
 const SEARCH_ENDPOINT = "/global/ffls/search";
 const PER_PAGE = 10;
 const MINIMUM = 2;
@@ -15,7 +11,6 @@ const MINIMUM = 2;
 const NOT_IMPORTED = /has not been imported/i;
 const EZ_CHECK = "https://fflezcheck.atf.gov/FFLEzCheck/";
 
-// "10" and "11" are integer-like keys, so Object.entries puts them first.
 const LICENSE_TYPES = Object.entries(FFL_LICENSE_TYPES).sort(([a], [b]) =>
 	a.localeCompare(b),
 );
@@ -59,8 +54,6 @@ const FflSearch = () => {
 	const update = (changes) =>
 		setForm((previous) => ({ ...previous, ...changes }));
 
-	// A criteria object the request can be re-run against, so paging uses what
-	// was submitted rather than whatever has been typed since.
 	const stop = () => {
 		requestIdRef.current += 1;
 		return requestIdRef.current;
@@ -81,7 +74,6 @@ const FflSearch = () => {
 
 	const run = async (criteria, page) => {
 		const requestId = stop();
-		// The rows already on screen stay while the next page loads.
 		setSearch((previous) => ({
 			rows: [],
 			countAll: 0,

@@ -60,11 +60,6 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 		toast.success(`File updated`);
 		startLeaving(() => router.push(`/noadmin/files`));
 	};
-	/*
-	 *
-	 * IMAGE OBJECT
-	 *
-	 */
 	const imgObj = (file = {}) => {
 		return (
 			<figure title={file?.data?.title}>
@@ -84,11 +79,6 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 			</figure>
 		);
 	};
-	/*
-	 *
-	 * PDF OBJECT
-	 *
-	 */
 
 	const pdfObj = (file = {}) => {
 		return (
@@ -105,11 +95,6 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 			</object>
 		);
 	};
-	/*
-	 *
-	 * VIDEO OBJECT
-	 *
-	 */
 	const vidObj = (file = {}) => {
 		return (
 			<video title={file?.data?.title} className="ratio" controls>
@@ -120,11 +105,6 @@ const UpdateFileForm = ({ token = {}, auth = {}, object = {} }) => {
 			</video>
 		);
 	};
-	/*
-	 *
-	 * AUDIO OBJECT
-	 *
-	 */
 	const audObj = (file = {}) => {
 		return (
 			<audio

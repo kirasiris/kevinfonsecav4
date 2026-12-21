@@ -19,7 +19,6 @@ const List = ({ featured = {}, objects = [], searchParams = {} }) => {
 			<div className="container">
 				<div className="row">
 					<Globalcontent>
-						{/* Featured list */}
 						<Suspense fallback={<PostCardSkeleton />}>
 							<StreamedFeatured value={featured}>
 								{(data) =>
@@ -29,7 +28,6 @@ const List = ({ featured = {}, objects = [], searchParams = {} }) => {
 								}
 							</StreamedFeatured>
 						</Suspense>
-						{/* Course list */}
 						<div className="row">
 							<Suspense
 								fallback={

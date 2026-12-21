@@ -51,13 +51,9 @@ const PostNew = ({
 			status: "published",
 		});
 		setFiles([]);
-		// The inputs only take a defaultValue and the dropzone keeps its own
-		// previews, so remounting the form is what empties them.
 		setFormKey((key) => key + 1);
 	};
 
-	// The dropzone hands back the list it saw when the drop started plus the
-	// new uploads, so merge it: files that finished meanwhile stay.
 	const addUploadedFiles = ({ files: uploaded = [] }) => {
 		setFiles((current) => [
 			...new Set([...current, ...uploaded.filter(Boolean)]),
@@ -79,8 +75,6 @@ const PostNew = ({
 			"no-cache",
 			{
 				...postData,
-				// The API calls postedto.toString() unconditionally and clears it
-				// itself on your own profile, so it always gets the profile's id.
 				postedto: params.id,
 				subType: searchParams.subType || undefined,
 				files: { extras: files.map((id) => ({ id })) },

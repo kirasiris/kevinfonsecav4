@@ -62,35 +62,6 @@ import FormButtons from "@/components/global/formbuttons";
 import { useAvailability } from "@/helpers/events/use-availability";
 import { fetchurl } from "@/helpers/setTokenOnServer";
 
-// ---------------------------------------------------------------------------
-// API calls
-// ---------------------------------------------------------------------------
-
-/**
- * Every write the scheduler makes, in one place.
- *
- * `fetchurl` is a server action, so these run on the server even though they
- * are called from this client component. That is what keeps the `xAuthToken`
- * cookie server-side: it never has to be readable from the browser, and there
- * is no CORS or credentials handling to get right.
- *
- * It resolves with the parsed JSON on success and, for a non-ok response,
- * resolves with the rejected error body instead of throwing — so a caller has
- * to inspect the payload rather than rely on try/catch. `readResult` does that
- * once and hands back a single predictable shape:
- *
- *   { ok, data, message, conflict, reason, day, blocker }
- *
- * Every scheduling rule — occupancy, conflicts, recurrence — is evaluated by
- * the API. Nothing here holds a copy of an event, so an unreachable backend
- * surfaces as an error instead of as stale or invented data.
- */
-
-/**
- * Without this the request builds the path `undefined/noadmin/...` and fails
- * with a URL parse error that reads like a bug in the scheduler rather than a
- * missing environment variable.
- */
 function missingApiUrl() {
 	return {
 		ok: false,
@@ -104,9 +75,6 @@ function readResult(res) {
 		return { ok: false, message: "No response from the API." };
 	}
 
-	// A transport failure arrives as an Error instance, and it survives the
-	// server-action boundary intact. Its message is a Node internal — "fetch
-	// failed" for an unreachable host — so it is replaced rather than shown.
 	if (res instanceof Error) {
 		return {
 			ok: false,
@@ -131,18 +99,12 @@ function readResult(res) {
 	};
 }
 
-/**
- * The guard, the transport and the error shape live here so each verb below is
- * only its path, method and body.
- */
 async function request(path, method, body) {
 	if (!process.env.NEXT_PUBLIC_API_URL) return missingApiUrl();
 
 	try {
 		return readResult(await fetchurl(path, method, "no-cache", body));
 	} catch {
-		// These cross a server-action boundary, so a transport failure that could
-		// not be turned into a payload arrives as a rejection rather than a value.
 		return {
 			ok: false,
 			message: "Could not reach the scheduler API. Please try again.",
@@ -171,10 +133,6 @@ const restoreEventRequest = (id) =>
 
 const deleteEventRequest = (id) =>
 	request(`/noadmin/events/${id}/permanently`, "PUT", {});
-
-// ---------------------------------------------------------------------------
-// 1. Constants
-// ---------------------------------------------------------------------------
 
 const VIEWS = [
 	{ key: "month", label: "Month" },
@@ -263,8 +221,6 @@ const toDraft = (event) => {
 			...person,
 			phoneNumber: person.phoneNumber || "",
 		})),
-		// `until` has to round-trip too, or reopening a "repeat until" series would
-		// silently downgrade it to an endless one on the next save.
 		recurrenceRule: {
 			freq: (event.recurrenceRule && event.recurrenceRule.freq) || "",
 			interval: (event.recurrenceRule && event.recurrenceRule.interval) || 1,
@@ -274,12 +230,6 @@ const toDraft = (event) => {
 	};
 };
 
-/**
- * Attendee rows are uncontrolled, added and removed, so each row needs an
- * identity of its own. Keying by array index would let React reuse a row's DOM
- * node for its former neighbour after a removal — and with no `value` prop to
- * correct it, the deleted row's text would stay sitting in the next row.
- */
 let rowSeq = 0;
 const withRowIds = (people) =>
 	(people || []).map((person) => ({
@@ -287,15 +237,6 @@ const withRowIds = (people) =>
 		rowId: `attendee-${(rowSeq += 1)}`,
 	}));
 
-/**
- * The only fields kept in React state. Each one either changes what the rest
- * of the form renders (the type toggle, `allDay`, the dates, the recurrence
- * rule) or sits inside a branch that unmounts — `time` and `durationMinutes`
- * disappear when `allDay` is switched on, and an uncontrolled input would come
- * back holding its seed value instead of what the user picked.
- *
- * Everything else is uncontrolled and read from FormData on submit.
- */
 const liveFrom = (seed) => ({
 	postType: seed.postType,
 	allDay: seed.allDay,
@@ -319,7 +260,6 @@ const EventPill = ({ event, onSelect, draggable, pending, segment }) => {
 	const span = segment || { index: 1, total: 1, isStart: true, isEnd: true };
 	const spanning = span.total > 1;
 
-	// A spanning bar is tinted and squares off the edges that continue.
 	const edges = spanning
 		? `${
 				span.isStart
@@ -370,7 +310,6 @@ const EventPill = ({ event, onSelect, draggable, pending, segment }) => {
 					: ""
 			}`}
 		>
-			{/* On continuation days the icon and time would just be noise. */}
 			{span.isStart ? (
 				<>
 					<span className={`text-${variant} d-flex flex-shrink-0`}>
@@ -384,8 +323,6 @@ const EventPill = ({ event, onSelect, draggable, pending, segment }) => {
 							All day
 						</span>
 					) : (
-						/* The lane is a fixed 1.2rem tall, so this must never wrap — a
-               second line would spill onto the entry below it. */
 						<span className="font-monospace text-body-secondary text-nowrap flex-shrink-0">
 							{formatTime(event.time)}
 						</span>
@@ -480,8 +417,6 @@ const FiltersBar = ({ filters, setFilters, resetFilters }) => {
 					value={filters.status}
 					onChange={(e) => {
 						const value = e.target.value;
-						// Selecting the trash status while trash is hidden would filter to
-						// an empty calendar, so the toggle gives way to the explicit pick.
 						setFilters((prev) => ({
 							...prev,
 							status: value,
@@ -531,7 +466,6 @@ const buildWeekLanes = (week, eventsByDay) => {
 	const dayKeys = week.map(toDay);
 	const columnOf = new Map(dayKeys.map((day, index) => [day, index]));
 
-	// Collect each event once per week, clipped to the columns it occupies here.
 	const seen = new Set();
 	const entries = [];
 	dayKeys.forEach((day) => {
@@ -553,7 +487,6 @@ const buildWeekLanes = (week, eventsByDay) => {
 	});
 
 	entries.sort((a, b) => {
-		// Widest first, so long bars get the top lanes and stay unbroken.
 		const width = b.end - b.start - (a.end - a.start);
 		if (width !== 0) return width;
 		const aBand = a.event.allDay || isMultiDay(a.event) ? 0 : 1;
@@ -578,7 +511,6 @@ const buildWeekLanes = (week, eventsByDay) => {
 		entry.lane = lane;
 	});
 
-	// Sparse per-day lane slots: a gap stays empty so the row keeps its grid.
 	const slotsByDay = {};
 	const overflowByDay = {};
 	dayKeys.forEach((day) => {
@@ -594,7 +526,6 @@ const buildWeekLanes = (week, eventsByDay) => {
 		}
 	});
 
-	// Trailing lanes nobody uses would just pad every cell with dead space.
 	const usedLanes = Math.min(lanes.length, MONTH_LANES);
 
 	return { slotsByDay, overflowByDay, usedLanes };
@@ -612,9 +543,6 @@ const MonthView = ({
 }) => {
 	const [dragOverDay, setDragOverDay] = useState(null);
 
-	// `monthMatrix` builds 42 Date objects, and the lane pass walks every entry
-	// in the month. Both are keyed off the visible month rather than the Date
-	// instance, which changes identity on every render.
 	const monthKey = `${cursor.getFullYear()}-${cursor.getMonth()}`;
 	const weeks = useMemo(() => monthMatrix(cursor), [monthKey]); // eslint-disable-line react-hooks/exhaustive-deps
 	const layouts = useMemo(
@@ -646,8 +574,6 @@ const MonthView = ({
 							const overflow = layout.overflowByDay[day] || [];
 							const outside = date.getMonth() !== cursor.getMonth();
 							const today = day === todayKey;
-							// A fully-occupied day accepts neither a new booking nor a drop, so
-							// it drops the drag highlight that would otherwise promise one.
 							const blocked = blockedDays.has(day);
 							const isDragTarget = dragOverDay === day && !blocked;
 
@@ -687,11 +613,6 @@ const MonthView = ({
 										>
 											{date.getDate()}
 										</span>
-										{/*
-										 * Still a button when blocked, not a removed control: the
-										 * click is what explains WHY the day is unavailable. A
-										 * silently missing affordance reads as a rendering bug.
-										 */}
 										<button
 											type="button"
 											className={`btn btn-sm btn-link p-0 lh-1 ${
@@ -718,10 +639,6 @@ const MonthView = ({
 										</button>
 									</div>
 
-									{/*
-									 * Fixed lanes, so a span sits at the same height all week. An
-									 * unused lane renders as an empty spacer to hold the grid.
-									 */}
 									{slots
 										.slice(0, layout.usedLanes)
 										.map((event, lane) =>
@@ -779,7 +696,6 @@ const WeekView = ({
 	for (let h = START_HOUR; h < END_HOUR; h++) hours.push(h);
 	const gridHeight = hours.length * ROW_HEIGHT;
 
-	// Split each day's entries: banded (all-day / spanning) vs positioned.
 	const allDayByDay = {};
 	const timedByDay = {};
 	days.forEach((date) => {
@@ -797,17 +713,6 @@ const WeekView = ({
 	);
 
 	return (
-		/*
-		 * The header, the all-day band and the hour grid are three separate flex
-		 * rows that must line up column-for-column, so they all share
-		 * WEEK_GUTTER and WEEK_DAY_CELL rather than restating their own widths.
-		 *
-		 * They also live inside ONE scroll container, with the header block stuck
-		 * to the top. When the header sat outside it, the grid's vertical
-		 * scrollbar narrowed only the grid row; that lost width was redivided
-		 * across the seven flexible columns, so every divider drifted a little
-		 * further left than the one before it.
-		 */
 		<div
 			className="border rounded-2"
 			style={{ maxHeight: "32rem", overflowY: "auto" }}
@@ -844,11 +749,6 @@ const WeekView = ({
 					))}
 				</div>
 
-				{/*
-				 * All-day and multi-day entries sit in their own band above the hour
-				 * grid. Placing them in the grid would pin them to 00:00, which is
-				 * outside the visible 7am–9pm window.
-				 */}
 				{hasAllDay ? (
 					<div className="d-flex border-bottom">
 						<div
@@ -994,8 +894,6 @@ const WeekView = ({
 };
 
 const AgendaView = ({ cursor, visibleEvents, onSelectEvent }) => {
-	// A multi-day event belongs to the month if ANY of its days land in it, so
-	// a trip that starts in March still shows up when browsing April.
 	const monthEvents = visibleEvents.filter((event) =>
 		eventDayKeys(event).some((key) => {
 			const date = fromDay(key);
@@ -1127,10 +1025,6 @@ const AgendaView = ({ cursor, visibleEvents, onSelectEvent }) => {
 };
 
 const UpcomingPanel = ({ visibleEvents, clock, onSelectEvent }) => {
-	// String comparison against the shared clock snapshot, so this renders the
-	// same on the server and on the client regardless of time zone.
-	// A multi-day event counts as upcoming until its LAST day has passed, so a
-	// trip already under way stays in the list instead of dropping off on day 2.
 	const upcoming = visibleEvents.filter(
 		(event) =>
 			dayTimeStamp(
@@ -1142,8 +1036,6 @@ const UpcomingPanel = ({ visibleEvents, clock, onSelectEvent }) => {
 		eventDayKeys(event).includes(clock.today),
 	).length;
 
-	// Attendees belong to the series, not to each occurrence, so a weekly standup
-	// with one unanswered invite must count once — not once per week on screen.
 	const seenSeries = new Set();
 	const awaiting = visibleEvents.reduce((total, event) => {
 		const key = event.seriesId || event._id;
@@ -1182,7 +1074,6 @@ const UpcomingPanel = ({ visibleEvents, clock, onSelectEvent }) => {
 					{upcoming.slice(0, 7).map((event) => (
 						<li
 							key={event._id}
-							// action
 							onClick={() => onSelectEvent(event)}
 							className="list-group-item d-flex flex-column gap-1"
 						>
@@ -1222,8 +1113,6 @@ const EventDetailModal = ({
 }) => {
 	if (!event) return null;
 
-	// Occurrences are virtual clones, so every write has to name the stored
-	// document instead of the synthetic occurrence id.
 	const seriesId = event.seriesId || event._id;
 	const repeats = isRecurring(event.recurrenceRule);
 
@@ -1487,11 +1376,6 @@ const EventFormModal = ({
 	onError,
 	onSaved,
 }) => {
-	/**
-	 * The values the form opens with. Derived from props rather than copied into
-	 * state, so the `defaultValue` of every uncontrolled field below is the
-	 * current entry's value at the moment those fields mount.
-	 */
 	const seed = useMemo(
 		() => (event ? toDraft(event) : blankDraft(defaultDay)),
 		[event, defaultDay],
@@ -1505,17 +1389,8 @@ const EventFormModal = ({
 	const [saving, setSaving] = useState(false);
 	const [resetNonce, setResetNonce] = useState(0);
 
-	/** Patches one field of the live draft. Uncontrolled fields never come
-	 *  through here, so typing in them no longer re-renders the modal. */
 	const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
 
-	/**
-	 * An uncontrolled input keeps whatever the DOM last held, and this one modal
-	 * is reused for every entry, so the fields are remounted whenever the form
-	 * should start over: a different entry, a different day, reopening, or
-	 * Reset. Without this, opening the form on a new day would show the previous
-	 * entry's values while `draft.day` already held the new one.
-	 */
 	const formKey = [
 		show ? "open" : "shut",
 		event ? event._id : "new",
@@ -1528,8 +1403,6 @@ const EventFormModal = ({
 		onError("");
 		setDraft(liveFrom(seed));
 		setAttendeeRows(withRowIds(seed.attendees));
-		// State alone is no longer enough — the uncontrolled fields only pick up
-		// their defaults again when the remount happens.
 		setResetNonce((n) => n + 1);
 	};
 
@@ -1541,10 +1414,6 @@ const EventFormModal = ({
 		setAttendeeRows(withRowIds(seed.attendees));
 	}, [show, seed]);
 
-	/**
-	 * Switching to `appointment` drops the end day, because only an event may
-	 * span days. Keeping it would let a stale range reach the API.
-	 */
 	const setPostType = (value) =>
 		setDraft((prev) => ({
 			...prev,
@@ -1555,23 +1424,13 @@ const EventFormModal = ({
 	const isEvent = draft.postType === "event";
 	const multiDay = isEvent && Boolean(draft.endDay);
 
-	// `<input type="date">` cannot express "after this other field", so the
-	// range is checked here and surfaced as a normal invalid-feedback message.
 	const endDayError =
 		multiDay && dayDiff(draft.day, draft.endDay) < 1
 			? "The end day must come after the start day."
 			: "";
 
-	/*
-	 * The date fields are freely editable, so a day that was available when the
-	 * form opened can still be swapped for a fully-occupied one. Every day the
-	 * entry would cover is checked, which also stops a multi-day event from being
-	 * stretched across an existing all-day entry.
-	 */
 	const occupiedDays =
 		multiDay && !endDayError ? dayRange(draft.day, draft.endDay) : [draft.day];
-	// Keeps the clashing day alongside the blocker: the blocker's own `day` is
-	// the start of its span, which is not necessarily the day that clashes.
 	const dayClash = findBlocker
 		? occupiedDays
 				.map((day) => ({ day, blocker: findBlocker(day, event && event._id) }))
@@ -1580,8 +1439,6 @@ const EventFormModal = ({
 	const dayBlockedError = dayClash
 		? `“${dayClash.blocker.title}” already takes all of ${dayClash.day}, so nothing else can be booked then.`
 		: "";
-
-	/* --- recurrence --- */
 
 	const setRecurrence = (patch) =>
 		setDraft((prev) => ({
@@ -1594,9 +1451,6 @@ const EventFormModal = ({
 		RECURRENCE_UNITS[draft.recurrenceRule.freq] || "day"
 	}${Number(draft.recurrenceRule.interval) > 1 ? "s" : ""}`;
 
-	// COUNT and UNTIL are mutually exclusive, so the mode is derived from
-	// whichever one is filled in rather than tracked as separate state that
-	// could drift out of sync with the rule.
 	const endsMode = draft.recurrenceRule.count
 		? "after"
 		: draft.recurrenceRule.until
@@ -1620,8 +1474,6 @@ const EventFormModal = ({
 			? "The end date must be on or after the start day."
 			: "";
 
-	// Preview is generated by the same engine that renders the calendar, so what
-	// the form promises and what the grid draws can never disagree.
 	const previewRule = repeats
 		? {
 				freq: draft.recurrenceRule.freq,
@@ -1643,8 +1495,6 @@ const EventFormModal = ({
 			).map((item) => item.day)
 		: [];
 
-	// A span longer than the gap between occurrences would make the series
-	// overlap itself, which is almost never what someone means.
 	const stepDays =
 		draft.recurrenceRule.freq === "daily"
 			? Number(draft.recurrenceRule.interval) || 1
@@ -1663,10 +1513,6 @@ const EventFormModal = ({
 		e.preventDefault();
 		const form = e.currentTarget;
 
-		// `dayBlockedError` is deliberately NOT part of this gate. It is a hint
-		// derived from the days currently on screen, and the server owns the real
-		// decision — gating on it here would refuse a booking the API would allow
-		// (and could never catch one it would refuse).
 		if (!form.checkValidity() || endDayError || untilError) {
 			setValidated(true);
 			return;
@@ -1675,16 +1521,10 @@ const EventFormModal = ({
 		setSaving(true);
 		onError("");
 
-		// One read of the form covers every field, including the ones still held
-		// in state: a controlled input serializes into FormData just like an
-		// uncontrolled one, so the payload does not have to care which is which.
 		const data = new FormData(form);
 		const str = (name) => String(data.get(name) ?? "");
 		const trimmed = (name) => str(name).trim();
 
-		// `getAll` returns the rows in the order they are rendered, so the columns
-		// of a row line up by index. A row left entirely blank is dropped instead
-		// of being saved as an empty attendee.
 		const emails = data.getAll("attendee-email");
 		const phones = data.getAll("attendee-phone");
 		const roles = data.getAll("attendee-role");
@@ -1700,11 +1540,7 @@ const EventFormModal = ({
 			}))
 			.filter((person) => person.name || person.email || person.phoneNumber);
 
-		// An unchecked box is absent from FormData and a checked one arrives as
-		// the string "on", so neither case is the boolean the API expects.
 		const allDay = data.get("allDay") === "on";
-		// `type="date"` submits YYYY-MM-DD, which is not the format the rest of
-		// the calendar uses, so it goes back through the same parser as the input.
 		const endDayValue = str("endDay");
 
 		const payload = {
@@ -1716,8 +1552,6 @@ const EventFormModal = ({
 			day: dayToIso(fromInputDate(str("day"))),
 			endDay:
 				isEvent && endDayValue ? dayToIso(fromInputDate(endDayValue)) : "",
-			// The time and duration inputs are not rendered for an all-day entry, so
-			// there is nothing to read and the fixed values are used instead.
 			time: allDay ? "00:00" : str("time"),
 			durationMinutes: allDay ? 0 : Number(data.get("durationMinutes")) || 30,
 			method: str("method"),
@@ -1725,8 +1559,6 @@ const EventFormModal = ({
 			priority: str("priority"),
 			status: str("status"),
 			attendees,
-			// `previewRule` is already the normalized rule the preview was built
-			// from, so saving it guarantees the series matches what was shown.
 			recurrenceRule: previewRule,
 		};
 
@@ -1737,7 +1569,6 @@ const EventFormModal = ({
 		setSaving(false);
 
 		if (!result.ok) {
-			// Shown inline as well as toasted: the modal covers the toast region.
 			onError(result.message);
 			toast.error(result.message);
 			return;
@@ -1763,11 +1594,6 @@ const EventFormModal = ({
 					</div>
 				</Modal.Header>
 				<div className="modal-body">
-					{/*
-            Kept as an inline Alert rather than a toast. The modal covers the
-            toast region, and a save failure has to stay visible next to the
-            fields the user is about to correct.
-          */}
 					{errorMessage ? (
 						<Alert variant="danger" className="py-2 small mb-3">
 							{errorMessage}
@@ -1792,11 +1618,8 @@ const EventFormModal = ({
 								Please add a title.
 							</Form.Control.Feedback>
 						</div>
-						{/* Entry type drives which date and time fields make sense below. */}
 						<div className="col-xs-12">
 							<label className="form-label d-block">Type</label>
-							{/* The type is a button group rather than an input, so a hidden
-                  field is what carries it into FormData with everything else. */}
 							<input type="hidden" name="postType" value={draft.postType} />
 							<div className="d-flex flex-wrap align-items-center gap-3">
 								<div
@@ -1850,8 +1673,6 @@ const EventFormModal = ({
 							<label htmlFor="event-day" className="form-label">
 								{isEvent ? "Starts" : "Day"}
 							</label>
-							{/* `isInvalid` is a react-bootstrap prop; on a raw input React
-                  forwards it to the DOM and warns. The class does the job. */}
 							<input
 								id="event-day"
 								name="day"
@@ -1875,7 +1696,6 @@ const EventFormModal = ({
 							) : null}
 						</div>
 
-						{/* Only an event can run past a single day. */}
 						{isEvent ? (
 							<div className="col-md-4">
 								<label htmlFor="event-end-day" className="form-label">
@@ -1910,10 +1730,6 @@ const EventFormModal = ({
 							</div>
 						) : null}
 
-						{/*
-						 * An all-day entry has no start time or duration, so the inputs are
-						 * replaced by a short explanation rather than left there disabled.
-						 */}
 						{draft.allDay ? (
 							<div
 								className={`${
@@ -2017,9 +1833,6 @@ const EventFormModal = ({
 						</div>
 
 						<div className="col-xs-12">
-							{/* This used to reuse id/name "method", which collided with the
-                  Method select above it: the label pointed at the wrong
-                  control and FormData never carried an address at all. */}
 							<label htmlFor="event-location" className="form-label">
 								{draft.method === "phone"
 									? "Phone number"
@@ -2102,10 +1915,6 @@ const EventFormModal = ({
 										className="row g-2 mb-2 align-items-center"
 										key={person.rowId}
 									>
-										{/* These four inputs are read with `getAll`, so every row
-                        repeats the same names on purpose. `role` is not
-                        editable here but still has to survive the round trip,
-                        which is what the hidden field is for. */}
 										<input
 											type="hidden"
 											name="attendee-role"
@@ -2287,19 +2096,6 @@ const EventFormModal = ({
 															? dayToIso(draft.recurrenceRule.until)
 															: ""
 													}
-													// value={
-													// 	draft.recurrenceRule.until
-													// 		? dayToIso(draft.recurrenceRule.until)
-													// 		: ""
-													// }
-													// onChange={(e) =>
-													// 	setRecurrence({
-													// 		until: e.target.value
-													// 			? isoToDay(e.target.value)
-													// 			: "",
-													// 		count: "",
-													// 	})
-													// }
 													type="date"
 													min={dayToIso(draft.day)}
 													isInvalid={Boolean(untilError)}
@@ -2372,9 +2168,6 @@ const EventFormModal = ({
 								"Create appointment"
 							)}
 						</button> */}
-						{/* `disabled` deliberately ignores `dayBlockedError`: that hint is
-                derived from the days currently on screen and can be stale, so
-                gating the button on it would block a booking the API allows. */}
 						<FormButtons
 							classList=""
 							variant="primary"
@@ -2396,10 +2189,6 @@ const EventFormModal = ({
 	);
 };
 
-// ---------------------------------------------------------------------------
-// 8. Scheduler — owns every piece of state
-// ---------------------------------------------------------------------------
-
 const Scheduler = ({
 	objects = [],
 	loadError,
@@ -2408,11 +2197,6 @@ const Scheduler = ({
 }) => {
 	const router = useRouter();
 
-	/**
-	 * Occupancy comes from the API, not from expanding recurrence in the browser.
-	 * `blockedDays` / `blockerFor` keep the exact shapes the views already
-	 * consumed, so nothing downstream of `viewProps` had to change.
-	 */
 	const {
 		blockedDays,
 		blockerFor,
@@ -2421,9 +2205,6 @@ const Scheduler = ({
 		error: availabilityError,
 	} = useAvailability(initialAvailability);
 
-	// The server resolves "today" and passes it in, so the first client render
-	// produces identical markup. Reading the real clock during render instead
-	// would break hydration whenever the two are in different time zones.
 	const fallbackClock = serverSnapshot || { today: "", stamp: "" };
 	const [clock, setClock] = useState(fallbackClock);
 
@@ -2432,25 +2213,16 @@ const Scheduler = ({
 		[objects.data],
 	);
 
-	// --- data state ---
 	const [events, setEvents] = useState(normalizedData || []);
 	const [filters, setFilters] = useState(DEFAULT_FILTERS);
-	// The entry with a write in flight, so its pill can show as busy. Covers
-	// reschedule, trash, restore and delete, since none of them apply locally.
 	const [pendingId, setPendingId] = useState(null);
 
-	// Latest `forceMove`, read by the conflict toast's retry button.
 	const forceMoveRef = useRef(null);
 
-	// Id of the conflict prompt currently on screen, so the next attempt can
-	// replace it instead of stacking a second, contradictory prompt.
 	const conflictToastRef = useRef(null);
 
-	// The create form keeps its own copy of the last failure so the reason stays
-	// visible next to the fields while the toast is dismissed or times out.
 	const [formError, setFormError] = useState("");
 
-	// --- ui state ---
 	const [view, setView] = useState("month");
 	const [cursor, setCursor] = useState(() => fromDay(fallbackClock.today));
 	const [selected, setSelected] = useState(null);
@@ -2458,7 +2230,6 @@ const Scheduler = ({
 	const [editing, setEditing] = useState(null);
 	const [defaultDay, setDefaultDay] = useState(fallbackClock.today);
 
-	// Once mounted we are free to trust the browser's own clock.
 	useEffect(() => {
 		const local = serverClock();
 		setClock((prev) =>
@@ -2466,7 +2237,6 @@ const Scheduler = ({
 		);
 	}, []);
 
-	// Re-sync whenever the server component refetches.
 	const serverSignature = useMemo(
 		() =>
 			(normalizedData || [])
@@ -2488,16 +2258,6 @@ const Scheduler = ({
 		setEvents(normalizedData || []);
 	}, [serverSignature, normalizedData]);
 
-	/**
-	 * Every write goes through here, and none of them touch `events` directly.
-	 * The action is awaited first; only a confirmed success triggers a refetch,
-	 * and the sync effect above is what actually adopts the new list. That makes
-	 * the server the single source of truth — a refused write leaves the screen
-	 * exactly as it was, so nothing can linger that the API never accepted.
-	 *
-	 * The trade-off is a visible round trip, which `pendingId` covers by marking
-	 * the affected entry as busy while the request is in flight.
-	 */
 	const runWrite = useCallback(
 		async (id, action, { notify, failure }) => {
 			if (!events.some((item) => item._id === id)) {
@@ -2517,8 +2277,6 @@ const Scheduler = ({
 			}
 
 			notify();
-			// Status changes free up or re-occupy the day, so occupancy is refetched
-			// alongside the list rather than assumed to be unchanged.
 			await refreshAvailability();
 			router.refresh();
 			return result;
@@ -2553,17 +2311,10 @@ const Scheduler = ({
 		[runWrite],
 	);
 
-	/**
-	 * Drag and drop in the month and week grids.
-	 * Moves the pill immediately, then PUTs to /admin/events/:id/reschedule and
-	 * rolls the pill back to its original day if the API refuses.
-	 */
 	const moveEvent = useCallback(
 		async (id, day, options) => {
 			const target = events.find((item) => item._id === id);
 
-			// A virtual occurrence has no document of its own, so there is nothing to
-			// PUT. Pills for those are rendered non-draggable; this is the backstop.
 			if (!target) {
 				toast.info(
 					"That is a repeat of a series. Drag the first occurrence to shift the whole series.",
@@ -2572,16 +2323,8 @@ const Scheduler = ({
 			}
 			if (target.day === day) return { ok: true, changed: false };
 
-			// The pill stays on its current day, marked pending, until the API
-			// confirms the move. Nothing is recomputed locally — for a spanning entry
-			// the server owns the new end day, so the refetch below is what shifts
-			// the block rather than a guess made here.
 			setPendingId(id);
 
-			// Clear any stale conflict prompt, so "move anyway" can never be applied
-			// to a previous, different attempt. The id is tracked per attempt rather
-			// than fixed: re-adding a toast under an id that is still unmounting is
-			// silently dropped, which left a repeat conflict with no feedback at all.
 			if (conflictToastRef.current !== null) {
 				toast.dismiss(conflictToastRef.current);
 				conflictToastRef.current = null;
@@ -2597,10 +2340,6 @@ const Scheduler = ({
 			setPendingId(null);
 
 			if (!result.ok) {
-				// Nothing to undo — the move was never applied locally.
-				// A conflict is recoverable, so it gets an override affordance instead
-				// of a plain error. `forceMoveRef` breaks the circular dependency
-				// between this callback and the one that retries through it.
 				if (result.conflict) {
 					conflictToastRef.current = toast.warning(
 						`${result.message} Click here to move it anyway.`,
@@ -2616,7 +2355,6 @@ const Scheduler = ({
 			}
 
 			toast.success(`Moved to ${day}.`);
-			// The occupancy map moved with it, so the blocked days are now stale.
 			await refreshAvailability();
 			router.refresh();
 			return result;
@@ -2624,7 +2362,6 @@ const Scheduler = ({
 		[events, router, refreshAvailability],
 	);
 
-	/** Re-issues a move that came back as a 409 conflict, overriding the clash. */
 	const forceMove = useCallback(
 		(id, day) => moveEvent(id, day, { force: true, allowPast: true }),
 		[moveEvent],
@@ -2634,11 +2371,6 @@ const Scheduler = ({
 		forceMoveRef.current = forceMove;
 	}, [forceMove]);
 
-	// Now that the calendar reads only from the API, both failures have to be
-	// visible. A failed list would otherwise look like an ordinary empty month,
-	// and failed availability would show every day as free and invite a booking
-	// the server will refuse. Each is pinned to a fixed toast id so a repeated
-	// failure replaces the prompt instead of stacking copies of it.
 	useEffect(() => {
 		if (!loadError) {
 			toast.dismiss(LOAD_ERROR_TOAST_ID);
@@ -2716,7 +2448,6 @@ const Scheduler = ({
 				map[key].push(item);
 			});
 		});
-		// All-day and spanning entries read best pinned above the timed ones.
 		Object.keys(map).forEach((key) => {
 			map[key].sort((a, b) => {
 				const aBand = a.allDay || isMultiDay(a) ? 0 : 1;
@@ -2728,10 +2459,6 @@ const Scheduler = ({
 		return map;
 	}, [occurrences]);
 
-	// --- ui handlers ---
-
-	// The visible window only ever changes from a user action, so availability is
-	// requested from these handlers rather than from an effect on `cursor`.
 	const goTo = (next) => {
 		setCursor(next);
 		loadFor(next, view);
@@ -2826,9 +2553,6 @@ const Scheduler = ({
 									{view === "week" ? weekLabel(cursor) : monthLabel(cursor)}
 								</h1>
 							</div>
-							{/* The view switcher and the two actions share a wrapper so
-                    they stay together on the right and wrap as one unit
-                    against the period nav on a narrow header. */}
 							<div className="d-flex flex-wrap align-items-center gap-2">
 								<div className="btn-group btn-group-sm">
 									{VIEWS.map((item) => (

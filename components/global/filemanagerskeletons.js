@@ -150,7 +150,6 @@ export const FileCardSkeleton = ({ index = 0 }) => {
 	);
 };
 
-// Rows sit inside the list card; the grid is the card's next sibling.
 const FileItems = ({ layout = "rows", rows = 10, className = "", ...rest }) => {
 	const count = rowCountOf(rows);
 	if (layout === "grid") {
@@ -171,8 +170,6 @@ const FileItems = ({ layout = "rows", rows = 10, className = "", ...rest }) => {
 	);
 };
 
-// Shown by a manager while its first page is fetched in the browser. The list
-// element itself carries the glow so it stays a direct child of `.card`.
 export const FileItemsSkeleton = ({ layout = "rows", rows = 10 }) => {
 	return (
 		<>
@@ -333,8 +330,6 @@ const SidebarFigure = () => {
 	);
 };
 
-// Read pages whose record card sits above a media manager (anime, album,
-// movie, course): the record and the manager stream separately.
 export const MediaReadSkeleton = ({ manager, rows = 10 }) => {
 	return (
 		<div className="container-fluid px-0">

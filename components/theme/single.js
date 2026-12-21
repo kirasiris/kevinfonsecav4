@@ -25,7 +25,6 @@ const Single = ({ object = {} }) => {
 					onLoad={() => setImageLoaded(true)}
 					onError={() => setImageLoaded(true)}
 				/>
-				{/* Painted over the image: img-thumbnail has its own background, so a placeholder behind it would never show. */}
 				{!imageLoaded && (
 					<span
 						className="placeholder position-absolute top-0 start-0 w-100 h-100 rounded"

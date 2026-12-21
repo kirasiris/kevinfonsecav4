@@ -19,27 +19,22 @@ import {
 function normalizeAuthenticationOptions(options) {
 	const normalized = { ...options };
 
-	// Normalize challenge
 	if (typeof normalized.challenge !== "string") {
 		throw new Error("Challenge must be a base64url string");
 	}
 
-	// Normalize allowCredentials
 	if (Array.isArray(normalized.allowCredentials)) {
 		normalized.allowCredentials = normalized.allowCredentials.map((cred) => {
 			let id = cred.id;
 
-			// Case: Buffer serialized from backend
 			if (typeof id === "object" && id?.data) {
 				id = Uint8Array.from(id.data);
 			}
 
-			// Case: ArrayBuffer
 			if (id instanceof ArrayBuffer) {
 				id = new Uint8Array(id);
 			}
 
-			// Case: string (best case)
 			if (typeof id !== "string" && !(id instanceof Uint8Array)) {
 				console.error("Invalid credential ID:", cred.id);
 				throw new Error("Invalid allowCredentials id format");
@@ -88,7 +83,6 @@ async function signIn(rawFormData) {
 		return { error: actionMessage(res, "Could not log you in") };
 	}
 
-	// If 2fa enabled
 	if (res?.data?.twoFactorTokenEnabled) {
 		return {
 			info: "Please enter your 2FA token",
@@ -96,7 +90,6 @@ async function signIn(rawFormData) {
 		};
 	}
 
-	// If passkey enabled
 	if (res?.data?.biometricsEnabled) {
 		const challengeRes = await safeFetch(
 			`/auth/2fa/passkey/challenge/${res?.data?._id}`,
@@ -143,8 +136,6 @@ async function signIn(rawFormData) {
 	}
 
 	try {
-		// Else continue,
-		// furthermore, setAuthTokenOnServer needs to be prior to setUserOnServer
 		await setAuthTokenOnServer(res?.token);
 
 		const loadUser = await safeFetch(`/auth/me`, "GET", "default");

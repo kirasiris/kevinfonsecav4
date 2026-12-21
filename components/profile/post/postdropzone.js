@@ -22,7 +22,6 @@ const UseDropzone = ({
 	});
 
 	useEffect(() => {
-		// Make sure to revoke the data uris to avoid memory leaks, will run on unmount
 		return () =>
 			previews.files.forEach((file) => URL.revokeObjectURL(file.preview));
 	}, [previews.files]);

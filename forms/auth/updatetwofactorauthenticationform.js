@@ -9,7 +9,10 @@ import {
 	shakeElement,
 } from "@/components/global/actionfeedback";
 
-const UpdateTwoFactorAuthenticationForm = ({ enabled = false }) => {
+const UpdateTwoFactorAuthenticationForm = ({
+	enabled = false,
+	pendingVerification = false,
+}) => {
 	const router = useRouter();
 	const isMountedRef = useIsMounted();
 	const submittingRef = useRef(false);
@@ -18,7 +21,17 @@ const UpdateTwoFactorAuthenticationForm = ({ enabled = false }) => {
 	const [error, setError] = useState("");
 
 	const pending = isSubmitting || isRefreshing;
-	const label = enabled ? "Enabled" : "Disabled";
+	const isOn = enabled || pendingVerification;
+	const label = enabled
+		? "Enabled"
+		: pendingVerification
+			? "Awaiting verification"
+			: "Disabled";
+	const variant = enabled
+		? "success"
+		: pendingVerification
+			? "warning"
+			: "secondary";
 
 	const toggleTwoFactorAuthentication = async (e) => {
 		e.preventDefault();
@@ -30,7 +43,7 @@ const UpdateTwoFactorAuthenticationForm = ({ enabled = false }) => {
 		setError("");
 
 		const res = await safeFetch(
-			`/auth/2fa/${enabled ? "disable" : "enable"}`,
+			`/auth/2fa/${isOn ? "disable" : "enable"}`,
 			"PUT",
 			"no-cache",
 			{
@@ -49,14 +62,14 @@ const UpdateTwoFactorAuthenticationForm = ({ enabled = false }) => {
 			setError(
 				actionMessage(
 					res,
-					enabled ? "Could not turn off 2FA" : "Could not turn on 2FA",
+					isOn ? "Could not turn off 2FA" : "Could not turn on 2FA",
 				),
 			);
 			shakeElement(form);
 			return;
 		}
 		toast.success(
-			enabled
+			isOn
 				? "2FA has been turned off"
 				: "Scan the QR code, then follow the link we emailed you",
 		);
@@ -70,11 +83,17 @@ const UpdateTwoFactorAuthenticationForm = ({ enabled = false }) => {
 					{error}
 				</div>
 			)}
+			{pendingVerification && !error && (
+				<div className="alert alert-warning py-2 px-3 mb-3 small" role="alert">
+					Your&nbsp;authenticator&nbsp;token&nbsp;was&nbsp;created&nbsp;but&nbsp;nobody&nbsp;has&nbsp;verified&nbsp;it&nbsp;yet.
+					Follow&nbsp;the&nbsp;link&nbsp;in&nbsp;your&nbsp;email&nbsp;to&nbsp;finish,&nbsp;or&nbsp;turn&nbsp;2FA&nbsp;off&nbsp;and&nbsp;start&nbsp;over.
+				</div>
+			)}
 			<button
 				type="submit"
-				className={`btn btn-${!enabled ? `secondary` : `success`} btn-sm float-start`}
+				className={`btn btn-${variant} btn-sm float-start`}
 				aria-label={
-					pending ? undefined : `${label}, turn ${enabled ? "off" : "on"} 2FA`
+					pending ? undefined : `${label}, turn ${isOn ? "off" : "on"} 2FA`
 				}
 				aria-disabled={pending}
 				disabled={pending}

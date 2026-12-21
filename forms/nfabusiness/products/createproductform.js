@@ -344,9 +344,6 @@ const CreateProductForm = ({ token = {}, auth = {} }) => {
 						/>
 					</div>
 				</div>
-				{/* Files */}
-				{/* Variants */}
-				{/* Specifications */}
 				<div className="row">
 					<div className="col">
 						<label htmlFor="features" className="form-label">

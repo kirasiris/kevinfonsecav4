@@ -21,7 +21,6 @@ const NO_SCHEDULED = ["published", "draft", "trashed"];
 const TRASH_AND_DELETE = ["trash", "delete"];
 const DELETE_ONLY = ["delete"];
 
-// Mirrors what each section's index page passes to AdminStatusesMenu and List.
 export const NOADMIN_SECTIONS = {
 	animes: {
 		pageText: "Animes",
@@ -245,7 +244,6 @@ const Chip = ({ index = 0 }) => {
 	);
 };
 
-// Mirrors components/noadmin/changelogs/single.js: day column, meta line, title, excerpt.
 const ChangelogRowSkeleton = ({ index = 0 }) => {
 	return (
 		<li className="list-group-item py-3">
@@ -322,8 +320,6 @@ const ChangelogListSkeleton = ({ header, rows = 10 }) => {
 	);
 };
 
-// Mirrors components/noadmin/secrets/single.js: glyph avatar, nickname + meta,
-// three-line excerpt, chips. Infinite list, so a footer instead of pagination.
 const SecretRowSkeleton = ({ index = 0 }) => {
 	return (
 		<li className="list-group-item py-3">
@@ -387,7 +383,6 @@ const SecretListSkeleton = ({ header, rows = 10 }) => {
 	);
 };
 
-// Mirrors components/noadmin/users/single.js: avatar, identity, roles, Stripe IDs.
 const UserRowSkeleton = ({ index = 0 }) => {
 	return (
 		<li className="list-group-item py-3">
@@ -475,8 +470,6 @@ export const ListSkeleton = ({
 	);
 };
 
-// Category pages (`/noadmin/<type>/categories`) share the section menu but list
-// that type's categories next to the create form, with bulk + "Count docs".
 const CATEGORY_TITLES = {
 	animes: "Anime Categories",
 	blogs: "Blog Categories",
@@ -573,7 +566,6 @@ export const FormSkeleton = ({ variant = "sidebar" }) => {
 	return <BaseFormSkeleton variant={variant} />;
 };
 
-// Records with a child list (menus pages, poll/quiz questions, media managers).
 const CardReadSkeleton = ({ rows = 10 }) => {
 	return (
 		<div className="container-fluid px-0">

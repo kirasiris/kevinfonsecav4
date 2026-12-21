@@ -48,7 +48,6 @@ const UpdatePasskeyForm = ({ auth = {} }) => {
 		let attestResponse;
 
 		try {
-			// Pull biometricOptions from user
 			attestResponse = await startRegistration({
 				optionsJSON: res?.biometricOptions,
 			});
@@ -56,7 +55,6 @@ const UpdatePasskeyForm = ({ auth = {} }) => {
 			return passkeyErrorMessage(err);
 		}
 
-		// Verify
 		const passkeyVerification = await safeFetch(
 			`/auth/2fa/passkey/validate/${auth?.data?._id}`,
 			"PUT",

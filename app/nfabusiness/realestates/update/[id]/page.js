@@ -20,7 +20,6 @@ const UpdateRealEstate = async ({ params, searchParams }) => {
 
 	const realestate = await getRealEstate(`/${awtdParams.id}`);
 
-	// Redirect if not charges enabled
 	!auth?.userStripeChargesEnabled && <OnboardingLink />;
 
 	return (

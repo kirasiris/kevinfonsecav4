@@ -1,29 +1,5 @@
 "use client";
 
-/**
- * Conversation view for the admin inbox: one email, every reply stored under
- * it, and an optional reply composer. Built after CommentBox, minus what an
- * admin-only inbox has no use for: resource/model linking, pagination and
- * profile links.
- *
- *   <EmailBox email={email} replies={replies} auth={auth} token={token} />
- *   <EmailBox email={newsletter} replies={replies} displayComposer={false} />
- *
- * A thread is the root email plus every ContactEmail whose `parentId` is that
- * root, read oldest first. Like Gmail it never paginates: from FOLD_MIN
- * messages on, everything between the first message and the last KEEP_LATEST
- * folds into an "N older messages" control, and only the newest or unread
- * message starts expanded.
- *
- * Bodies are untrusted. The contact form is public, and entity-encoded markup
- * survives the API's sanitiser and becomes live tags once decoded. Plain text
- * is therefore rendered by React, and HTML only ever reaches an iframe
- * sandboxed without `allow-scripts`.
- *
- * Requires `react`, `swr`, `he`, `react-toastify`, Bootstrap 5.3 CSS and
- * Font Awesome.
- */
-
 import {
 	useEffect,
 	useId,
@@ -41,18 +17,12 @@ import MyTextArea from "@/components/global/myfinaltextarea";
 
 const MAX_SUBJECT = 200;
 const MAX_TEXT = 20000;
-// The form key MyTextArea publishes the body under, and the key the composer
-// reads back out of FormData.
 const BODY_FIELD = "text";
 const FOLD_MIN = 5;
 const KEEP_LATEST = 2;
-// advancedResults pages at 25 rows unless told otherwise, and a thread is
-// read in one request, so the ceiling sits far above any real conversation.
 const THREAD_LIMIT = 1000;
 const SNIPPET_LENGTH = 160;
 const MIN_FRAME_HEIGHT = 24;
-// Content sized in vh grows with the frame it sits in, so fitting the frame to
-// it never settles. Past this height the frame scrolls instead.
 const MAX_FRAME_HEIGHT = 20000;
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
@@ -67,10 +37,6 @@ const LABEL_TONES = new Set([
 	"dark",
 ]);
 
-/*
- * Scoped to `.email-box` and hoisted by React, which dedupes on `href`, so
- * several instances on one page still emit a single tag.
- */
 const STYLES = `
 .email-box {
   --email-pad: 1.25rem;
@@ -163,8 +129,6 @@ const STYLES = `
   background: transparent;
 }
 
-/* Two hairlines with the hidden count sitting on them: the folded middle of
-   a long thread reads as a stack of messages rather than a plain link. */
 .email-box .email-fold {
   position: relative;
   display: flex;
@@ -274,12 +238,6 @@ const STYLES = `
 }
 `;
 
-/* ------------------------------------------------------------------- text */
-
-/**
- * One pass, deliberately: looping until the string stops changing peels
- * `&amp;lt;img onerror=...&amp;gt;` down to a live tag.
- */
 const decodeEntities = (value) => he.decode(String(value ?? ""));
 
 const escapeHtml = (value) =>
@@ -291,7 +249,6 @@ const escapeHtml = (value) =>
 			],
 	);
 
-/** Turns the composer's plain text into the paragraph markup emails expect. */
 const plainTextToHtml = (text) =>
 	String(text ?? "")
 		.replace(/\r\n?/g, "\n")
@@ -301,11 +258,6 @@ const plainTextToHtml = (text) =>
 		.map((block) => `<p>${escapeHtml(block).replace(/\n/g, "<br />")}</p>`)
 		.join("");
 
-/*
- * The API's sanitiser escapes `<` in text it does not recognise as a tag, so a
- * stored body holding one of these real tags was written as HTML. A visitor's
- * plain "I <3 you" arrives as "I &lt;3 you" and stays plain text.
- */
 const HTML_TAG =
 	/<(?:a|abbr|address|article|b|blockquote|br|center|code|div|em|figure|font|h[1-6]|hr|i|img|li|ol|p|pre|s|section|small|span|strong|sub|sup|table|tbody|td|tfoot|th|thead|tr|u|ul)(?=[\s/>])[^>]*>/i;
 
@@ -314,14 +266,12 @@ const looksLikeHtml = (value) => HTML_TAG.test(value);
 const BLOCK_TAG =
 	/<\/?(?:address|article|blockquote|br|dd|div|dl|dt|figcaption|figure|h[1-6]|hr|li|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*>/gi;
 
-/** Block tags become a space; inline ones vanish, so "</a>." stays "link." */
 const stripTags = (html) =>
 	String(html)
 		.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
 		.replace(BLOCK_TAG, " ")
 		.replace(/<[^>]*>/g, "");
 
-/** Rich mode publishes `<p><br></p>` for an empty body, so tags are ignored. */
 const hasText = (value, isHtml) =>
 	(isHtml
 		? stripTags(value).replace(/&nbsp;|\u00a0/gi, " ")
@@ -330,7 +280,6 @@ const hasText = (value, isHtml) =>
 
 const MEDIA_TAG = /<(?:img|video|audio)\b/i;
 
-/** Text, or for HTML an embedded image or clip: a photo alone is a message. */
 const hasContent = (value, isHtml) =>
 	hasText(value, isHtml) || (isHtml && MEDIA_TAG.test(String(value)));
 
@@ -341,8 +290,6 @@ const snippetOf = (body, isHtml) => {
 		? `${flat.slice(0, SNIPPET_LENGTH - 1).trimEnd()}…`
 		: flat;
 };
-
-/* ------------------------------------------------------------------- urls */
 
 const parseUrl = (value) => {
 	try {
@@ -359,7 +306,6 @@ const safeLinkUrl = (value) => {
 		: null;
 };
 
-/** A remote http image would be blocked as mixed content. */
 const safeImageUrl = (value) => {
 	const raw = String(value ?? "").trim();
 	if (!raw) return null;
@@ -398,9 +344,6 @@ const linkify = (text) => {
 	return parts;
 };
 
-/* ----------------------------------------------------------- normalising */
-
-/** `parentId` and `user` arrive populated, as an id string, null or ''. */
 const normalizeId = (value) => {
 	if (value === null || value === undefined || value === "") return null;
 	if (typeof value === "object") return value._id ? String(value._id) : null;
@@ -414,7 +357,6 @@ const firstNameOf = (name) =>
 		.trim()
 		.split(/\s+/)[0] || "";
 
-/** Split exactly like the API does, so both sides agree on a malformed entry. */
 const parseRecipient = (value) => {
 	const [name = "", address = ""] = String(value ?? "").split("|");
 	return {
@@ -430,7 +372,6 @@ const parseRecipients = (list) =>
 				.filter((recipient) => recipient.name || recipient.email)
 		: [];
 
-// `|` separates the name from the address in "Name|email" recipient strings.
 const recipientField = (value) =>
 	String(value ?? "")
 		.replace(/[|\r\n]+/g, " ")
@@ -443,7 +384,6 @@ const authorHandleOf = (auth) =>
 	auth?.user?.name ||
 	"";
 
-/** Session objects differ between apps, so the common shapes are all tried. */
 const authorAvatarOf = (auth) =>
 	safeImageUrl(
 		auth?.files?.avatar?.location?.secure_location ||
@@ -459,21 +399,15 @@ const ownerOf = (auth) => ({
 		.toLowerCase(),
 });
 
-/*
- * Matched on the user id only. The public form takes any address, so a
- * message claiming the admin's email is still somebody else's.
- */
 const isOwnMessage = (message, owner) =>
 	Boolean(owner.id) && message.userId === owner.id;
 
 const toMessage = (raw, decode) => {
 	const stored = raw?.text;
-	// An object body is still encrypted: there is nothing to render.
 	const locked =
 		stored !== null && stored !== undefined && typeof stored === "object";
 	const source = locked ? "" : String(stored ?? "");
 	const isHtml = !locked && looksLikeHtml(source);
-	// HTML is used exactly as stored; decoding it is what arms escaped tags.
 	const body = isHtml || !decode ? source : decodeEntities(source);
 	const email = String(raw?.email ?? "")
 		.trim()
@@ -509,17 +443,10 @@ const toLineOf = (message, isMine) => {
 	return `to ${list.length} recipients`;
 };
 
-/* -------------------------------------------------------------------- api */
-
 const isEmptyListReply = (payload) =>
 	payload?.status === "fail" &&
 	/does not exists?/i.test(String(payload?.message ?? ""));
 
-/**
- * `fetchurl` resolves with its failure instead of throwing: a body that is not
- * JSON arrives as an Error, a JSON failure as the parsed body. Both become
- * throws here so SWR and the send handler see them.
- */
 const callApi = async (
 	path,
 	{ method = "GET", body = null, isRemote = false } = {},
@@ -543,7 +470,6 @@ const callApi = async (
 		throw new Error(`${method} ${path} did not answer with JSON.`);
 	}
 
-	// An empty list answers 404 "This page does not exists".
 	if (method === "GET" && isEmptyListReply(payload)) {
 		return { success: true, data: [] };
 	}
@@ -573,8 +499,6 @@ const rowsOf = (payload) => {
 	return [];
 };
 
-/* ------------------------------------------------------------------ dates */
-
 const subscribeToNothing = () => () => {};
 const useHydrated = () =>
 	useSyncExternalStore(
@@ -594,10 +518,6 @@ const TIME_FORMAT = { hour: "numeric", minute: "2-digit" };
 const DAY_FORMAT = { month: "short", day: "numeric" };
 const DATE_FORMAT = { month: "short", day: "numeric", year: "numeric" };
 
-/*
- * The server renders in UTC and the browser in its own zone, so the local
- * format waits for hydration instead of mismatching it.
- */
 const formatDate = (date, options, local) =>
 	new Intl.DateTimeFormat(
 		"en-US",
@@ -635,11 +555,6 @@ const shortLabel = (date) => {
 	return formatDate(date, DATE_FORMAT, true);
 };
 
-/**
- * `variant="long"` reads "Nov 28, 2026, 10:42 AM", `variant="short"` reads
- * like an inbox column: the time today, the day this year, the full date
- * before that.
- */
 export const EmailDate = ({
 	value,
 	variant = "long",
@@ -670,8 +585,6 @@ export const EmailDate = ({
 	);
 };
 
-/* ---------------------------------------------------------------- avatars */
-
 const PALETTES = [
 	"bg-primary-subtle text-primary-emphasis",
 	"bg-info-subtle text-info-emphasis",
@@ -680,10 +593,6 @@ const PALETTES = [
 
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 
-/**
- * Iterates code points, so an accented initial is never halved, and skips
- * punctuation: "O'Brien" gives "O", and "(Ana)" or "<b>Bot</b>" no stray "(" or "<".
- */
 const initialsOf = (name) => {
 	const words = String(name ?? "")
 		.trim()
@@ -697,7 +606,6 @@ const initialsOf = (name) => {
 	return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 };
 
-/** Deterministic so server and client agree. */
 const paletteFor = (name) => {
 	let hash = 0;
 	for (const character of String(name ?? "")) {
@@ -743,16 +651,12 @@ export const EmailAvatar = ({
 	);
 };
 
-/* ----------------------------------------------------------------- bodies */
-
 const FRAME_CSP =
 	"default-src 'none'; img-src 'self' https: data:; media-src 'self' https:; style-src 'unsafe-inline'; font-src https: data:";
 
 const FRAME_STYLES = `
 :root { color-scheme: light; }
 html { overflow-x: hidden; }
-/* Painted white like paper, not transparent: HTML email is written for a
-   light page and stays readable even if the dashboard ever goes dark. */
 body.email-frame-body {
   margin: 0;
   display: flow-root;
@@ -778,13 +682,6 @@ hr { border: 0; border-top: 1px solid #dee2e6; }
 
 const DOCUMENT_LEVEL_TAG = /<\/?(?:base|link|meta)\b[^>]*>/gi;
 
-/*
- * `<meta http-equiv="refresh">` would navigate the frame and `<base>` would
- * retarget its links; the sandbox stops neither, so they are dropped first.
- * Repeated until nothing matches, because a single pass turns
- * `<me<meta>ta http-equiv=...>` into a live `<meta>`. Every pass that changes
- * the string shortens it, so the loop ends.
- */
 const neutralize = (html) => {
 	let current = String(html);
 	for (;;) {
@@ -801,11 +698,6 @@ const buildSrcDoc = (html) =>
 	`<base target="_blank"><style>${FRAME_STYLES}</style></head>` +
 	`<body class="email-frame-body">${neutralize(html)}</body></html>`;
 
-/**
- * `allow-same-origin` is there only so this component can read the frame's
- * height. It is safe solely because `allow-scripts` is absent: never add both.
- * `allow-popups-to-escape-sandbox` lets a clicked link open as a normal tab.
- */
 const SandboxedHtml = ({ html, title }) => {
 	const frameRef = useRef(null);
 	const [height, setHeight] = useState(MIN_FRAME_HEIGHT);
@@ -822,10 +714,8 @@ const SandboxedHtml = ({ html, title }) => {
 		const bodyOf = () => {
 			try {
 				const body = frame.contentDocument?.body;
-				// The initial about:blank document reports "complete" too.
 				return body?.classList.contains("email-frame-body") ? body : null;
 			} catch {
-				// Cross-origin: the frame navigated away from its srcdoc.
 				return null;
 			}
 		};
@@ -863,8 +753,6 @@ const SandboxedHtml = ({ html, title }) => {
 			const body = bodyOf();
 			if (!body) return;
 
-			// A new srcdoc replaces the whole document. Letting go of the old one's
-			// elements keeps the detached document from staying in memory.
 			if (observedBody !== body) {
 				if (observedBody) {
 					observer?.unobserve(observedBody);
@@ -885,10 +773,8 @@ const SandboxedHtml = ({ html, title }) => {
 			schedule();
 		};
 
-		// Width changes reflow the content, so the frame itself is watched too.
 		observer?.observe(frame);
 		frame.addEventListener("load", watch);
-		// A server-rendered frame can finish loading before hydration.
 		watch();
 
 		return () => {
@@ -938,8 +824,6 @@ const MessageBody = ({ message, emptyText }) => {
 
 	return <div className="email-plain">{linkify(message.body)}</div>;
 };
-
-/* --------------------------------------------------------------- messages */
 
 const Message = ({
 	message,
@@ -1053,12 +937,6 @@ const Fold = ({ count, onExpand }) => (
 	</li>
 );
 
-/* --------------------------------------------------------------- composer */
-
-/**
- * Mounted only while open, so a sent or discarded reply takes its draft with
- * it and nothing has to be reset by hand.
- */
 const Composer = ({
 	auth = {},
 	token = {},
@@ -1074,8 +952,6 @@ const Composer = ({
 	const mountedRef = useRef(false);
 
 	const [subject, setSubject] = useState(defaultSubject);
-	// MyTextArea is uncontrolled; this shadow of its value only re-renders the
-	// Send button as you type.
 	const [bodyMirror, setBodyMirror] = useState("");
 	const [isSending, setIsSending] = useState(false);
 	const [error, setError] = useState(null);
@@ -1106,8 +982,6 @@ const Composer = ({
 	const submit = async () => {
 		if (sendingRef.current) return;
 
-		// Re-read instead of trusting the mirror: a keyboard submit can outrun
-		// the input event.
 		const text = readBody();
 		const cleanSubject = subject.trim();
 
@@ -1139,7 +1013,6 @@ const Composer = ({
 			sendingRef.current = false;
 		}
 
-		// A successful send closes, and so unmounts, this composer.
 		if (!mountedRef.current) return;
 		setIsSending(false);
 		if (result?.error) fail(result.error);
@@ -1167,7 +1040,6 @@ const Composer = ({
 		}
 	};
 
-	// Enter in the subject line moves to the body instead of sending.
 	const handleSubjectKeyDown = (event) => {
 		if (isComposingKey(event)) return;
 		if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
@@ -1178,12 +1050,6 @@ const Composer = ({
 		}
 	};
 
-	/*
-	 * The rich editor copies its markup into the form field from a
-	 * MutationObserver, whose callback runs after this input event. A microtask
-	 * queued here runs after that callback, so it reads the synced value; read
-	 * straight away, a reply pasted into an empty editor left Send disabled.
-	 */
 	const syncMirror = () => {
 		if (mountedRef.current) setBodyMirror(readBody());
 	};
@@ -1273,8 +1139,6 @@ const Composer = ({
 						className="btn btn-secondary btn-sm px-3"
 						disabled={!canSend}
 					>
-						{/* Keyed wrappers: the Font Awesome kit swaps each <i> for an <svg>,
-						    so React must replace an element the kit never touched. */}
 						{isSending ? (
 							<span key="sending">
 								<span
@@ -1319,42 +1183,25 @@ const Composer = ({
 	);
 };
 
-/* -------------------------------------------------------------------- box */
-
 const EmailBox = ({
-	/** The root email, as `GET /global/contactemails/:id` returns it. */
 	email = null,
-	/**
-	 * Pre-fetched replies (`?parentId=<root>`). Supplying them skips fetching;
-	 * after a send the page is refreshed instead of the list being refetched.
-	 */
 	replies = null,
-	/** `{ message }` when the page's own reply fetch failed. */
 	repliesError = null,
-	/** Session object; `auth.userId` marks which messages are yours. */
 	auth = {},
-	/** Bearer token for MyTextArea's uploader; rich-mode uploads need it. */
 	token = {},
-	/** Swaps the composer between MyTextArea's plain textarea and rich editor. */
 	advancedTextEditor = false,
-	/** Path handed to `fetchurl`, which prepends NEXT_PUBLIC_API_URL. */
 	endpoint = "/global/contactemails",
 	createEndpoint = "/noadmin/contactemails",
-	/** Skip the NEXT_PUBLIC_API_URL prefix, for a same-origin route. */
 	isRemote = false,
-	/** Override the write, e.g. to call a server action instead. */
 	onCreate = null,
-	/** Called with the API's created record after a successful send. */
 	onPosted = null,
 
 	heading = "",
 	headingTag: Heading = "h1",
-	/** `[{ text, tone }]`, tone being a Bootstrap theme color. */
 	labels = [],
 	replySubject = "",
 	emptyText = "This message has no text.",
 	displayComposer = true,
-	/** Turn off when the API already returns decoded text. */
 	decodeStoredEntities = true,
 	className = "",
 }) => {
@@ -1374,9 +1221,7 @@ const EmailBox = ({
 		{ revalidateOnFocus: false },
 	);
 
-	// Replies sent from here, held until the refreshed list contains them.
 	const [sent, setSent] = useState([]);
-	// Explicit open/closed choices; everything else falls back to the default.
 	const [overrides, setOverrides] = useState(() => new Map());
 	const [unfolded, setUnfolded] = useState(false);
 	const [composerOpen, setComposerOpen] = useState(false);
@@ -1394,14 +1239,12 @@ const EmailBox = ({
 		};
 	}, []);
 
-	// Closing the composer would otherwise drop keyboard focus onto <body>.
 	useEffect(() => {
 		if (composerOpen || !returnFocusRef.current) return;
 		returnFocusRef.current = false;
 		replyButtonRef.current?.focus();
 	}, [composerOpen]);
 
-	// The fold button disappears once clicked; focus moves to what it revealed.
 	useEffect(() => {
 		const id = focusAfterUnfoldRef.current;
 		if (!unfolded || !id) return;
@@ -1436,7 +1279,6 @@ const EmailBox = ({
 		const held = sent.filter(
 			(message) =>
 				!known.has(message._id) &&
-				// An API that answers without an id is matched on the body instead.
 				!(
 					message._id.startsWith("local_") &&
 					incoming.some((other) => other.body === message.body)
@@ -1480,8 +1322,6 @@ const EmailBox = ({
 		setUnfolded(true);
 	};
 
-	// The session carries a username but no full name, so the composer borrows
-	// the name your latest message here was sent under and its initials match.
 	const myName = useMemo(() => {
 		for (let index = messages.length - 1; index >= 0; index -= 1) {
 			if (isOwnMessage(messages[index], owner)) return messages[index].name;
@@ -1500,7 +1340,6 @@ const EmailBox = ({
 			return { error: "This email has no address to reply to." };
 		}
 
-		// The rich editor already emits markup; only plain text is converted.
 		const html = advancedTextEditor ? String(text) : plainTextToHtml(text);
 		const payload = {
 			recipients: [`${recipientField(replyTarget.name)}|${replyTarget.email}`],
@@ -1543,8 +1382,6 @@ const EmailBox = ({
 					? created.recipients
 					: payload.recipients,
 				postType: root.postType,
-				// The API answers with the stored, encrypted row; the readable body
-				// is the one just written.
 				text: html,
 				status: "published",
 				createdAt: created?.createdAt || new Date().toISOString(),
@@ -1552,7 +1389,6 @@ const EmailBox = ({
 			false,
 		);
 
-		// Like Gmail, the message being answered stays open above the reply.
 		const previous = messages[lastIndex];
 		if (previous && isExpanded(previous, lastIndex)) {
 			setOverrides((current) => new Map(current).set(previous._id, true));
@@ -1649,8 +1485,6 @@ const EmailBox = ({
 						className="btn btn-sm btn-outline-secondary"
 						onClick={() => setAll(!allExpanded)}
 					>
-						{/* Keyed so a new icon element replaces the old one: the kit's
-						    <svg> would ignore a className change on the original <i>. */}
 						<span key={allExpanded ? "collapse" : "expand"}>
 							<i
 								className={`fa-solid ${

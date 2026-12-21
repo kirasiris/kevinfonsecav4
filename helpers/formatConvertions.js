@@ -37,12 +37,6 @@
 // 						//save the reference of the stream to be able to stop it when necessary
 // 						audioRecorder.streamBeingCaptured = stream;
 
-// 						//create a media recorder instance by passing that stream into the MediaRecorder constructor
-// 						audioRecorder.mediaRecorder = new MediaRecorder(
-// 							stream
-// 						); /*the MediaRecorder interface of the MediaStream Recording
-// 					API provides functionality to easily record media*/
-
 // 						//clear previously saved audio Blobs, if any
 // 						audioRecorder.audioBlobs = [];
 
@@ -114,13 +108,6 @@
 // 	resetRecordingProperties: () => {
 // 		audioRecorder.mediaRecorder = null;
 // 		audioRecorder.streamBeingCaptured = null;
-
-// 		/*No need to remove event listeners attached to mediaRecorder as
-// 			If a DOM element which is removed is reference-free (no references pointing to it), the element itself is picked
-// 			up by the garbage collector as well as any event handlers/listeners associated with it.
-// 			getEventListeners(audioRecorder.mediaRecorder) will return an empty array of events.*/
-// 	},
-// };
 
 // export const recordAudio = async () => {
 // 	try {

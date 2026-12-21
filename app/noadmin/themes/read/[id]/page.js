@@ -28,13 +28,11 @@ async function getReadMe(repoName) {
 	)
 		.then(async (res) => {
 			if (!res.ok) {
-				// check if there was JSON
 				const contentType = res.headers.get("Content-Type");
 				if (contentType && contentType.includes("application/json")) {
 					// return a rejected Promise that includes the JSON
 					return res.json().then((json) => Promise.reject(json));
 				}
-				// no JSON, just throw an error
 				throw new Error("Something went horribly wrong 💩");
 			}
 			return res.json();
@@ -45,7 +43,6 @@ async function getReadMe(repoName) {
 			if (err.name === "AbortError") {
 				console.log("successfully aborted");
 			} else {
-				// handle error
 				console.log("Error coming from setTokenOnServer file", err);
 				return (err.message = "VGhpcyBpcyBhIHByaXZhdGUgcmVwb3NpdG9yeQ==");
 			}
@@ -84,7 +81,6 @@ const ReadMeSkeleton = () => {
 	);
 };
 
-// "#" marks a private repository: there is nothing to fetch from GitHub.
 const ThemeReadMe = async ({ repoName }) => {
 	if (repoName === "#") {
 		const readme = readMEDecoder("VGhpcyBpcyBhIHByaXZhdGUgcmVwb3NpdG9yeQ==");

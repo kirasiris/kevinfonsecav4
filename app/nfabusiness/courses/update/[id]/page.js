@@ -20,7 +20,6 @@ const UpdateCourse = async ({ params, searchParams }) => {
 
 	const course = await getCourse(`/${awtdParams.id}`);
 
-	// Redirect if not charges enabled
 	!auth?.userStripeChargesEnabled && <OnboardingLink />;
 
 	return (

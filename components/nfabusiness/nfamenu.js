@@ -54,6 +54,15 @@ const NFAMenu = ({ auth = {}, settings = {} }) => {
 					</Link>
 					<Link
 						href={{
+							pathname: `/nfabusiness/apitokens`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/apitokens`)}`}
+					>
+						API tokens
+					</Link>
+					<Link
+						href={{
 							pathname: `/nfabusiness/companies`,
 							query: {},
 						}}
@@ -72,12 +81,48 @@ const NFAMenu = ({ auth = {}, settings = {} }) => {
 					</Link>
 					<Link
 						href={{
+							pathname: `/nfabusiness/cards`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/cards`)}`}
+					>
+						Cards on file
+					</Link>
+					<Link
+						href={{
+							pathname: `/nfabusiness/discounts`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/discounts`)}`}
+					>
+						Discounts
+					</Link>
+					<Link
+						href={{
+							pathname: `/nfabusiness/invoices`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/invoices`)}`}
+					>
+						Invoices
+					</Link>
+					<Link
+						href={{
 							pathname: `/nfabusiness/memberships`,
 							query: {},
 						}}
 						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/memberships`)}`}
 					>
 						Memberships
+					</Link>
+					<Link
+						href={{
+							pathname: `/nfabusiness/orders`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/orders`)}`}
+					>
+						Orders
 					</Link>
 					<Link
 						href={{
@@ -114,6 +159,15 @@ const NFAMenu = ({ auth = {}, settings = {} }) => {
 						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/serviceemails`)}`}
 					>
 						Service Requests
+					</Link>
+					<Link
+						href={{
+							pathname: `/nfabusiness/settings`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/settings`)}`}
+					>
+						Settings
 					</Link>
 					<Link
 						href={{

@@ -10,10 +10,10 @@ import {
 import FormButtons from "@/components/global/formbuttons";
 import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import { safeReturnPage } from "@/helpers/returnpage";
-import { useIsMounted } from "@/components/global/filemanagerui";
 import {
 	actionMessage,
 	shakeElement,
+	useIsMounted,
 } from "@/components/global/actionfeedback";
 
 function normalizeAuthenticationOptions(options) {
@@ -100,6 +100,7 @@ async function signIn(rawFormData) {
 			false,
 			false,
 		);
+
 		if (isFailure(challengeRes)) {
 			return {
 				error: actionMessage(challengeRes, "Could not start the passkey check"),
@@ -128,6 +129,7 @@ async function signIn(rawFormData) {
 			false,
 			false,
 		);
+
 		if (isFailure(res)) {
 			return {
 				error: actionMessage(res, "Your passkey could not be verified"),

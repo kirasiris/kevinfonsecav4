@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { fetchurl } from "@/helpers/setTokenOnServer";
-import { useIsMounted } from "@/components/global/filemanagerui";
+import { useIsMounted } from "@/components/global/actionfeedback";
 
 const API = "/api/v1/fediverse";
 

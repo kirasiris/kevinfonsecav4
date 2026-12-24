@@ -73,6 +73,7 @@ const NFAAdminHome = async () => {
 	const requests = getGlobal("contactemails", `?${ALL}&postType=service`);
 	const reviews = getGlobal("comments", `?postType=review&${ALL}`);
 	const weapons = getApi(`/protected/weapons?${ALL}`);
+	const orders = getApi(`/noadmin/stripe/orders?${ALL}`);
 
 	return (
 		<div className="container-fluid px-0">
@@ -197,6 +198,38 @@ const NFAAdminHome = async () => {
 						);
 					}}
 					myLink="/nfabusiness/reviews"
+					myQuery={listQuery}
+				/>
+				<StreamedCard
+					colClass="col-md-6 col-xl-4"
+					textClass="display-4"
+					title="Orders"
+					data={orders}
+					text={(res) => getTotal(res) || `0`}
+					subtext={(res) => {
+						const stats = statsOf({ orders: res });
+						return loaded(
+							res,
+							`${stats.paidOrders} paid · ${stats.ordersLast30Days} in the last 30 days · ${formatUSD(stats.revenue)} kept`,
+						);
+					}}
+					myLink="/nfabusiness/orders"
+					myQuery={listQuery}
+				/>
+				<StreamedCard
+					colClass="col-md-6 col-xl-4"
+					textClass="display-4"
+					title="Refunds to decide"
+					data={orders}
+					text={(res) => statsOf({ orders: res }).refundsWaiting}
+					subtext={(res) => {
+						const stats = statsOf({ orders: res });
+						return loaded(
+							res,
+							`${stats.refundsPaidOut} sent back · ${formatUSD(stats.refundedValue)} returned`,
+						);
+					}}
+					myLink="/nfabusiness/orders/refundrequested"
 					myQuery={listQuery}
 				/>
 				<StreamedCard

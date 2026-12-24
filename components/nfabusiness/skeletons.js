@@ -34,6 +34,59 @@ export const NFA_SECTIONS = {
 		statuses: ["activated", "disactivated"],
 		bulk: ["delete"],
 	},
+	discounts: {
+		pageText: "Discounts",
+		statuses: ["published", "draft", "trashed"],
+		bulk: TRASH_AND_DELETE,
+		// A code row carries badges rather than a picture
+		thumbnail: false,
+		badges: 4,
+	},
+	apitokens: {
+		pageText: "API tokens",
+		statuses: ["activated", "disactivated"],
+		bulk: TRASH_AND_DELETE,
+		addNew: false,
+		// A secret is a row of badges: nobody has a picture of a token
+		thumbnail: false,
+		badges: 5,
+	},
+	cards: {
+		pageText: "Cards on file",
+		statuses: [],
+		bulk: [],
+		addNew: false,
+		// A card holder row carries badges rather than a picture
+		thumbnail: false,
+		badges: 3,
+	},
+	invoices: {
+		pageText: "Invoices",
+		statuses: ["paid", "partiallyRefunded", "refunded", "void"],
+		bulk: [],
+		addNew: false,
+		// An invoice row carries badges where other sections carry a picture
+		thumbnail: false,
+		badges: 4,
+	},
+	orders: {
+		pageText: "Orders",
+		statuses: [
+			"paid",
+			"shipped",
+			"delivered",
+			"cancelled",
+			"refundRequested",
+			"partiallyRefunded",
+			"refunded",
+			"refundFailed",
+		],
+		bulk: [],
+		addNew: false,
+		// An order row carries badges where other sections carry a picture
+		thumbnail: false,
+		badges: 4,
+	},
 	products: {
 		pageText: "Products",
 		statuses: POST_STATUSES,
@@ -299,8 +352,8 @@ export const ListSkeleton = ({
 	bulk = NFA_SECTIONS[section]?.bulk ?? [],
 	rows = 10,
 	compact = false,
-	thumbnail = true,
-	badges = 2,
+	thumbnail = NFA_SECTIONS[section]?.thumbnail ?? true,
+	badges = NFA_SECTIONS[section]?.badges ?? 2,
 	countDocs = false,
 	row,
 }) => {

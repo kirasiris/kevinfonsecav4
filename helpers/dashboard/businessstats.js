@@ -26,12 +26,17 @@ export const formatUSD = (amount) =>
 export const isLowStock = (p) =>
 	Boolean(p.trackInventory) && stockOf(p) <= (Number(p.lowStockThreshold) || 0);
 
+const isPaid = (o) => o.paymentStatus === "completed";
+
+const refundStatusOf = (o) => o.refund?.status || "none";
+
 export const buildBusinessDashboard = ({
 	transfers = [],
 	catalog = [],
 	requests = [],
 	reviews = [],
 	weapons = [],
+	orders = [],
 	now = new Date(),
 }) => {
 	const transferStats = buildTransferStats(transfers, now);
@@ -113,5 +118,27 @@ export const buildBusinessDashboard = ({
 			? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)
 			: null,
 		weaponTypes: summarizeTypes(weapons),
+		paidOrders: orders.filter(isPaid).length,
+		ordersLast30Days: countSince(orders, 30, now),
+		// What the shop actually kept: everything paid, less everything sent back
+		revenue:
+			orders
+				.filter(isPaid)
+				.reduce(
+					(sum, o) =>
+						sum +
+						toNumber(o.summary?.total?.inCentsFormat) -
+						toNumber(o.summary?.refunded?.inCentsFormat),
+					0,
+				) / 100,
+		refundsWaiting: orders.filter((o) => refundStatusOf(o) === "requested")
+			.length,
+		refundsPaidOut: orders.filter((o) => refundStatusOf(o) === "refunded")
+			.length,
+		refundedValue:
+			orders.reduce(
+				(sum, o) => sum + toNumber(o.summary?.refunded?.inCentsFormat),
+				0,
+			) / 100,
 	};
 };

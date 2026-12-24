@@ -15,11 +15,11 @@ import {
 import {
 	FileBrowserModal,
 	useFileBrowser,
-	useIsMounted,
 } from "@/components/global/filemanagerui";
 import {
 	actionMessage,
 	shakeElement,
+	useIsMounted,
 } from "@/components/global/actionfeedback";
 
 const FIELD_LABELS = {
@@ -107,6 +107,7 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 			text: formData.get("text"),
 			showcase_image: formData.get("showcase_imageId") || undefined,
 			maintenance: formData.get("maintenance"),
+			inspectElement: formData.get("inspectElement"),
 			address: formData.get("address"),
 			language: formData.get("language"),
 			google_api: formData.get("google_api"),
@@ -352,6 +353,20 @@ const CreateSettingForm = ({ token = {}, auth = {} }) => {
 							<select
 								id="maintenance"
 								name="maintenance"
+								defaultValue={false}
+								className="form-select"
+							>
+								<option value={true}>Yes</option>
+								<option value={false}>No</option>
+							</select>
+						</div>
+						<div className="col">
+							<label htmlFor="inspectElement" className="form-label">
+								Enable Inspect Element
+							</label>
+							<select
+								id="inspectElement"
+								name="inspectElement"
 								defaultValue={false}
 								className="form-select"
 							>

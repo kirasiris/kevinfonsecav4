@@ -39,6 +39,9 @@ const Loading = () => {
 	if (rest.includes("create") || rest.includes("update"))
 		return <FormSkeleton variant={formLayoutOf(section, rest)} />;
 
+	// The platform settings are one long form rather than a list of anything
+	if (section === "settings") return <FormSkeleton variant="sidebar" />;
+
 	if (rest[0] === "read" && section === "courses")
 		return <MediaReadSkeleton manager="lessons" rows={rows} />;
 	if (rest[0] === "read" && section === "realestates")

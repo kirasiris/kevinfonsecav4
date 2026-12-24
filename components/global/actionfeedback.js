@@ -1,7 +1,17 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isFailure } from "@/helpers/filemanagerhelpers";
-import { useIsMounted } from "@/components/global/filemanagerui";
+
+export function useIsMounted() {
+	const isMountedRef = useRef(false);
+	useEffect(() => {
+		isMountedRef.current = true;
+		return () => {
+			isMountedRef.current = false;
+		};
+	}, []);
+	return isMountedRef;
+}
 
 export const actionFailed = (res) => res !== undefined && isFailure(res);
 

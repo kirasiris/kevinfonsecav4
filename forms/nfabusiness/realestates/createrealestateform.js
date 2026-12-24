@@ -6,10 +6,11 @@ import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import AdminSidebar from "@/components/noadmin/myfinaladminsidebar";
 import MyTextArea from "@/components/global/myfinaltextarea";
 import FormButtons from "@/components/global/formbuttons";
-import { useIsMounted } from "@/components/global/filemanagerui";
+import ListingFields from "@/forms/nfabusiness/realestates/listingfields";
 import {
 	actionMessage,
 	shakeElement,
+	useIsMounted,
 } from "@/components/global/actionfeedback";
 
 const CreateRealStateForm = ({ token = {}, auth = {} }) => {
@@ -29,12 +30,24 @@ const CreateRealStateForm = ({ token = {}, auth = {} }) => {
 		const status = formData.get("status");
 		const scheduledAtLocal = formData.get("scheduledAt");
 
+		// Only meaningful when the listing is let rather than sold. The API
+		// drops them for a sale, so they are always safe to send
+		const listingType = formData.get("listingType");
+		const availableFromLocal = formData.get("availableFrom");
+
 		const rawFormData = {
 			title: formData.get("title"),
 			text: formData.get("text"),
 			mentions: JSON.parse(formData.get("text_users") || "[]"),
 			tags: JSON.parse(formData.get("text_hashtags") || "[]"),
+			listingType: listingType,
 			price: formData.get("price"),
+			deposit: formData.get("deposit"),
+			leaseTermMonths: formData.get("leaseTermMonths"),
+			availableFrom:
+				listingType === "rent" && availableFromLocal
+					? new Date(availableFromLocal).toISOString()
+					: null,
 			isFree: formData.get("isFree"),
 			active: formData.get("active"),
 			statement_descriptor: formData.get("statement_descriptor"),
@@ -118,56 +131,8 @@ const CreateRealStateForm = ({ token = {}, auth = {} }) => {
 					charactersLimit={99999}
 					isRequired={true}
 				/>
+				<ListingFields />
 				<div className="row">
-					<div className="col">
-						<label htmlFor="price" className="form-label">
-							Price
-						</label>
-						<input
-							id="price"
-							name="price"
-							defaultValue="0"
-							type="text"
-							className="form-control mb-3"
-							required
-							placeholder=""
-						/>
-					</div>
-					<div className="col">
-						<label htmlFor="comparePrice" className="form-label">
-							Compare Price
-						</label>
-						<input
-							id="comparePrice"
-							name="comparePrice"
-							defaultValue="0"
-							type="text"
-							className="form-control"
-							placeholder=""
-						/>
-						<p className="text-small mb-3">
-							Should always be bigger than price to apply discount
-						</p>
-					</div>
-				</div>
-				<div className="row">
-					<div className="col">
-						<label htmlFor="isFree" className="form-label">
-							Is it free?
-						</label>
-						<select
-							id="isFree"
-							name="isFree"
-							defaultValue={true}
-							className="form-select mb-3"
-						>
-							<option value={true}>Yes</option>
-							<option value={false}>No</option>
-						</select>
-						<p className="text-small mb-3">
-							If free, price will be set to zero
-						</p>
-					</div>
 					<div className="col">
 						<label htmlFor="active" className="form-label">
 							Activate
@@ -209,20 +174,6 @@ const CreateRealStateForm = ({ token = {}, auth = {} }) => {
 							className="form-control mb-3"
 							placeholder=""
 						/>
-					</div>
-					<div className="col">
-						<label htmlFor="inStock" className="form-label">
-							Is it sold?
-						</label>
-						<select
-							id="inStock"
-							name="inStock"
-							defaultValue={false}
-							className="form-select mb-3"
-						>
-							<option value={true}>Yes</option>
-							<option value={false}>No</option>
-						</select>
 					</div>
 				</div>
 				<div className="row">

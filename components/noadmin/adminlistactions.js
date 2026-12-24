@@ -38,7 +38,11 @@ const queryKeyOf = (searchParams) => {
 	return params.toString();
 };
 
-export function usePagedList({ objects, searchParams = {}, keepLoaded = false }) {
+export function usePagedList({
+	objects,
+	searchParams = {},
+	keepLoaded = false,
+}) {
 	const router = useRouter();
 	const page = positiveNumber(searchParams.page) || 1;
 	const limit = positiveNumber(searchParams.limit) || 10;
@@ -264,6 +268,40 @@ const stripeIdsFrom = (res, item) => ({
 	},
 });
 
+// A refund rewrites more than one field, and the row keeps the populated
+// buyer it was listed with rather than the bare id the update returns
+const refundFrom = (res, item) => ({
+	status: res?.data?.status ?? item.status,
+	paymentStatus: res?.data?.paymentStatus ?? item.paymentStatus,
+	refund: res?.data?.refund ?? item.refund,
+	summary: res?.data?.summary ?? item.summary,
+	canRequestRefund: res?.data?.canRequestRefund ?? item.canRequestRefund,
+});
+
+// Emailing an invoice leaves the money alone and only adds to its delivery
+// log, so the row keeps everything else it was listed with
+const invoiceFrom = (res, item) => ({
+	status: res?.data?.status ?? item.status,
+	emails: res?.data?.emails ?? item.emails,
+	lastSentAt: res?.data?.lastSentAt ?? item.lastSentAt,
+});
+
+// A secret token's row is its counters: revoking, resetting a window and
+// changing a limit all rewrite the same handful of fields, and the row keeps
+// the developer it was listed with rather than the bare id an update returns
+const tokenFrom = (res, item) => ({
+	active: res?.data?.active ?? item.active,
+	status: res?.data?.status ?? item.status,
+	revokedAt: res?.data?.revokedAt ?? item.revokedAt,
+	revokedReason: res?.data?.revokedReason ?? item.revokedReason,
+	requestLimitOverride:
+		res?.data?.requestLimitOverride === undefined
+			? item.requestLimitOverride
+			: res.data.requestLimitOverride,
+	usage: res?.data?.usage ?? item.usage,
+	quota: res?.quota ?? item.quota,
+});
+
 const ROW_ACTIONS = {
 	archived: {
 		path: "trashit",
@@ -297,7 +335,12 @@ const ROW_ACTIONS = {
 	},
 	trash: {
 		path: "trashit",
-		patch: { status: "trash" },
+		// The API names that shelf, not us: posts come back as "trash" and
+		// discounts as "trashed", and a code also loses its active flag
+		patch: (res) => ({
+			status: res?.data?.status ?? "trash",
+			...(res?.data?.active === undefined ? {} : { active: res.data.active }),
+		}),
 		verb: "trash",
 		done: "trashed",
 	},
@@ -331,11 +374,44 @@ const ROW_ACTIONS = {
 		verb: "deactivate",
 		done: "deactivated",
 	},
+	ship: {
+		path: "shipit",
+		patch: { status: "shipped" },
+		verb: "mark as shipped",
+		done: "marked as shipped",
+	},
+	deliver: {
+		path: "deliverit",
+		patch: { status: "delivered" },
+		verb: "mark as delivered",
+		done: "marked as delivered",
+	},
+	voidInvoice: {
+		path: "voidit",
+		patch: (res, item) => ({
+			status: res?.data?.status ?? "void",
+			voidedAt: res?.data?.voidedAt ?? item.voidedAt,
+		}),
+		verb: "void",
+		done: "voided",
+	},
 	usageCount: {
 		path: "usagecount",
 		patch: {},
 		verb: "update the usage count of",
 		done: "usage count updated",
+	},
+	revokeToken: {
+		path: "revokeit",
+		patch: tokenFrom,
+		verb: "revoke",
+		done: "revoked",
+	},
+	resetTokenUsage: {
+		path: "resetit",
+		patch: tokenFrom,
+		verb: "reset the window of",
+		done: "window reset",
 	},
 	assignStripeCustomerId: {
 		endpoint: "/noadmin/stripe/accounts",
@@ -393,8 +469,14 @@ export function useAdminListActions({
 	noun,
 	nounPlural = noun + "s",
 	statusFilter = "",
+	// Orders are listed by where their refund got to, not by their status
+	refundFilter = "",
 	bulkBody = {},
 	usageCountAllEndpoint = "",
+	// What the bulk PUT does to a row and what to call it. Most sections put
+	// everything on the trash shelf; secret tokens are switched off instead
+	trashAllPatch = { status: "trash" },
+	trashAllText = "",
 }) {
 	const isMountedRef = useIsMounted();
 	const { patchRow, patchAll, leaveRow, leaveAll, setCountAll, requestSync } =
@@ -485,6 +567,90 @@ export function useAdminListActions({
 	);
 	const handleAssignReferralCode = rowAction("assignReferralCode");
 
+	// Built when the row is clicked rather than while the list renders
+	const handleShipIt = (item) => rowAction("ship")(item);
+	const handleDeliverIt = (item) => rowAction("deliver")(item);
+
+	// The two money actions carry what the modal collected, so they take a body
+	// instead of coming from ROW_ACTIONS. A failure stays quiet here: the modal
+	// shows it inline and keeps itself open
+	const settleRefund = async (item, action, path, body, done) => {
+		const res = await runRowAction(item, action, [
+			`${endpoint}/${item?._id}/${path}`,
+			"PUT",
+			"no-cache",
+			body,
+		]);
+		if (!isMountedRef.current || isFailure(res)) return res;
+		toast.success(done);
+		const fields = refundFrom(res, item);
+		patchRow(item._id, fields);
+		if (refundFilter && fields.refund?.status !== refundFilter) {
+			leaveRow(item._id);
+		} else {
+			requestSync();
+		}
+		return res;
+	};
+
+	const handleRefundIt = (item, body) =>
+		settleRefund(
+			item,
+			"refund",
+			"refundit",
+			body,
+			`${capitalize(noun)} refunded`,
+		);
+
+	const handleRejectRefundIt = (item, body) =>
+		settleRefund(
+			item,
+			"rejectRefund",
+			"rejectrefundit",
+			body,
+			"Refund turned down",
+		);
+
+	// Sending an invoice out again carries what the modal collected, so it
+	// takes a body like the refund actions do. A failure stays quiet: the
+	// modal shows it inline and keeps itself open. Nothing moves shelf either,
+	// a sent invoice sits exactly where it was
+	const handleSendIt = async (item, body) => {
+		const res = await runRowAction(item, "send", [
+			`${endpoint}/${item?._id}/sendit`,
+			"PUT",
+			"no-cache",
+			body,
+		]);
+		if (!isMountedRef.current || isFailure(res)) return res;
+		toast.success(`${capitalize(noun)} sent`);
+		patchRow(item._id, invoiceFrom(res, item));
+		requestSync();
+		return res;
+	};
+
+	const handleVoidIt = (item) => rowAction("voidInvoice")(item);
+
+	const handleRevokeTokenIt = (item) => rowAction("revokeToken")(item);
+	const handleResetTokenUsageIt = (item) => rowAction("resetTokenUsage")(item);
+
+	// Giving one website its own allowance carries the number the modal
+	// collected, so it takes a body. An empty one hands the token back to its
+	// developer's plan. A failure stays quiet: the modal shows it inline
+	const handleSetTokenLimitIt = async (item, body) => {
+		const res = await runRowAction(item, "limit", [
+			`${endpoint}/${item?._id}/limit`,
+			"PUT",
+			"no-cache",
+			body,
+		]);
+		if (!isMountedRef.current || isFailure(res)) return res;
+		toast.success(`${capitalize(noun)} limit saved`);
+		patchRow(item._id, tokenFrom(res, item));
+		requestSync();
+		return res;
+	};
+
 	const handleDeleteIt = async (item, options) => {
 		const res = await runRowAction(item, "delete", [
 			`${endpoint}/${item?._id}/permanently${forceQuery(options)}`,
@@ -519,9 +685,9 @@ export function useAdminListActions({
 			bulkBody,
 		]);
 		if (!isMountedRef.current || isFailure(res)) return res;
-		toast.success(`All ${nounPlural} trashed`);
-		patchAll({ status: "trash" });
-		if (statusFilter && statusFilter !== "trash") {
+		toast.success(trashAllText || `All ${nounPlural} trashed`);
+		patchAll(trashAllPatch);
+		if (statusFilter && statusFilter !== trashAllPatch.status) {
 			setCountAll(0);
 			leaveAll();
 		} else {
@@ -580,6 +746,15 @@ export function useAdminListActions({
 		handleUpdateStripeSellerAccount,
 		handleAssignStripeOnBoardingLink,
 		handleAssignReferralCode,
+		handleShipIt,
+		handleDeliverIt,
+		handleRefundIt,
+		handleRejectRefundIt,
+		handleSendIt,
+		handleVoidIt,
+		handleRevokeTokenIt,
+		handleResetTokenUsageIt,
+		handleSetTokenLimitIt,
 		handleDeleteIt,
 		trashingAll,
 		deletingAll,

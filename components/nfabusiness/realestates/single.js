@@ -94,6 +94,14 @@ const Single = ({
 						<span className="badge bg-dark me-1">{object.status}</span>
 						<span className="badge bg-danger me-1">
 							{stripeCurrencyFormatter(object.price.inCentsFormat)}
+							{object.listingType === "rent" && <>&nbsp;/&nbsp;month</>}
+						</span>
+						<span className="badge bg-secondary me-1">
+							{object.listingType === "rent" ? (
+								<>For&nbsp;rent</>
+							) : (
+								<>Final&nbsp;sale</>
+							)}
 						</span>
 					</div>
 				</div>

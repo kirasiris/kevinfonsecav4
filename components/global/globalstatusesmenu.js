@@ -17,6 +17,15 @@ const AdminStatusesMenu = ({
 	disposedLink = "",
 	activatedLink = "",
 	disactivatedLink = "",
+	paidLink = "",
+	shippedLink = "",
+	deliveredLink = "",
+	cancelledLink = "",
+	refundRequestedLink = "",
+	partiallyRefundedLink = "",
+	refundedLink = "",
+	refundFailedLink = "",
+	voidLink = "",
 }) => {
 	const pathname = usePathname();
 
@@ -192,6 +201,119 @@ const AdminStatusesMenu = ({
 						Inactive
 					</Link>
 				)}
+			{paidLink !== "" && paidLink !== undefined && paidLink !== null && (
+				<Link
+					href={{
+						pathname: paidLink,
+						query: { page: 1, limit: 10, sort: `-createdAt` },
+					}}
+					className={`btn ${isActive(paidLink)} btn-sm`}
+				>
+					Paid
+				</Link>
+			)}
+			{shippedLink !== "" &&
+				shippedLink !== undefined &&
+				shippedLink !== null && (
+					<Link
+						href={{
+							pathname: shippedLink,
+							query: { page: 1, limit: 10, sort: `-shippedAt` },
+						}}
+						className={`btn ${isActive(shippedLink)} btn-sm`}
+					>
+						Shipped
+					</Link>
+				)}
+			{deliveredLink !== "" &&
+				deliveredLink !== undefined &&
+				deliveredLink !== null && (
+					<Link
+						href={{
+							pathname: deliveredLink,
+							query: { page: 1, limit: 10, sort: `-deliveredAt` },
+						}}
+						className={`btn ${isActive(deliveredLink)} btn-sm`}
+					>
+						Delivered
+					</Link>
+				)}
+			{cancelledLink !== "" &&
+				cancelledLink !== undefined &&
+				cancelledLink !== null && (
+					<Link
+						href={{
+							pathname: cancelledLink,
+							query: { page: 1, limit: 10, sort: `-createdAt` },
+						}}
+						className={`btn ${isActive(cancelledLink)} btn-sm`}
+					>
+						Cancelled
+					</Link>
+				)}
+			{refundRequestedLink !== "" &&
+				refundRequestedLink !== undefined &&
+				refundRequestedLink !== null && (
+					<Link
+						href={{
+							pathname: refundRequestedLink,
+							query: { page: 1, limit: 10, sort: `-refund.requestedAt` },
+						}}
+						className={`btn ${isActive(refundRequestedLink)} btn-sm`}
+					>
+						Refunds&nbsp;to&nbsp;decide
+					</Link>
+				)}
+			{partiallyRefundedLink !== "" &&
+				partiallyRefundedLink !== undefined &&
+				partiallyRefundedLink !== null && (
+					<Link
+						href={{
+							pathname: partiallyRefundedLink,
+							query: { page: 1, limit: 10, sort: `-refund.refundedAt` },
+						}}
+						className={`btn ${isActive(partiallyRefundedLink)} btn-sm`}
+					>
+						Partly&nbsp;refunded
+					</Link>
+				)}
+			{refundedLink !== "" &&
+				refundedLink !== undefined &&
+				refundedLink !== null && (
+					<Link
+						href={{
+							pathname: refundedLink,
+							query: { page: 1, limit: 10, sort: `-refund.refundedAt` },
+						}}
+						className={`btn ${isActive(refundedLink)} btn-sm`}
+					>
+						Refunded
+					</Link>
+				)}
+			{refundFailedLink !== "" &&
+				refundFailedLink !== undefined &&
+				refundFailedLink !== null && (
+					<Link
+						href={{
+							pathname: refundFailedLink,
+							query: { page: 1, limit: 10, sort: `-refund.decidedAt` },
+						}}
+						className={`btn ${isActive(refundFailedLink)} btn-sm`}
+					>
+						Refund&nbsp;failed
+					</Link>
+				)}
+			{voidLink !== "" && voidLink !== undefined && voidLink !== null && (
+				<Link
+					href={{
+						pathname: voidLink,
+						query: { page: 1, limit: 10, sort: `-issuedAt` },
+					}}
+					className={`btn ${isActive(voidLink)} btn-sm`}
+				>
+					Void
+				</Link>
+			)}
 		</div>
 	);
 };

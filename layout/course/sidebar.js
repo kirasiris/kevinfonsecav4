@@ -18,7 +18,7 @@ const Sidebar = ({ quotes = [], categories = [] }) => {
 	const searchData = async (e) => {
 		e.preventDefault();
 		router.push(
-			`/course/search?page=1&limit=32&sort=-createdAt${keywordQuery}`,
+			`/course/search?page=1&limit=32&sort=-publishedAt${keywordQuery}`,
 		);
 	};
 

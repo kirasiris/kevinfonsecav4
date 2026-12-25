@@ -19,7 +19,7 @@ export async function generateMetadata({ params, searchParams }) {
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 32;
-	const sort = awtdSearchParams.sort || "-createdAt";
+	const sort = awtdSearchParams.sort || "-publishedAt";
 	const { settings } = await getGlobalData();
 	const capitalizeWord = awtdParams.subcategory
 		.split("-")
@@ -53,7 +53,7 @@ const CourseSubCategoryIndex = async ({ params, searchParams }) => {
 
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 32;
-	const sort = awtdSearchParams.sort || "-createdAt";
+	const sort = awtdSearchParams.sort || "-publishedAt";
 	const decrypt = awtdSearchParams.decrypt === "true" ? "&decrypt=true" : "";
 
 	const { settings } = await getGlobalData();

@@ -210,7 +210,7 @@ const SearchCard = () => {
 
 	const searchData = async (e) => {
 		e.preventDefault();
-		router.push(`/blog/search?page=1&limit=10&sort=-createdAt${keywordQuery}`);
+		router.push(`/blog/search?page=1&limit=10&sort=-publishedAt${keywordQuery}`);
 	};
 
 	return (

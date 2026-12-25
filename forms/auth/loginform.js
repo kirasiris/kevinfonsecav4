@@ -8,6 +8,7 @@ import {
 	setUserOnServer,
 } from "@/helpers/setTokenOnServer";
 import FormButtons from "@/components/global/formbuttons";
+import { broadcastAuthChange } from "@/components/global/authsync";
 import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import { safeReturnPage } from "@/helpers/returnpage";
 import {
@@ -194,6 +195,8 @@ const LoginForm = () => {
 			return;
 		}
 		if (info) toast.info(info);
+		// A tab left open on a signed out page should not stay that way
+		broadcastAuthChange("login");
 		const returnpage =
 			next ||
 			safeReturnPage(awtdSearchParams.get("returnpage"), `/auth/profile`);

@@ -19,6 +19,15 @@ const STATUS_CLASS = {
 	failed: "bg-danger",
 };
 
+// What the buyer has been emailed about. The API records a notice before it
+// sends it, so what is here is what went out, each status only once
+const NOTICE_LABEL = {
+	processing: "being prepared",
+	shipped: "shipped",
+	delivered: "delivered",
+	cancelled: "cancelled",
+};
+
 const REFUND_LABEL = {
 	none: "No refund",
 	requested: "Waiting on you",
@@ -68,8 +77,12 @@ const Detail = ({ object = {} }) => {
 	const refund = order?.refund || {};
 	const refunds = refund?.entries || [];
 	const paid = order?.paymentStatus === "completed";
+	// The same rule the API holds: an order ships once, so shipping it again
+	// cannot move the date or email the buyer twice
+	const shippable = paid && ["processing", "paid"].includes(order?.status);
 	// An order can be refunded again for as long as money is left on it
 	const refundable = (summary?.refundable?.inCentsFormat ?? 0) > 0;
+	const notices = order?.statusEmails || [];
 
 	// The read page is a single order, so a move keeps what the API returns
 	// instead of asking for the row again
@@ -154,6 +167,25 @@ const Detail = ({ object = {} }) => {
 											{item.refundedQuantity}&nbsp;refunded
 										</span>
 									)}
+									{/* Whose line it is. One order can carry two sellers'
+									    goods, so it is worth saying on every line */}
+									{(item?.seller || item?.company) && (
+										<span className="text-body-secondary d-block small">
+											Sold&nbsp;by&nbsp;
+											{item?.seller?._id ? (
+												<Link href={`/noadmin/users/read/${item.seller._id}`}>
+													{item.seller.username || item.seller.name}
+												</Link>
+											) : (
+												item?.seller?.username ||
+												item?.seller?.name ||
+												"no seller recorded"
+											)}
+											{item?.company?.title && (
+												<>&nbsp;&middot;&nbsp;{item.company.title}</>
+											)}
+										</span>
+									)}
 								</span>
 								<span className="text-nowrap">
 									{item?.amount?.inHumanFormat}
@@ -215,11 +247,11 @@ const Detail = ({ object = {} }) => {
 						)}
 					</ul>
 				</div>
-				<div className="card-footer d-flex flex-wrap gap-2">
+				<div className="card-footer d-flex flex-wrap gap-2 align-items-center">
 					<button
 						type="button"
 						className="btn btn-primary btn-sm"
-						disabled={!paid || moving !== "" || order?.status === "shipped"}
+						disabled={!shippable || moving !== ""}
 						onClick={() =>
 							move("ship", "shipit", {
 								verb: "ship",
@@ -246,6 +278,19 @@ const Detail = ({ object = {} }) => {
 							<>Deliver&nbsp;It</>
 						)}
 					</button>
+					{notices.length > 0 && (
+						<span className="text-body-secondary small ms-sm-auto">
+							Buyer&nbsp;told:&nbsp;
+							{notices.map((notice, index) => (
+								<span key={`${notice?.status || index}`}>
+									{index > 0 && <>,&nbsp;</>}
+									{NOTICE_LABEL[notice?.status] || notice?.status}
+									&nbsp;
+									<LocalDate value={notice?.sentAt} />
+								</span>
+							))}
+						</span>
+					)}
 				</div>
 			</div>
 

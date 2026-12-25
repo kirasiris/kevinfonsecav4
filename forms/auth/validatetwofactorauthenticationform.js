@@ -7,6 +7,7 @@ import {
 	setUserOnServer,
 } from "@/helpers/setTokenOnServer";
 import FormButtons from "@/components/global/formbuttons";
+import { broadcastAuthChange } from "@/components/global/authsync";
 import { isFailure, safeFetch } from "@/helpers/filemanagerhelpers";
 import {
 	actionMessage,
@@ -80,6 +81,8 @@ const ValidateTwoFactorAuthenticationForm = () => {
 			shakeElement(form);
 			return;
 		}
+		// A tab left open on a signed out page should not stay that way
+		broadcastAuthChange("login");
 		startLeaving(() => router.push(`/auth/profile`));
 	};
 

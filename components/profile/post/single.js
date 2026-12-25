@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DropdownButton, NavDropdown } from "react-bootstrap";
 import { calculateTimeSincePublished } from "befree-utilities";
 import DeleteModal from "@/components/global/deletemodal";
+import ScheduleModal from "@/components/global/schedulemodal";
 import Loading from "@/app/profile/loading";
 import ExportModal from "@/components/global/exportmodal";
 import Audio from "./audio";
@@ -400,12 +401,13 @@ const Post = ({
 									>
 										Trash&nbsp;It
 									</button>
-									<button
-										className="dropdown-item btn btn-sm"
-										onClick={() => handleSchedule(object._id)}
-									>
-										Schedule&nbsp;It
-									</button>
+									<ScheduleModal
+										object={object}
+										as="button"
+										size="sm"
+										classStr="dropdown-item"
+										action={(item, body) => handleSchedule(object._id, body)}
+									/>
 									<NavDropdown.Divider />
 									<DeleteModal
 										id={object?._id}

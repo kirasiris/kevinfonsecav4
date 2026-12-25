@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import DropdownButton from "react-bootstrap/DropdownButton";
 import DeleteModal from "@/components/global/deletemodal";
+import ScheduleModal from "@/components/global/schedulemodal";
 import LocalDate from "@/components/global/localdate";
 
 const Single = ({
@@ -92,12 +93,13 @@ const Single = ({
 							>
 								Trash&nbsp;It
 							</button>
-							<button
-								className="dropdown-item btn btn-sm"
-								onClick={() => handleSchedule(object._id)}
-							>
-								Schedule&nbsp;It
-							</button>
+							<ScheduleModal
+								object={object}
+								as="button"
+								size="sm"
+								classStr="dropdown-item"
+								action={(item, body) => handleSchedule(object._id, body)}
+							/>
 							<hr />
 							<Link
 								href={{

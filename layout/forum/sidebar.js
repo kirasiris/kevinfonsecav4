@@ -17,7 +17,7 @@ const Sidebar = ({}) => {
 
 	const searchData = async (e) => {
 		e.preventDefault();
-		router.push(`/forum/search?page=1&limit=10&sort=-createdAt${keywordQuery}`);
+		router.push(`/forum/search?page=1&limit=10&sort=-publishedAt${keywordQuery}`);
 	};
 
 	return (

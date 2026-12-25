@@ -25,7 +25,7 @@ export async function generateMetadata({ params, searchParams }) {
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
-	const sort = awtdSearchParams.sort || "-createdAt";
+	const sort = awtdSearchParams.sort || "-publishedAt";
 	const { settings } = await getGlobalData();
 	const capitalizeWord = awtdParams.categoryslug
 		.split("-")
@@ -58,7 +58,7 @@ const BlogCategoryIndex = async ({ params, searchParams }) => {
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
-	const sort = awtdSearchParams.sort || "-createdAt";
+	const sort = awtdSearchParams.sort || "-publishedAt";
 	const postType = awtdSearchParams.postType || "blog";
 	const decrypt = awtdSearchParams.decrypt === "true" ? "&decrypt=true" : "";
 

@@ -56,7 +56,7 @@ const CourseStudentsIndex = async ({ params, searchParams }) => {
 
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
-	const sort = awtdSearchParams.sort || "-createdAt";
+	const sort = awtdSearchParams.sort || "-publishedAt";
 	const decrypt = awtdSearchParams.decrypt === "true" ? "&decrypt=true" : "";
 
 	const { auth, settings } = await getGlobalData();

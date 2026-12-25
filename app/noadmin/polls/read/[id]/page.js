@@ -48,10 +48,15 @@ const ReadPoll = async ({ params, searchParams }) => {
 		revalidatePath(`/noadmin/polls/read/${awtdParams.id}`);
 	};
 
-	const scheduleIt = async (id) => {
+	const scheduleIt = async (id, body) => {
 		"use server";
 		// const rawFormData = {}
-		await fetchurl(`/noadmin/questions/${id}/scheduleit`, "PUT", "no-cache");
+		await fetchurl(
+			`/noadmin/questions/${id}/scheduleit`,
+			"PUT",
+			"no-cache",
+			body,
+		);
 		revalidatePath(`/noadmin/polls/read/${awtdParams.id}`);
 	};
 

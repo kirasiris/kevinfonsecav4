@@ -2,6 +2,7 @@
 import Link from "next/link";
 import DropdownButton from "react-bootstrap/DropdownButton";
 import DeleteModal from "@/components/global/deletemodal";
+import ScheduleModal from "@/components/global/schedulemodal";
 import LocalDate from "@/components/global/localdate";
 import PreviewModal from "@/components/nfabusiness/courses/lessonpreviewmodal";
 import { formatFileSize } from "@/helpers/formatFileSize";
@@ -133,14 +134,15 @@ const Single = ({
 						>
 							{isTrashing ? <>Trashing&hellip;</> : <>Trash&nbsp;It</>}
 						</button>
-						<button
-							type="button"
-							className="dropdown-item btn btn-sm"
+						<ScheduleModal
+							object={object.raw}
+							as="button"
+							size="sm"
+							classStr="dropdown-item"
 							disabled={isBusy}
-							onClick={() => handleSchedule(object.raw)}
-						>
-							{isScheduling ? <>Scheduling&hellip;</> : <>Schedule&nbsp;It</>}
-						</button>
+							scheduling={isScheduling}
+							action={(item, body) => handleSchedule(object.raw, body)}
+						/>
 						<hr />
 						<Link
 							href={{

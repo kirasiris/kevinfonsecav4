@@ -206,9 +206,19 @@ export const toComment = (raw, decode) => {
 		title: raw?.title ? decodeEntities(String(raw.title)) : null,
 		html: locked ? null : toRenderableHtml(body, decode),
 		locked,
+		// The API keeps this in step with `likes`, which it never sends out, so
+		// everybody can see how many without learning who
+		likeCount: Math.max(0, Number(raw?.likeCount) || 0),
 		createdAt: raw?.createdAt || null,
 	};
 };
+
+const toLiker = (raw) => ({
+	userId: String(raw?._id ?? ""),
+	username: raw?.username || null,
+	name: raw?.username || raw?.name || "Someone",
+	avatarUrl: safeImageUrl(raw?.files?.avatar?.location?.secure_location),
+});
 
 const buildCommentTree = (comments = [], newestFirst = true) => {
 	const list = Array.isArray(comments) ? comments : [];
@@ -649,6 +659,129 @@ const ReplyAction = ({
 	</div>
 );
 
+const LikeAction = ({
+	comment = {},
+	count = 0,
+	isAuthed = false,
+	isLiked = false,
+	isBusy = false,
+	isPending = false,
+	error = null,
+	likersOpen = false,
+	likers = null,
+	likersLoading = false,
+	likersError = null,
+	profileBasePath = null,
+	onToggleLike = () => {},
+	onToggleLikers = () => {},
+}) => {
+	const countText = `${count} ${count === 1 ? "like" : "likes"}`;
+
+	// Without an account you get the number and nothing more: no way to like,
+	// and no way to find out who did
+	if (!isAuthed) {
+		return (
+			<p className="small text-body-secondary mb-1">
+				<i className="fa-regular fa-heart align-middle me-1" aria-hidden />
+				{countText}
+			</p>
+		);
+	}
+
+	return (
+		<div className="mb-1">
+			<div className="d-flex flex-wrap align-items-center gap-3">
+				<button
+					type="button"
+					className={`btn btn-link btn-sm p-0${isLiked ? " text-danger" : ""}`}
+					onClick={onToggleLike}
+					disabled={isBusy || isPending}
+					aria-pressed={isLiked}
+					aria-label={
+						isLiked ? `Remove your like` : `Like ${comment.name}'s comment`
+					}
+				>
+					<i
+						className={`fa-${isLiked ? "solid" : "regular"} fa-heart align-middle me-1`}
+						aria-hidden
+					/>
+					{isBusy ? "Saving…" : isLiked ? "Liked" : "Like"}
+				</button>
+
+				{count > 0 ? (
+					<button
+						type="button"
+						className="btn btn-link btn-sm p-0 text-body-secondary"
+						onClick={onToggleLikers}
+						aria-expanded={likersOpen}
+					>
+						{likersOpen ? `Hide who liked (${count})` : countText}
+					</button>
+				) : (
+					<span className="small text-body-secondary">{countText}</span>
+				)}
+			</div>
+
+			{error && (
+				<p className="small text-danger mb-0 mt-1" role="alert">
+					{error}
+				</p>
+			)}
+
+			{likersOpen && (
+				<div className="mt-2" aria-live="polite">
+					{likersLoading && (
+						<span className="small text-body-secondary">
+							<i
+								className="fa-solid fa-spinner fa-spin align-middle me-1"
+								aria-hidden
+							/>
+							Loading who liked this…
+						</span>
+					)}
+
+					{!likersLoading && likersError && (
+						<p className="small text-danger mb-0" role="alert">
+							{likersError}
+						</p>
+					)}
+
+					{!likersLoading && !likersError && (
+						<ul className="list-unstyled d-flex flex-wrap gap-3 mb-0">
+							{(likers ?? []).map((person) => {
+								const href =
+									profileBasePath && person.userId && person.username
+										? `${profileBasePath}/${person.userId}/${person.username}`
+										: null;
+
+								return (
+									<li
+										className="d-flex align-items-center gap-2"
+										key={person.userId}
+									>
+										<Avatar
+											name={person.name}
+											src={person.avatarUrl}
+											size={24}
+										/>
+										{href ? (
+											<Link href={href} className="small">
+												{person.name}
+											</Link>
+										) : (
+											<span className="small">{person.name}</span>
+										)}
+									</li>
+								);
+							})}
+						</ul>
+					)}
+				</div>
+			)}
+		</div>
+	);
+};
+
 const Row = ({
 	comment = {},
 	size = 48,
@@ -659,6 +792,7 @@ const Row = ({
 	showReply = true,
 	onReply = () => {},
 	replySlot = null,
+	likeSlot = null,
 }) => {
 	const heading = distinctTitle(comment.title, comment.html);
 	const host = comment.website ? hostOf(comment.website) : null;
@@ -736,6 +870,8 @@ const Row = ({
 					) : (
 						<ParseHtml text={comment.html} classList="comment-html" />
 					)}
+
+					{likeSlot}
 
 					{showReply && (
 						<ReplyAction
@@ -953,6 +1089,8 @@ const CommentBox = ({
 
 	endpoint = "/global/comments",
 	createEndpoint = null,
+	likesEndpoint = "/protected/comments",
+	displayLikes = true,
 	isRemote = false,
 	comments = null,
 	onCreate = null,
@@ -979,6 +1117,12 @@ const CommentBox = ({
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState(null);
 	const [notice, setNotice] = useState(null);
+	// Keyed by comment id: what this viewer's like looks like after they acted
+	// on it, which wins over the number the list was loaded with
+	const [likeOverrides, setLikeOverrides] = useState({});
+	const [likeBusyId, setLikeBusyId] = useState(null);
+	const [likeErrors, setLikeErrors] = useState({});
+	const [likersFor, setLikersFor] = useState(null);
 	const listRef = useRef(null);
 
 	const router = useRouter();
@@ -1003,6 +1147,41 @@ const CommentBox = ({
 		isControlled ? null : query,
 		(path) => callApi(path, { isRemote }),
 		{ revalidateOnFocus: false },
+	);
+
+	// Only a signed-in reader may like, so only they need to know which of
+	// these are already theirs. One request covers the whole thread.
+	const isAuthed = Boolean(auth?.userId);
+
+	const myLikesQuery =
+		displayLikes && isAuthed && resourceId
+			? `${likesEndpoint}/mylikes?resourceId=${encodeURIComponent(resourceId)}` +
+				`&postType=${encodeURIComponent(postType)}`
+			: null;
+
+	const { data: myLikes, mutate: mutateMyLikes } = useSWR(
+		myLikesQuery,
+		(path) => callApi(path),
+		{ revalidateOnFocus: false },
+	);
+
+	// Loaded only once a reader opens "who liked this", never up front
+	const likersQuery = likersFor
+		? `${likesEndpoint}/${encodeURIComponent(likersFor)}/likes`
+		: null;
+
+	const {
+		data: likersData,
+		error: likersFailure,
+		isLoading: likersLoading,
+		mutate: mutateLikers,
+	} = useSWR(likersQuery, (path) => callApi(path), {
+		revalidateOnFocus: false,
+	});
+
+	const likers = useMemo(
+		() => (Array.isArray(likersData?.data) ? likersData.data.map(toLiker) : []),
+		[likersData],
 	);
 
 	const rows = useMemo(
@@ -1152,6 +1331,90 @@ const CommentBox = ({
 		}
 	};
 
+	const likedIds = useMemo(() => {
+		const ids = new Set(
+			(Array.isArray(myLikes?.data) ? myLikes.data : []).map(String),
+		);
+
+		for (const [id, state] of Object.entries(likeOverrides)) {
+			if (state.liked) ids.add(id);
+			else ids.delete(id);
+		}
+
+		return ids;
+	}, [myLikes, likeOverrides]);
+
+	const likeCountOf = (comment) =>
+		likeOverrides[comment._id]?.likeCount ?? comment.likeCount ?? 0;
+
+	const setLikeError = (id, message) =>
+		setLikeErrors((current) => {
+			if (!message) {
+				if (!(id in current)) return current;
+				const next = { ...current };
+				delete next[id];
+				return next;
+			}
+			return { ...current, [id]: message };
+		});
+
+	const toggleLike = async (comment) => {
+		const id = comment._id;
+		if (!isAuthed || likeBusyId || pendingIds.has(id)) return;
+
+		const wasLiked = likedIds.has(id);
+		const wasCount = likeCountOf(comment);
+
+		setLikeBusyId(id);
+		setLikeError(id, null);
+		setLikeOverrides((current) => ({
+			...current,
+			[id]: {
+				liked: !wasLiked,
+				likeCount: Math.max(0, wasCount + (wasLiked ? -1 : 1)),
+			},
+		}));
+
+		try {
+			const body = await callApi(
+				`${likesEndpoint}/${encodeURIComponent(id)}/${
+					wasLiked ? "unlikeit" : "likeit"
+				}`,
+				{ method: "PUT", body: {} },
+			);
+
+			// Trust the count the API answers with over the guess above
+			const saved = Number(body?.data?.likeCount);
+			setLikeOverrides((current) => ({
+				...current,
+				[id]: {
+					liked: !wasLiked,
+					likeCount: Number.isFinite(saved)
+						? Math.max(0, saved)
+						: (current[id]?.likeCount ?? 0),
+				},
+			}));
+
+			if (likersFor === id) mutateLikers();
+		} catch (failure) {
+			// Drop the guess so the server's numbers show again, and re-read this
+			// viewer's likes: a rejection usually means the two had drifted apart
+			setLikeOverrides((current) => {
+				const next = { ...current };
+				delete next[id];
+				return next;
+			});
+			setLikeError(id, failure.message);
+			mutateMyLikes();
+		} finally {
+			setLikeBusyId(null);
+		}
+	};
+
+	const toggleLikers = (id) => {
+		setLikersFor((current) => (current === id ? null : id));
+	};
+
 	const toggleReply = (id, inFooter = false) => {
 		const opening = replyingToId !== id;
 		setSubmitError(null);
@@ -1177,6 +1440,25 @@ const CommentBox = ({
 			/>
 		) : null;
 
+	const likeFor = (comment) =>
+		displayLikes && !pendingIds.has(comment._id) ? (
+			<LikeAction
+				comment={comment}
+				count={likeCountOf(comment)}
+				isAuthed={isAuthed}
+				isLiked={likedIds.has(comment._id)}
+				isBusy={likeBusyId === comment._id}
+				error={likeErrors[comment._id] ?? null}
+				likersOpen={likersFor === comment._id}
+				likers={likers}
+				likersLoading={likersLoading}
+				likersError={likersFailure?.message ?? null}
+				profileBasePath={profileBasePath}
+				onToggleLike={() => toggleLike(comment)}
+				onToggleLikers={() => toggleLikers(comment._id)}
+			/>
+		) : null;
+
 	const rowProps = (comment, thread, size) => ({
 		comment,
 		size,
@@ -1190,6 +1472,7 @@ const CommentBox = ({
 				comment._id === thread._id && thread.children.length === 0,
 			),
 		replySlot: composerFor(comment, thread),
+		likeSlot: likeFor(comment),
 	});
 
 	if (!resourceId) {

@@ -11,6 +11,7 @@ import {
 } from "@/helpers/filemanagerhelpers";
 import { useIsMounted } from "@/components/global/filemanagerui";
 import { actionMessage } from "@/components/global/actionfeedback";
+import { revalidateLayout } from "@/helpers/revalidatelayout";
 
 const rowsOf = (objects) => (Array.isArray(objects?.data) ? objects.data : []);
 
@@ -302,6 +303,14 @@ const tokenFrom = (res, item) => ({
 	quota: res?.quota ?? item.quota,
 });
 
+// A scheduled row keeps the date the dialog sent, unless the API published it
+// right away because that moment had already gone by
+const scheduleFrom = (res, item) => ({
+	status: res?.data?.status ?? "scheduled",
+	scheduledAt: res?.data?.scheduledAt ?? item.scheduledAt,
+	publishedAt: res?.data?.publishedAt ?? item.publishedAt,
+});
+
 const ROW_ACTIONS = {
 	archived: {
 		path: "trashit",
@@ -343,12 +352,6 @@ const ROW_ACTIONS = {
 		}),
 		verb: "trash",
 		done: "trashed",
-	},
-	schedule: {
-		path: "scheduleit",
-		patch: { status: "scheduled" },
-		verb: "schedule",
-		done: "scheduled",
 	},
 	feature: {
 		path: "featureit",
@@ -459,6 +462,37 @@ const ROW_ACTIONS = {
 		verb: "assign a referral code to",
 		done: "now has a referral code",
 	},
+	// The site switches, which live on the settings record rather than on a
+	// status, so they patch their own field and never move the row. The root
+	// layout holds the settings record in the fetch cache, hence `revalidate`
+	enableMaintenance: {
+		path: (id) => `${id}/maintenance/enable`,
+		patch: { maintenance: true },
+		verb: "turn maintenance mode on for",
+		done: "now has maintenance mode on",
+		revalidate: true,
+	},
+	disableMaintenance: {
+		path: (id) => `${id}/maintenance/disable`,
+		patch: { maintenance: false },
+		verb: "turn maintenance mode off for",
+		done: "now has maintenance mode off",
+		revalidate: true,
+	},
+	enableInspectElement: {
+		path: (id) => `${id}/inspectelement/enable`,
+		patch: { inspectElement: true },
+		verb: "allow inspect element on",
+		done: "now allows inspect element",
+		revalidate: true,
+	},
+	disableInspectElement: {
+		path: (id) => `${id}/inspectelement/disable`,
+		patch: { inspectElement: false },
+		verb: "block inspect element on",
+		done: "now blocks inspect element",
+		revalidate: true,
+	},
 };
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -519,6 +553,7 @@ export function useAdminListActions({
 			patch,
 			verb,
 			done,
+			revalidate,
 		} = ROW_ACTIONS[action];
 		const route =
 			typeof path === "function" ? path(item?._id) : `${item?._id}/${path}`;
@@ -534,6 +569,8 @@ export function useAdminListActions({
 			return res;
 		}
 		toast.success(`${capitalize(noun)} ${done}`);
+		if (revalidate) await revalidateLayout();
+		if (!isMountedRef.current) return res;
 		const fields = typeof patch === "function" ? patch(res, item) : patch;
 		patchRow(item._id, fields);
 		if (statusFilter && fields.status && fields.status !== statusFilter) {
@@ -550,7 +587,6 @@ export function useAdminListActions({
 	const handleDraftIt = rowAction("draft");
 	const handlePublishIt = rowAction("publish");
 	const handleTrashIt = rowAction("trash");
-	const handleScheduleIt = rowAction("schedule");
 	const handleFeatureIt = rowAction("feature");
 	const handleUnfeatureIt = rowAction("unfeature");
 	const handleActivateIt = rowAction("activate");
@@ -566,10 +602,37 @@ export function useAdminListActions({
 		"assignStripeOnBoardingLink",
 	);
 	const handleAssignReferralCode = rowAction("assignReferralCode");
+	const handleEnableMaintenance = rowAction("enableMaintenance");
+	const handleDisableMaintenance = rowAction("disableMaintenance");
+	const handleEnableInspectElement = rowAction("enableInspectElement");
+	const handleDisableInspectElement = rowAction("disableInspectElement");
 
 	// Built when the row is clicked rather than while the list renders
 	const handleShipIt = (item) => rowAction("ship")(item);
 	const handleDeliverIt = (item) => rowAction("deliver")(item);
+
+	// Scheduling carries the date the dialog collected, so it takes a body
+	// instead of coming from ROW_ACTIONS. A failure stays quiet here: the modal
+	// shows it inline and keeps itself open. A moment that has already gone by
+	// comes back published, which is what the row is patched with
+	const handleScheduleIt = async (item, body) => {
+		const res = await runRowAction(item, "schedule", [
+			`${endpoint}/${item?._id}/scheduleit`,
+			"PUT",
+			"no-cache",
+			body,
+		]);
+		if (!isMountedRef.current || isFailure(res)) return res;
+		toast.success(`${capitalize(noun)} ${res?.data?.status ?? "scheduled"}`);
+		const fields = scheduleFrom(res, item);
+		patchRow(item._id, fields);
+		if (statusFilter && fields.status !== statusFilter) {
+			leaveRow(item._id);
+		} else {
+			requestSync();
+		}
+		return res;
+	};
 
 	// The two money actions carry what the modal collected, so they take a body
 	// instead of coming from ROW_ACTIONS. A failure stays quiet here: the modal
@@ -746,6 +809,10 @@ export function useAdminListActions({
 		handleUpdateStripeSellerAccount,
 		handleAssignStripeOnBoardingLink,
 		handleAssignReferralCode,
+		handleEnableMaintenance,
+		handleDisableMaintenance,
+		handleEnableInspectElement,
+		handleDisableInspectElement,
 		handleShipIt,
 		handleDeliverIt,
 		handleRefundIt,

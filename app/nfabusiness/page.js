@@ -4,6 +4,7 @@ import RecentTransfers from "@/components/nfabusiness/dashboard/recenttransfers"
 import InventoryWatch from "@/components/nfabusiness/dashboard/inventorywatch";
 import RecentRequests from "@/components/nfabusiness/dashboard/recentrequests";
 import RecentComments from "@/components/noadmin/dashboard/recentcomments";
+import NewsFeed from "@/components/noadmin/dashboard/newsfeed";
 import { PanelEmpty } from "@/components/noadmin/dashboard/panel";
 import {
 	StreamedCard,
@@ -24,6 +25,7 @@ import {
 	buildBusinessDashboard,
 	formatUSD,
 } from "@/helpers/dashboard/businessstats";
+import { getDashboardNews } from "@/helpers/newsfeed";
 
 const ALL = `limit=500`;
 
@@ -42,6 +44,16 @@ async function getApi(path) {
 
 const getGlobal = (resource, params = "") =>
 	getApi(`/global/${resource}${params}`);
+
+// Published feeds, read straight from the publishers. One of them being down
+// is already handled inside the helper; this is for the rest
+const getNews = async (topics) => {
+	try {
+		return await getDashboardNews({ topics });
+	} catch {
+		return { items: [], unavailable: [] };
+	}
+};
 
 const isEmptyList = (res) =>
 	res?.status === "fail" && /does not exist/i.test(res?.message || "");
@@ -74,6 +86,9 @@ const NFAAdminHome = async () => {
 	const reviews = getGlobal("comments", `?postType=review&${ALL}`);
 	const weapons = getApi(`/protected/weapons?${ALL}`);
 	const orders = getApi(`/noadmin/stripe/orders?${ALL}`);
+	// This dashboard runs the gun shop, so it reads the law it sells under;
+	// the technology half of the same feeds belongs on /noadmin
+	const news = getNews(["Firearms law"]);
 
 	return (
 		<div className="container-fluid px-0">
@@ -349,6 +364,23 @@ const NFAAdminHome = async () => {
 						if (recentReviews.length === 0) return <PanelEmpty />;
 
 						return <RecentComments comments={recentReviews} />;
+					}}
+				</StreamedPanel>
+			</div>
+			<div className="row">
+				<StreamedPanel
+					title="Firearms law"
+					subtitle="Federal filings and the trade press, refreshed every half hour"
+					colClasses="col-12"
+					data={news}
+					fallback={<ListSkeleton rows={6} />}
+				>
+					{(res) => {
+						if ((res?.items || []).length === 0) return <PanelEmpty />;
+
+						return (
+							<NewsFeed items={res.items} unavailable={res.unavailable || []} />
+						);
 					}}
 				</StreamedPanel>
 			</div>

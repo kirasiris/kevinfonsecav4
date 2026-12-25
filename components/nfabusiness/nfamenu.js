@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { deleteAuthTokenOnServer } from "@/helpers/setTokenOnServer";
+import { broadcastAuthChange } from "@/components/global/authsync";
 
 const NFAMenu = ({ auth = {}, settings = {} }) => {
 	const pathname = usePathname();
@@ -144,6 +145,15 @@ const NFAMenu = ({ auth = {}, settings = {} }) => {
 					</Link>
 					<Link
 						href={{
+							pathname: `/nfabusiness/sales`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/sales`)}`}
+					>
+						Sales
+					</Link>
+					<Link
+						href={{
 							pathname: `/nfabusiness/reviews`,
 							query: {},
 						}}
@@ -204,6 +214,9 @@ const NFAMenu = ({ auth = {}, settings = {} }) => {
 					type="button"
 					className="nav-link d-flex align-items-center gap-2 text-danger"
 					onClick={async () => {
+						// Said before the call, because logging out ends in a redirect
+						// and nothing after the await would run
+						broadcastAuthChange("logout");
 						await deleteAuthTokenOnServer();
 					}}
 				>

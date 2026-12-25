@@ -34,7 +34,7 @@ export async function generateMetadata({ params }) {
 		robots: "",
 		category: quizresult.data.resourceId.category.slug,
 		url: `/quiz/results/${quizresult.data._id}`,
-		author: settings.data.user.name,
+		author: settings?.data?.author,
 		createdAt: settings.data.createdAt,
 		updatedAt: settings.data.updatedAt,
 		locales: "",

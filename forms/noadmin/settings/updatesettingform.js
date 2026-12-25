@@ -12,6 +12,7 @@ import {
 	isFailure,
 	safeFetch,
 } from "@/helpers/filemanagerhelpers";
+import { revalidateLayout } from "@/helpers/revalidatelayout";
 import {
 	FileBrowserModal,
 	useFileBrowser,
@@ -190,6 +191,11 @@ const UpdateSettingForm = ({ token = {}, auth = {}, object = {} }) => {
 			shakeElement(form);
 			return;
 		}
+		// The root layout reads this record with `force-cache`, so the title,
+		// logo, scripts, maintenance mode and inspect element would all keep
+		// their old values for visitors until the cache entry expired
+		await revalidateLayout();
+		if (!isMountedRef.current) return;
 		toast.success(`Setting updated`);
 		startLeaving(() => router.push(`/noadmin/settings`));
 	};

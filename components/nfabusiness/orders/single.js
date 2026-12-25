@@ -53,6 +53,9 @@ const Single = ({
 	const refundStatus = object?.refund?.status || "none";
 	const refundBadge = REFUND_BADGE[refundStatus];
 	const paid = object?.paymentStatus === "completed";
+	// The same rule the API holds: an order ships once, and shipping it again
+	// would move the date and email the buyer a second time
+	const shippable = paid && ["processing", "paid"].includes(object?.status);
 	// Partly refunded orders can still be refunded again, up to what is left
 	const refundable = (object?.summary?.refundable?.inCentsFormat ?? 0) > 0;
 	const buyer =
@@ -156,7 +159,7 @@ const Single = ({
 							<button
 								type="button"
 								className="dropdown-item btn btn-sm"
-								disabled={isBusy || !paid}
+								disabled={isBusy || !shippable}
 								onClick={() => run(handleShip)}
 							>
 								{isShipping ? <>Shipping&hellip;</> : <>Ship&nbsp;It</>}

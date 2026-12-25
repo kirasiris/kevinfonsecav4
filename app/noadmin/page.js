@@ -8,6 +8,7 @@ import UpcomingEvents from "@/components/noadmin/dashboard/upcomingevents";
 import MostCommented from "@/components/noadmin/dashboard/mostcommented";
 import RankedList from "@/components/noadmin/dashboard/rankedlist";
 import FileTypes from "@/components/noadmin/dashboard/filetypes";
+import NewsFeed from "@/components/noadmin/dashboard/newsfeed";
 import { PanelEmpty } from "@/components/noadmin/dashboard/panel";
 import {
 	Streamed,
@@ -36,6 +37,7 @@ import {
 } from "@/helpers/dashboard/dashboardstats";
 import CreateQuickDraftBlogForm from "@/forms/noadmin/dashboard/quickdraftform";
 import DueItems from "@/components/noadmin/dashboard/dueitems";
+import { getDashboardNews } from "@/helpers/newsfeed";
 
 const ALL = `limit=500`;
 const COUNT_ONLY = `limit=1`;
@@ -58,6 +60,16 @@ const getPrivate = (resource, params = "") =>
 
 const getGlobal = (resource, params = "") =>
 	getApi(`/global/${resource}${params}`);
+
+// Published feeds, read straight from the publishers. One of them being down
+// is already handled inside the helper; this is for the rest
+const getNews = async (topics) => {
+	try {
+		return await getDashboardNews({ topics });
+	} catch {
+		return { items: [], unavailable: [] };
+	}
+};
 
 const isEmptyList = (res) =>
 	res?.status === "fail" && /does not exist/i.test(res?.message || "");
@@ -92,6 +104,9 @@ const AdminHome = async ({ params, searchParams }) => {
 	const logs = getGlobal("logs", `?${ALL}`);
 	const failLogs = getGlobal("logs", `?status=fail&${COUNT_ONLY}`);
 	const errorLogs = getGlobal("logs", `?status=error&${COUNT_ONLY}`);
+	// This dashboard runs the site, so it reads the technology half of the
+	// feeds; the firearms law half belongs on /nfabusiness
+	const news = getNews(["Technology"]);
 
 	const publishedText = (res) =>
 		loaded(res, `${getItems(res).filter(isPublished).length} published`);
@@ -616,6 +631,23 @@ const AdminHome = async ({ params, searchParams }) => {
 						if (recentActivity.length === 0) return <PanelEmpty />;
 
 						return <RecentActivity items={recentActivity} />;
+					}}
+				</StreamedPanel>
+			</div>
+			<div className="row">
+				<StreamedPanel
+					title="Technology"
+					subtitle="Standards, security and the industry press, refreshed every half hour"
+					colClasses="col-12"
+					data={news}
+					fallback={<ListSkeleton rows={6} />}
+				>
+					{(res) => {
+						if ((res?.items || []).length === 0) return <PanelEmpty />;
+
+						return (
+							<NewsFeed items={res.items} unavailable={res.unavailable || []} />
+						);
 					}}
 				</StreamedPanel>
 			</div>

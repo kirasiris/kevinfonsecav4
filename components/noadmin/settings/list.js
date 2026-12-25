@@ -39,6 +39,10 @@ const List = ({
 		isBusy,
 		handleDeleteIt,
 		handleDeleteAll,
+		handleEnableMaintenance,
+		handleDisableMaintenance,
+		handleEnableInspectElement,
+		handleDisableInspectElement,
 	} = useAdminListActions({
 		list,
 		endpoint: "/noadmin/settings",
@@ -87,6 +91,10 @@ const List = ({
 								handleFeature={undefined}
 								handleUnfeature={undefined}
 								handleDelete={handleDeleteIt}
+								handleEnableMaintenance={handleEnableMaintenance}
+								handleDisableMaintenance={handleDisableMaintenance}
+								handleEnableInspectElement={handleEnableInspectElement}
+								handleDisableInspectElement={handleDisableInspectElement}
 								isDrafting={false}
 								isPublishing={false}
 								isTrashing={false}
@@ -94,6 +102,19 @@ const List = ({
 								isFeaturing={false}
 								isUnfeaturing={false}
 								isDeleting={isBusy(setting._id, "delete")}
+								isEnablingMaintenance={isBusy(setting._id, "enableMaintenance")}
+								isDisablingMaintenance={isBusy(
+									setting._id,
+									"disableMaintenance",
+								)}
+								isEnablingInspectElement={isBusy(
+									setting._id,
+									"enableInspectElement",
+								)}
+								isDisablingInspectElement={isBusy(
+									setting._id,
+									"disableInspectElement",
+								)}
 								leaving={leavingIds.has(setting._id)}
 								entering={enteringIds.has(setting._id)}
 								onLeft={finishLeave}

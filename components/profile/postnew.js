@@ -274,7 +274,7 @@ const PostNew = ({
 								href={{
 									pathname: `/auth/login`,
 									query: {
-										returnpage: `/profile/${object?.data?._id}/${object?.data?.username}?page=1&limit=100&sort=-createdAt`,
+										returnpage: `/profile/${object?.data?._id}/${object?.data?.username}?page=1&limit=100&sort=-publishedAt`,
 									},
 								}}
 								className="btn btn-secondary btn-sm"

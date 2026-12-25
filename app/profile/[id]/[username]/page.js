@@ -56,7 +56,7 @@ const ProfileRead = async ({ params, searchParams }) => {
 	const awtdSearchParams = await searchParams;
 	const page = awtdSearchParams.page || 1;
 	const limit = awtdSearchParams.limit || 10;
-	const sort = awtdSearchParams.sort || "-createdAt";
+	const sort = awtdSearchParams.sort || "-publishedAt";
 	const subtype = awtdSearchParams.subType
 		? `&subType=${awtdSearchParams.subType}`
 		: "";
@@ -108,10 +108,15 @@ const ProfileRead = async ({ params, searchParams }) => {
 		);
 	};
 
-	const scheduleIt = async (id) => {
+	const scheduleIt = async (id, body) => {
 		"use server";
 		// const rawFormData = {}
-		await fetchurl(`/protected/posts/${id}/scheduleit`, "PUT", "no-cache");
+		await fetchurl(
+			`/protected/posts/${id}/scheduleit`,
+			"PUT",
+			"no-cache",
+			body,
+		);
 		revalidatePath(
 			`/profile/${awtdParams.id}/${awtdParams.username}?page=${page}&limit=${limit}&sort=${sort}${subtype}`,
 		);

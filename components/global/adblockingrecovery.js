@@ -3,6 +3,8 @@ import { useEffect } from "react";
 
 const AdBlockingRecovery = () => {
 	useEffect(() => {
+		let retryTimer;
+
 		const signalGooglefcPresent = () => {
 			if (!window.frames["googlefcPresent"]) {
 				if (document.body) {
@@ -17,12 +19,14 @@ const AdBlockingRecovery = () => {
 					iframe.name = "googlefcPresent";
 					document.body.appendChild(iframe);
 				} else {
-					setTimeout(signalGooglefcPresent, 0);
+					retryTimer = setTimeout(signalGooglefcPresent, 0);
 				}
 			}
 		};
 
 		signalGooglefcPresent();
+
+		return () => clearTimeout(retryTimer);
 	}, []);
 
 	return null;

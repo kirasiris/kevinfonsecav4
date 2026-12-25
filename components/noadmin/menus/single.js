@@ -4,6 +4,7 @@ import Link from "next/link";
 import DropdownButton from "react-bootstrap/DropdownButton";
 import LocalDate from "@/components/global/localdate";
 import DeleteModal from "@/components/global/deletemodal";
+import ScheduleModal from "@/components/global/schedulemodal";
 import {
 	useRowMotion,
 	runWithFeedback,
@@ -145,14 +146,15 @@ const Single = ({
 							>
 								{isTrashing ? <>Trashing&hellip;</> : <>Trash&nbsp;It</>}
 							</button>
-							<button
-								type="button"
-								className="dropdown-item btn btn-sm"
+							<ScheduleModal
+								object={object}
+								as="button"
+								size="sm"
+								classStr="dropdown-item"
 								disabled={isBusy}
-								onClick={() => run(handleSchedule)}
-							>
-								{isScheduling ? <>Scheduling&hellip;</> : <>Schedule&nbsp;It</>}
-							</button>
+								scheduling={isScheduling}
+								action={handleSchedule}
+							/>
 							<hr />
 							<DeleteModal
 								id={id}

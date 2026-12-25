@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Navbar from "react-bootstrap/Navbar";
 import Nav from "react-bootstrap/Nav";
 import { deleteAuthTokenOnServer } from "@/helpers/setTokenOnServer";
+import { broadcastAuthChange } from "@/components/global/authsync";
 
 const Menu = ({
 	auth = {},
@@ -132,6 +133,9 @@ const Menu = ({
 										type="button"
 										className="btn btn-link px-0"
 										onClick={async () => {
+											// Said before the call, because logging out ends in a
+											// redirect and nothing after the await would run
+											broadcastAuthChange("logout");
 											await deleteAuthTokenOnServer();
 										}}
 									>

@@ -86,7 +86,7 @@ const Sidebar = ({ categories = [] }) => {
 
 	const searchData = async (e) => {
 		e.preventDefault();
-		router.push(`/quiz/search?page=1&limit=10&sort=-createdAt${keywordQuery}`);
+		router.push(`/quiz/search?page=1&limit=10&sort=-publishedAt${keywordQuery}`);
 	};
 
 	return (

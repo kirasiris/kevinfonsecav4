@@ -92,6 +92,18 @@ export const NFA_SECTIONS = {
 		statuses: POST_STATUSES,
 		bulk: TRASH_AND_DELETE,
 	},
+	sales: {
+		pageText: "Sales",
+		// The same orders grouped by seller, so the order tabs do not apply:
+		// narrowing here is by seller, from a row's own menu
+		statuses: [],
+		bulk: [],
+		addNew: false,
+		thumbnail: false,
+		badges: 5,
+		// The list is topped by what it all came to, so the skeleton is too
+		totals: 4,
+	},
 	realestates: {
 		pageText: "Real Estates",
 		statuses: POST_STATUSES,
@@ -173,6 +185,32 @@ export const EditorSkeleton = ({ height = 240 }) => {
 				</div>
 			</div>
 		</>
+	);
+};
+
+// The money a list is topped by: one figure per cell, over a label
+export const TotalsSkeleton = ({ cells = 4 }) => {
+	return (
+		<div
+			className="card-body border-bottom py-3 placeholder-glow"
+			aria-hidden="true"
+		>
+			<div className="row g-3">
+				{range(cells).map((index) => (
+					<div key={index} className="col-6 col-lg-3">
+						<p className="small mb-1">
+							<span
+								className="placeholder"
+								style={{ width: LABEL_WIDTHS[index % LABEL_WIDTHS.length] }}
+							/>
+						</p>
+						<p className="fs-4 mb-0">
+							<span className="placeholder col-7" />
+						</p>
+					</div>
+				))}
+			</div>
+		</div>
 	);
 };
 
@@ -354,6 +392,7 @@ export const ListSkeleton = ({
 	compact = false,
 	thumbnail = NFA_SECTIONS[section]?.thumbnail ?? true,
 	badges = NFA_SECTIONS[section]?.badges ?? 2,
+	totals = NFA_SECTIONS[section]?.totals ?? 0,
 	countDocs = false,
 	row,
 }) => {
@@ -369,6 +408,7 @@ export const ListSkeleton = ({
 				bulk={bulk}
 				countDocs={countDocs}
 			/>
+			{totals > 0 && <TotalsSkeleton cells={totals} />}
 			<ul
 				className="list-group list-group-flush placeholder-glow"
 				aria-hidden="true"

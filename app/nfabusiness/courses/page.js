@@ -20,6 +20,7 @@ const NFACoursesIndex = async ({ params, searchParams }) => {
 	const sort = awtdSearchParams.sort || "-createdAt";
 
 	const auth = await getUserOnServer();
+
 	const courses = getCourses(`?page=${page}&limit=${limit}&sort=${sort}`);
 
 	return (

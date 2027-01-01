@@ -188,6 +188,15 @@ const NFAMenu = ({ auth = {}, settings = {} }) => {
 					>
 						Weapons
 					</Link>
+					<Link
+						href={{
+							pathname: `/nfabusiness/wishlists`,
+							query: {},
+						}}
+						className={`nav-link d-flex align-items-center gap-2 ${isActive(`/nfabusiness/wishlists`)}`}
+					>
+						Wishlists
+					</Link>
 				</nav>
 			</div>
 			<div className="mt-auto border-top p-3">

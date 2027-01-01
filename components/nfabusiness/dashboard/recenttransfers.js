@@ -3,44 +3,49 @@ import { formatDate } from "@/helpers/dashboard/dashboardstats";
 
 const RecentTransfers = ({ transfers = [] }) => {
 	return (
-		<div className="table-responsive">
-			<table className="table table-sm align-middle mb-0">
-				<caption className="visually-hidden">
-					Latest acquisitions and dispositions
-				</caption>
-				<thead>
-					<tr>
-						<th scope="col">Received</th>
-						<th scope="col">Firearm</th>
-						<th scope="col">Status</th>
-						<th scope="col" className="text-end">
-							Fee
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{transfers.map((t) => (
-						<tr key={t.id}>
-							<td className="text-nowrap small">
-								{t.receivedAt ? formatDate(t.receivedAt) : "—"}
-							</td>
-							<td>
-								<span className="d-block">{t.firearm || "Unnamed"}</span>
-								<small className="text-body-secondary">{t.detail}</small>
-							</td>
-							<td>
+		<>
+			<ul className="list-group list-group-flush">
+				<li className="list-group-item px-0 fw-semibold" aria-hidden="true">
+					<div class="row g-0 align-items-center">
+						<div class="col-6 col-md-5 pe-2">Received</div>
+						<div class="d-none d-md-block col-md-3 pe-2">Firearm</div>
+						<div class="col-3 col-md-2 pe-2">Status</div>
+						<div class="col-3 col-md-2 text-end">Fee</div>
+					</div>
+				</li>
+				{transfers.map((t) => (
+					<li key={t._id} className="list-group-item px-0">
+						<div className="row g-0 align-items-center">
+							<div className="col-6 col-md-5 pe-2">
+								<p
+									className="fw-medium mb-0 text-truncate"
+									title={t.receivedAt ? formatDate(t.receivedAt) : "—"}
+								>
+									{t.receivedAt ? formatDate(t.receivedAt) : "—"}
+								</p>
+							</div>
+							<div className="d-none d-md-block col-md-3 pe-2 text-truncate">
+								<p className="mb-0 text-truncate">{t.firearm || "Unnamed"}</p>
+								<span className="visually-hidden">Details: </span>
+								{t.detail}
+							</div>
+							<div className="col-3 col-md-2 pe-2">
+								<span className="visually-hidden">Status: </span>
 								<span
-									className={`badge ${t.onHand ? "text-bg-primary" : "text-bg-secondary"}`}
+									className={`badge rounded-pill text-capitalize ${t.onHand ? "text-bg-primary" : "text-bg-secondary"} align-middle`}
 								>
 									{t.onHand ? "On hand" : "Disposed"}
 								</span>
-							</td>
-							<td className="text-end small">{t.fee || "—"}</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-		</div>
+							</div>
+							<div className="col-3 col-md-2 text-end">
+								<span className="visually-hidden">Fee: </span>
+								{t.fee || "—"}
+							</div>
+						</div>
+					</li>
+				))}
+			</ul>
+		</>
 	);
 };
 

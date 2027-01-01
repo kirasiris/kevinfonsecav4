@@ -3,15 +3,9 @@ import LocalDate from "@/components/global/localdate";
 
 const TOPIC_BADGE = {
 	"Firearms law": "text-bg-danger",
-	Technology: "text-bg-dark",
+	Technology: "text-bg-primary",
 };
 
-/**
- * Headlines read straight off the publishers' own feeds.
- *
- * Nothing here is rendered as markup: `helpers/newsfeed.js` strips the tags
- * and unescapes the entities, so a feed can only ever put text on the page
- */
 const NewsFeed = ({ items = [], unavailable = [] }) => {
 	return (
 		<>
@@ -21,17 +15,17 @@ const NewsFeed = ({ items = [], unavailable = [] }) => {
 						<div className="d-flex flex-wrap align-items-center gap-2">
 							<span
 								className={`badge ${
-									TOPIC_BADGE[item.topic] || "text-bg-secondary"
+									TOPIC_BADGE[item.topic] || "text-bg-primary"
 								}`}
 							>
 								{item.topic}
 							</span>
-							<span className="text-body-secondary text-truncate">
+							<span className="text-truncate">
 								{item.source}
 								{item.label ? ` · ${item.label}` : ""}
 							</span>
 							{item.publishedAt && (
-								<span className="text-body-secondary ms-auto text-nowrap">
+								<span className="ms-auto text-nowrap">
 									<LocalDate value={item.publishedAt} />
 								</span>
 							)}
@@ -49,16 +43,12 @@ const NewsFeed = ({ items = [], unavailable = [] }) => {
 							/>
 							<span className="visually-hidden">(opens in a new tab)</span>
 						</a>
-						{item.summary && (
-							<p className="text-body-secondary text-pretty mb-0">
-								{item.summary}
-							</p>
-						)}
+						{item.summary && <p className="text-pretty mb-0">{item.summary}</p>}
 					</li>
 				))}
 			</ul>
 			{unavailable.length > 0 && (
-				<p className="text-body-secondary small mt-2 mb-0">
+				<p className="small mt-2 mb-0">
 					Could not be reached this time: {unavailable.join(", ")}
 				</p>
 			)}

@@ -6,15 +6,15 @@ const RecentTransfers = ({ transfers = [] }) => {
 		<>
 			<ul className="list-group list-group-flush">
 				<li className="list-group-item px-0 fw-semibold" aria-hidden="true">
-					<div class="row g-0 align-items-center">
-						<div class="col-6 col-md-5 pe-2">Received</div>
-						<div class="d-none d-md-block col-md-3 pe-2">Firearm</div>
-						<div class="col-3 col-md-2 pe-2">Status</div>
-						<div class="col-3 col-md-2 text-end">Fee</div>
+					<div className="row g-0 align-items-center">
+						<div className="col-6 col-md-5 pe-2">Received</div>
+						<div className="d-none d-md-block col-md-3 pe-2">Firearm</div>
+						<div className="col-3 col-md-2 pe-2">Status</div>
+						<div className="col-3 col-md-2 text-end">Fee</div>
 					</div>
 				</li>
 				{transfers.map((t) => (
-					<li key={t._id} className="list-group-item px-0">
+					<li key={t.id} className="list-group-item px-0">
 						<div className="row g-0 align-items-center">
 							<div className="col-6 col-md-5 pe-2">
 								<p

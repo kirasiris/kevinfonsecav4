@@ -10,6 +10,7 @@ import RankedList from "@/components/noadmin/dashboard/rankedlist";
 import FileTypes from "@/components/noadmin/dashboard/filetypes";
 import NewsFeed from "@/components/noadmin/dashboard/newsfeed";
 import { PanelEmpty } from "@/components/noadmin/dashboard/panel";
+import DashboardGrid from "@/components/noadmin/dashboard/draggablegrid";
 import {
 	Streamed,
 	StreamedCard,
@@ -61,8 +62,6 @@ const getPrivate = (resource, params = "") =>
 const getGlobal = (resource, params = "") =>
 	getApi(`/global/${resource}${params}`);
 
-// Published feeds, read straight from the publishers. One of them being down
-// is already handled inside the helper; this is for the rest
 const getNews = async (topics) => {
 	try {
 		return await getDashboardNews({ topics });
@@ -104,22 +103,20 @@ const AdminHome = async ({ params, searchParams }) => {
 	const logs = getGlobal("logs", `?${ALL}`);
 	const failLogs = getGlobal("logs", `?status=fail&${COUNT_ONLY}`);
 	const errorLogs = getGlobal("logs", `?status=error&${COUNT_ONLY}`);
-	// This dashboard runs the site, so it reads the technology half of the
-	// feeds; the firearms law half belongs on /nfabusiness
+
 	const news = getNews(["Technology"]);
 
 	const publishedText = (res) =>
 		loaded(res, `${getItems(res).filter(isPublished).length} published`);
 
-	return (
-		<div className="container-fluid px-0">
-			<Header
-				title={`Welcome back!, Root`}
-				description="This is the place where you have the full control of your website. Feel free to play with it as you like!"
-			/>
-			<div className="row">
+	const cards = [
+		{
+			id: "blogs",
+			col: "col-lg-3",
+			label: "Blogs",
+			card: (
 				<StreamedCard
-					colClass="col-lg-3"
+					bare
 					title="Blogs"
 					data={blogs}
 					text={(res) => getTotal(res) || `0`}
@@ -133,8 +130,15 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="/noadmin/blogs"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "themes",
+			col: "col-lg-3",
+			label: "Themes",
+			card: (
 				<StreamedCard
-					colClass="col-lg-3"
+					bare
 					title="Themes"
 					data={themes}
 					text={(res) => getTotal(res) || `0`}
@@ -142,8 +146,15 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="/noadmin/themes"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "comments",
+			col: "col-lg-3",
+			label: "Comments",
+			card: (
 				<StreamedCard
-					colClass="col-lg-3"
+					bare
 					title="Comments"
 					data={comments}
 					text={(res) => getTotal(res) || `0`}
@@ -156,8 +167,15 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="/noadmin/comments"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "categories",
+			col: "col-lg-3",
+			label: "Categories",
+			card: (
 				<StreamedCard
-					colClass="col-lg-3"
+					bare
 					title="Categories"
 					data={categories}
 					text={(res) => getTotal(res) || `0`}
@@ -170,26 +188,45 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="/noadmin/categories"
 					myQuery={listQuery}
 				/>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "activeusers",
+			col: "col-lg-4",
+			label: "Active Users",
+			card: (
 				<StreamedCard
-					colClass="col-lg-4"
+					bare
 					title="Active Users"
 					data={activeusers}
 					text={(res) => getTotal(res) || `0`}
 					myLink="/noadmin/users"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "inactiveusers",
+			col: "col-lg-4",
+			label: "Inactive Users",
+			card: (
 				<StreamedCard
-					colClass="col-lg-4"
+					bare
 					title="Inactive Users"
 					data={inactiveusers}
 					text={(res) => getTotal(res) || `0`}
 					myLink="/noadmin/users"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "appointments",
+			col: "col-lg-4",
+			label: "Appointments",
+			card: (
 				<StreamedCard
-					colClass="col-lg-4"
+					bare
 					title="Appointments"
 					data={events}
 					text={(res) => getTotal(res) || `0`}
@@ -202,8 +239,15 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="/noadmin/events"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "files",
+			col: "col-lg-12",
+			label: "Files",
+			card: (
 				<StreamedCard
-					colClass="col-lg-12"
+					bare
 					title="Files"
 					data={files}
 					text={(res) => getTotal(res) || `0`}
@@ -216,10 +260,15 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="/noadmin/files"
 					myQuery={listQuery}
 				/>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "activities",
+			col: "col-6 col-md-6",
+			label: "Activities",
+			card: (
 				<StreamedCard
-					colClass="col-6 col-md-6"
+					bare
 					textClass="display-6"
 					title="Activities"
 					data={activities}
@@ -233,8 +282,15 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="#!"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "logs",
+			col: "col-6 col-md-6",
+			label: "Logs",
+			card: (
 				<StreamedCard
-					colClass="col-6 col-md-6"
+					bare
 					textClass="display-6"
 					title="Logs"
 					data={{ logs, errorLogs }}
@@ -248,49 +304,52 @@ const AdminHome = async ({ params, searchParams }) => {
 					myLink="/noadmin/logs"
 					myQuery={listQuery}
 				/>
-			</div>
-			<div className="row">
-				<div className="col-lg-8 mb-3">
-					<div className="card h-100">
-						<div className="card-header">
-							At a Glance
-							<small className="d-block text-body-secondary">
-								New items created per month, last 12 months
-							</small>
-						</div>
-						<div className="card-body">
-							<Streamed
-								data={{ blogs, comments, files }}
-								fallback={<ChartSkeleton variant="bars" height={320} />}
-							>
-								{(sources) => {
-									const { activity } = statsOf(sources);
-									const activityTotal = activity.series
-										.flatMap((s) => s.data)
-										.reduce((a, b) => a + b, 0);
-
-									return activityTotal === 0 ? (
-										<p className="text-body-secondary small text-center py-5 mb-0">
-											No activity in the last 12 months.
-										</p>
-									) : (
-										<BarChart
-											labels={activity.labels}
-											series={activity.series}
-											stacked
-											height={320}
-											ariaLabel="Stacked bar chart of blogs, comments, songs and videos, and files created per month over the last 12 months"
-										/>
-									);
-								}}
-							</Streamed>
-						</div>
-					</div>
-				</div>
+			),
+		},
+		{
+			id: "ataglance",
+			col: "col-lg-8",
+			label: "At a Glance",
+			card: (
 				<StreamedPanel
+					bare
+					title="At a Glance"
+					subtitle="New items created per month, last 12 months"
+					data={{ blogs, comments, files }}
+					fallback={<ChartSkeleton variant="bars" height={320} />}
+				>
+					{(sources) => {
+						const { activity } = statsOf(sources);
+						const activityTotal = activity.series
+							.flatMap((s) => s.data)
+							.reduce((a, b) => a + b, 0);
+
+						return activityTotal === 0 ? (
+							<p className="text-body-secondary small text-center py-5 mb-0">
+								No activity in the last 12 months.
+							</p>
+						) : (
+							<BarChart
+								labels={activity.labels}
+								series={activity.series}
+								stacked
+								height={320}
+								ariaLabel="Stacked bar chart of blogs, comments, songs and videos, and files created per month over the last 12 months"
+							/>
+						);
+					}}
+				</StreamedPanel>
+			),
+		},
+		{
+			id: "blogstatus",
+			col: "col-lg-4",
+			label: "Blog status",
+			card: (
+				<StreamedPanel
+					bare
 					title="Blog status"
 					subtitle="Published vs. drafts"
-					colClasses="col-lg-4"
 					data={{ blogs }}
 					fallback={<ChartSkeleton variant="ring" height={320} />}
 				>
@@ -311,9 +370,15 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "growth",
+			col: "col-lg-6",
+			label: "Content growth",
+			card: (
 				<StreamedPanel
+					bare
 					title="Content growth"
 					subtitle="Running total since the first upload"
 					data={{ blogs, themes, files }}
@@ -333,7 +398,15 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "blogsbycategory",
+			col: "col-lg-6",
+			label: "Blogs per category",
+			card: (
 				<StreamedPanel
+					bare
 					title="Blogs per category"
 					subtitle="Top categories by number of blogs"
 					data={{ blogs }}
@@ -356,12 +429,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "contentstatus",
+			col: "col-lg-8",
+			label: "Content status",
+			card: (
 				<StreamedPanel
+					bare
 					title="Content status"
 					subtitle="Published, drafts and trash across every content type"
-					colClasses="col-lg-8"
 					data={{ blogs, themes, events, quotes }}
 					fallback={<ChartSkeleton variant="rows" height={320} />}
 				>
@@ -388,10 +466,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "activitybyresource",
+			col: "col-lg-4",
+			label: "Activity by resource",
+			card: (
 				<StreamedPanel
+					bare
 					title="Activity by resource"
 					subtitle="What the latest actions touched"
-					colClasses="col-lg-4"
 					data={{ activities }}
 					fallback={<ChartSkeleton variant="ring" height={320} />}
 				>
@@ -412,12 +497,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "filesbytype",
+			col: "col-md-6 col-xl-4",
+			label: "Files by type",
+			card: (
 				<StreamedPanel
+					bare
 					title="Files by type"
 					subtitle="Uploads grouped by format"
-					colClasses="col-md-6 col-xl-4"
 					data={{ files }}
 					fallback={
 						<>
@@ -446,10 +536,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "categoriesbytype",
+			col: "col-md-6 col-xl-4",
+			label: "Categories by type",
+			card: (
 				<StreamedPanel
+					bare
 					title="Categories by type"
 					subtitle="What each category is used for"
-					colClasses="col-md-6 col-xl-4"
 					data={{ categories }}
 					fallback={<ChartSkeleton variant="bars" height={340} />}
 				>
@@ -469,10 +566,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "mostcommented",
+			col: "col-xl-4",
+			label: "Most commented",
+			card: (
 				<StreamedPanel
+					bare
 					title="Most commented"
 					subtitle="Posts with the most discussion"
-					colClasses="col-xl-4"
 					data={{ comments }}
 					fallback={<ListSkeleton rows={5} />}
 				>
@@ -483,12 +587,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						return <MostCommented items={mostCommented} />;
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "loghealth",
+			col: "col-md-6 col-xl-4",
+			label: "Log health",
+			card: (
 				<StreamedPanel
+					bare
 					title="Log health"
 					subtitle="All-time failures vs. server errors"
-					colClasses="col-md-6 col-xl-4"
 					data={{ failLogs, errorLogs }}
 					fallback={<ChartSkeleton variant="ring" height={260} />}
 				>
@@ -514,10 +623,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "toplogmessages",
+			col: "col-md-6 col-xl-4",
+			label: "Top log messages",
+			card: (
 				<StreamedPanel
+					bare
 					title="Top log messages"
 					subtitle="Most frequent in the latest 500 entries"
-					colClasses="col-md-6 col-xl-4"
 					data={{ logs }}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -535,10 +651,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "upcomingevents",
+			col: "col-xl-4",
+			label: "Upcoming events",
+			card: (
 				<StreamedPanel
+					bare
 					title="Upcoming events"
 					subtitle="Next five, excluding trash"
-					colClasses="col-xl-4"
 					data={{ events }}
 					fallback={<ListSkeleton rows={5} />}
 				>
@@ -549,12 +672,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						return <UpcomingEvents events={upcomingEvents} />;
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "quickdraft",
+			col: "col-lg-2",
+			label: "Quick draft",
+			card: (
 				<StreamedPanel
+					bare
 					title="Quick draft"
 					subtitle="Create a draft"
-					colClasses="col-lg-2"
 					data={{ token, auth, categories }}
 					fallback={<FormSkeleton />}
 				>
@@ -566,10 +694,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						/>
 					)}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "recentblogs",
+			col: "col-lg-5",
+			label: "Recent blogs",
+			card: (
 				<StreamedPanel
+					bare
 					title="Recent blogs"
 					subtitle="Latest six, including drafts"
-					colClasses="col-lg-5"
 					cardClasses=""
 					data={{ blogs }}
 					fallback={<ListSkeleton rows={6} />}
@@ -581,10 +716,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						return <RecentBlogs blogs={recentBlogs} />;
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "recentcomments",
+			col: "col-lg-5",
+			label: "Recent comments",
+			card: (
 				<StreamedPanel
+					bare
 					title="Recent comments"
 					subtitle="Latest six"
-					colClasses="col-lg-5"
 					data={{ comments }}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -595,9 +737,15 @@ const AdminHome = async ({ params, searchParams }) => {
 						return <RecentComments comments={recentComments} />;
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "scheduledcontent",
+			col: "col-6",
+			label: "Scheduled content",
+			card: (
 				<StreamedPanel
+					bare
 					title="Scheduled content"
 					subtitle={
 						<Streamed data={dueitems} fallback={<SubtextSkeleton />}>
@@ -609,7 +757,6 @@ const AdminHome = async ({ params, searchParams }) => {
 							}
 						</Streamed>
 					}
-					colClasses="col-6"
 					data={dueitems}
 					fallback={<ListSkeleton rows={5} />}
 				>
@@ -619,10 +766,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						return <DueItems items={getItems(res)} />;
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "recentactivity",
+			col: "col-6",
+			label: "Recent activity",
+			card: (
 				<StreamedPanel
+					bare
 					title="Recent activity"
 					subtitle="Latest eight actions across the site"
-					colClasses="col-6"
 					data={{ activities }}
 					fallback={<ListSkeleton rows={8} />}
 				>
@@ -633,12 +787,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						return <RecentActivity items={recentActivity} />;
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "news",
+			col: "col-12",
+			label: "Technology",
+			card: (
 				<StreamedPanel
+					bare
 					title="Technology"
 					subtitle="Standards, security and the industry press, refreshed every half hour"
-					colClasses="col-12"
 					data={news}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -650,7 +809,17 @@ const AdminHome = async ({ params, searchParams }) => {
 						);
 					}}
 				</StreamedPanel>
-			</div>
+			),
+		},
+	];
+
+	return (
+		<div className="container-fluid px-0">
+			<Header
+				title={`Welcome back!, Root`}
+				description="This is the place where you have the full control of your website. Feel free to play with it as you like!"
+			/>
+			<DashboardGrid storageKey="noadmin" items={cards} />
 		</div>
 	);
 };

@@ -38,7 +38,6 @@ export const NFA_SECTIONS = {
 		pageText: "Discounts",
 		statuses: ["published", "draft", "trashed"],
 		bulk: TRASH_AND_DELETE,
-		// A code row carries badges rather than a picture
 		thumbnail: false,
 		badges: 4,
 	},
@@ -47,7 +46,6 @@ export const NFA_SECTIONS = {
 		statuses: ["activated", "disactivated"],
 		bulk: TRASH_AND_DELETE,
 		addNew: false,
-		// A secret is a row of badges: nobody has a picture of a token
 		thumbnail: false,
 		badges: 5,
 	},
@@ -56,7 +54,6 @@ export const NFA_SECTIONS = {
 		statuses: [],
 		bulk: [],
 		addNew: false,
-		// A card holder row carries badges rather than a picture
 		thumbnail: false,
 		badges: 3,
 	},
@@ -65,7 +62,6 @@ export const NFA_SECTIONS = {
 		statuses: ["paid", "partiallyRefunded", "refunded", "void"],
 		bulk: [],
 		addNew: false,
-		// An invoice row carries badges where other sections carry a picture
 		thumbnail: false,
 		badges: 4,
 	},
@@ -83,7 +79,6 @@ export const NFA_SECTIONS = {
 		],
 		bulk: [],
 		addNew: false,
-		// An order row carries badges where other sections carry a picture
 		thumbnail: false,
 		badges: 4,
 	},
@@ -94,14 +89,11 @@ export const NFA_SECTIONS = {
 	},
 	sales: {
 		pageText: "Sales",
-		// The same orders grouped by seller, so the order tabs do not apply:
-		// narrowing here is by seller, from a row's own menu
 		statuses: [],
 		bulk: [],
 		addNew: false,
 		thumbnail: false,
 		badges: 5,
-		// The list is topped by what it all came to, so the skeleton is too
 		totals: 4,
 	},
 	realestates: {
@@ -124,6 +116,13 @@ export const NFA_SECTIONS = {
 		pageText: "Weapons",
 		statuses: ["published", "draft"],
 		bulk: TRASH_AND_DELETE,
+	},
+	wishlists: {
+		pageText: "Wishlist",
+		statuses: [],
+		bulk: ["delete"],
+		addNew: false,
+		badges: 4,
 	},
 };
 
@@ -188,7 +187,6 @@ export const EditorSkeleton = ({ height = 240 }) => {
 	);
 };
 
-// The money a list is topped by: one figure per cell, over a label
 export const TotalsSkeleton = ({ cells = 4 }) => {
 	return (
 		<div

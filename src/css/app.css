@@ -761,3 +761,24 @@ SNIPPET PEN
 	border: 1px solid #2c303a;
 	border-radius: 999px;
 }
+
+/* A dashboard card is rearranged by dragging it by its header, the way
+   WordPress moves its meta boxes */
+.dashboard-card .card-header {
+	cursor: move;
+}
+
+.dashboard-card__grip {
+	z-index: 2;
+	cursor: grab;
+	opacity: 0.55;
+}
+
+.dashboard-card__grip:hover,
+.dashboard-card__grip:focus-visible {
+	opacity: 1;
+}
+
+.dashboard-card--dragging {
+	opacity: 0.5;
+}

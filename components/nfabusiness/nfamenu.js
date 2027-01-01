@@ -223,8 +223,6 @@ const NFAMenu = ({ auth = {}, settings = {} }) => {
 					type="button"
 					className="nav-link d-flex align-items-center gap-2 text-danger"
 					onClick={async () => {
-						// Said before the call, because logging out ends in a redirect
-						// and nothing after the await would run
 						broadcastAuthChange("logout");
 						await deleteAuthTokenOnServer();
 					}}

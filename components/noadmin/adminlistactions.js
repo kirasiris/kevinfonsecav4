@@ -271,8 +271,6 @@ const stripeIdsFrom = (res, item) => ({
 	},
 });
 
-// A refund rewrites more than one field, and the row keeps the populated
-// buyer it was listed with rather than the bare id the update returns
 const refundFrom = (res, item) => ({
 	status: res?.data?.status ?? item.status,
 	paymentStatus: res?.data?.paymentStatus ?? item.paymentStatus,
@@ -281,17 +279,12 @@ const refundFrom = (res, item) => ({
 	canRequestRefund: res?.data?.canRequestRefund ?? item.canRequestRefund,
 });
 
-// Emailing an invoice leaves the money alone and only adds to its delivery
-// log, so the row keeps everything else it was listed with
 const invoiceFrom = (res, item) => ({
 	status: res?.data?.status ?? item.status,
 	emails: res?.data?.emails ?? item.emails,
 	lastSentAt: res?.data?.lastSentAt ?? item.lastSentAt,
 });
 
-// A secret token's row is its counters: revoking, resetting a window and
-// changing a limit all rewrite the same handful of fields, and the row keeps
-// the developer it was listed with rather than the bare id an update returns
 const tokenFrom = (res, item) => ({
 	active: res?.data?.active ?? item.active,
 	status: res?.data?.status ?? item.status,
@@ -305,8 +298,6 @@ const tokenFrom = (res, item) => ({
 	quota: res?.quota ?? item.quota,
 });
 
-// A scheduled row keeps the date the dialog sent, unless the API published it
-// right away because that moment had already gone by
 const scheduleFrom = (res, item) => ({
 	status: res?.data?.status ?? "scheduled",
 	scheduledAt: res?.data?.scheduledAt ?? item.scheduledAt,
@@ -346,8 +337,6 @@ const ROW_ACTIONS = {
 	},
 	trash: {
 		path: "trashit",
-		// The API names that shelf, not us: posts come back as "trash" and
-		// discounts as "trashed", and a code also loses its active flag
 		patch: (res) => ({
 			status: res?.data?.status ?? "trash",
 			...(res?.data?.active === undefined ? {} : { active: res.data.active }),
@@ -464,9 +453,6 @@ const ROW_ACTIONS = {
 		verb: "assign a referral code to",
 		done: "now has a referral code",
 	},
-	// The site switches, which live on the settings record rather than on a
-	// status, so they patch their own field and never move the row. The root
-	// layout holds the settings record in the fetch cache, hence `revalidate`
 	enableMaintenance: {
 		path: (id) => `${id}/maintenance/enable`,
 		patch: { maintenance: true },
@@ -505,14 +491,13 @@ export function useAdminListActions({
 	noun,
 	nounPlural = noun + "s",
 	statusFilter = "",
-	// Orders are listed by where their refund got to, not by their status
 	refundFilter = "",
 	bulkBody = {},
 	usageCountAllEndpoint = "",
-	// What the bulk PUT does to a row and what to call it. Most sections put
-	// everything on the trash shelf; secret tokens are switched off instead
 	trashAllPatch = { status: "trash" },
 	trashAllText = "",
+	deletePath = (id) => `${id}/permanently`,
+	deleteAllPath = "deleteall/permanently",
 }) {
 	const isMountedRef = useIsMounted();
 	const { patchRow, patchAll, leaveRow, leaveAll, setCountAll, requestSync } =
@@ -609,14 +594,9 @@ export function useAdminListActions({
 	const handleEnableInspectElement = rowAction("enableInspectElement");
 	const handleDisableInspectElement = rowAction("disableInspectElement");
 
-	// Built when the row is clicked rather than while the list renders
 	const handleShipIt = (item) => rowAction("ship")(item);
 	const handleDeliverIt = (item) => rowAction("deliver")(item);
 
-	// Scheduling carries the date the dialog collected, so it takes a body
-	// instead of coming from ROW_ACTIONS. A failure stays quiet here: the modal
-	// shows it inline and keeps itself open. A moment that has already gone by
-	// comes back published, which is what the row is patched with
 	const handleScheduleIt = async (item, body) => {
 		const res = await runRowAction(item, "schedule", [
 			`${endpoint}/${item?._id}/scheduleit`,
@@ -636,9 +616,6 @@ export function useAdminListActions({
 		return res;
 	};
 
-	// The two money actions carry what the modal collected, so they take a body
-	// instead of coming from ROW_ACTIONS. A failure stays quiet here: the modal
-	// shows it inline and keeps itself open
 	const settleRefund = async (item, action, path, body, done) => {
 		const res = await runRowAction(item, action, [
 			`${endpoint}/${item?._id}/${path}`,
@@ -676,10 +653,6 @@ export function useAdminListActions({
 			"Refund turned down",
 		);
 
-	// Sending an invoice out again carries what the modal collected, so it
-	// takes a body like the refund actions do. A failure stays quiet: the
-	// modal shows it inline and keeps itself open. Nothing moves shelf either,
-	// a sent invoice sits exactly where it was
 	const handleSendIt = async (item, body) => {
 		const res = await runRowAction(item, "send", [
 			`${endpoint}/${item?._id}/sendit`,
@@ -699,9 +672,6 @@ export function useAdminListActions({
 	const handleRevokeTokenIt = (item) => rowAction("revokeToken")(item);
 	const handleResetTokenUsageIt = (item) => rowAction("resetTokenUsage")(item);
 
-	// Giving one website its own allowance carries the number the modal
-	// collected, so it takes a body. An empty one hands the token back to its
-	// developer's plan. A failure stays quiet: the modal shows it inline
 	const handleSetTokenLimitIt = async (item, body) => {
 		const res = await runRowAction(item, "limit", [
 			`${endpoint}/${item?._id}/limit`,
@@ -718,7 +688,7 @@ export function useAdminListActions({
 
 	const handleDeleteIt = async (item, options) => {
 		const res = await runRowAction(item, "delete", [
-			`${endpoint}/${item?._id}/permanently${forceQuery(options)}`,
+			`${endpoint}/${deletePath(item?._id)}${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 		]);
@@ -763,7 +733,7 @@ export function useAdminListActions({
 
 	const handleDeleteAll = async (options) => {
 		const res = await runBulk(setDeletingAll, [
-			`${endpoint}/deleteall/permanently${forceQuery(options)}`,
+			`${endpoint}/${deleteAllPath}${forceQuery(options)}`,
 			"DELETE",
 			"no-cache",
 			bulkBody,

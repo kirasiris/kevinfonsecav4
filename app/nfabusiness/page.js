@@ -6,6 +6,7 @@ import RecentRequests from "@/components/nfabusiness/dashboard/recentrequests";
 import RecentComments from "@/components/noadmin/dashboard/recentcomments";
 import NewsFeed from "@/components/noadmin/dashboard/newsfeed";
 import { PanelEmpty } from "@/components/noadmin/dashboard/panel";
+import DashboardGrid from "@/components/noadmin/dashboard/draggablegrid";
 import {
 	StreamedCard,
 	StreamedPanel,
@@ -90,15 +91,16 @@ const NFAAdminHome = async () => {
 	// the technology half of the same feeds belongs on /noadmin
 	const news = getNews(["Firearms law"]);
 
-	return (
-		<div className="container-fluid px-0">
-			<Header
-				title={`Welcome back!, Root`}
-				description="This is the place where you have the full control of your website. Feel free to play with it as you like!"
-			/>
-			<div className="row">
+	// Each card carries the width it takes up, so the one row they all sit in
+	// can be rearranged card by card rather than row by row
+	const cards = [
+		{
+			id: "transfers",
+			col: "col-md-6 col-xl-4",
+			label: "Acquisition and Disposals",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Acquisition and Disposals"
 					data={transfers}
@@ -113,8 +115,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/acquisitionsdisposals"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "products",
+			col: "col-md-6 col-xl-4",
+			label: "Products",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Products"
 					data={products}
@@ -128,8 +137,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/products"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "courses",
+			col: "col-md-6 col-xl-4",
+			label: "Courses",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Courses"
 					data={products}
@@ -144,8 +160,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/courses"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "realestates",
+			col: "col-md-6 col-xl-4",
+			label: "Real Estate",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Real Estate"
 					data={products}
@@ -159,8 +182,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/realestates"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "companies",
+			col: "col-md-6 col-xl-4",
+			label: "Companies",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Companies"
 					data={companies}
@@ -171,8 +201,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/companies"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "catalogvalue",
+			col: "col-md-6 col-xl-4",
+			label: "Catalog value",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Catalog value"
 					data={products}
@@ -181,8 +218,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/products"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "servicerequests",
+			col: "col-md-6 col-xl-4",
+			label: "Service Requests",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Service Requests"
 					data={requests}
@@ -197,8 +241,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/serviceemails"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "servicereviews",
+			col: "col-md-6 col-xl-4",
+			label: "Service Reviews",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Service Reviews"
 					data={reviews}
@@ -215,8 +266,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/reviews"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "orders",
+			col: "col-md-6 col-xl-4",
+			label: "Orders",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Orders"
 					data={orders}
@@ -231,8 +289,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/orders"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "refunds",
+			col: "col-md-6 col-xl-4",
+			label: "Refunds to decide",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Refunds to decide"
 					data={orders}
@@ -247,8 +312,15 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/orders/refundrequested"
 					myQuery={listQuery}
 				/>
+			),
+		},
+		{
+			id: "weapons",
+			col: "col-md-6 col-xl-4",
+			label: "Weapons",
+			card: (
 				<StreamedCard
-					colClass="col-md-6 col-xl-4"
+					bare
 					textClass="display-4"
 					title="Weapons"
 					data={weapons}
@@ -259,12 +331,17 @@ const NFAAdminHome = async () => {
 					myLink="/nfabusiness/weapons"
 					myQuery={listQuery}
 				/>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "transferflow",
+			col: "col-lg-8",
+			label: "Acquisitions & dispositions",
+			card: (
 				<StreamedPanel
+					bare
 					title="Acquisitions & dispositions"
 					subtitle="Received vs. disposed per month"
-					colClasses="col-lg-8"
 					data={{ transfers }}
 					fallback={<ChartSkeleton variant="bars" height={300} />}
 				>
@@ -282,10 +359,17 @@ const NFAAdminHome = async () => {
 						);
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "transfersbytype",
+			col: "col-lg-4",
+			label: "By firearm type",
+			card: (
 				<StreamedPanel
+					bare
 					title="By firearm type"
 					subtitle="All recorded transfers"
-					colClasses="col-lg-4"
 					data={{ transfers }}
 					fallback={<ChartSkeleton variant="ring" height={300} />}
 				>
@@ -306,12 +390,17 @@ const NFAAdminHome = async () => {
 						);
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "recenttransfers",
+			col: "col-lg-8",
+			label: "Recent transfers",
+			card: (
 				<StreamedPanel
+					bare
 					title="Recent transfers"
 					subtitle="Latest six by receipt date"
-					colClasses="col-lg-8"
 					data={{ transfers }}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -322,10 +411,17 @@ const NFAAdminHome = async () => {
 						return <RecentTransfers transfers={recentTransfers} />;
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "inventorywatch",
+			col: "col-lg-4",
+			label: "Inventory watch",
+			card: (
 				<StreamedPanel
+					bare
 					title="Inventory watch"
 					subtitle="Tracked items, lowest stock first"
-					colClasses="col-lg-4"
 					data={{ catalog: products }}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -336,12 +432,17 @@ const NFAAdminHome = async () => {
 						return <InventoryWatch items={inventoryWatch} />;
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "recentrequests",
+			col: "col-lg-6",
+			label: "Service requests",
+			card: (
 				<StreamedPanel
+					bare
 					title="Service requests"
 					subtitle="Latest six, unread first in bold"
-					colClasses="col-lg-6"
 					data={{ requests }}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -352,10 +453,17 @@ const NFAAdminHome = async () => {
 						return <RecentRequests requests={recentRequests} />;
 					}}
 				</StreamedPanel>
+			),
+		},
+		{
+			id: "recentreviews",
+			col: "col-lg-6",
+			label: "Service reviews",
+			card: (
 				<StreamedPanel
+					bare
 					title="Service reviews"
 					subtitle="Latest six"
-					colClasses="col-lg-6"
 					data={{ reviews }}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -366,12 +474,17 @@ const NFAAdminHome = async () => {
 						return <RecentComments comments={recentReviews} />;
 					}}
 				</StreamedPanel>
-			</div>
-			<div className="row">
+			),
+		},
+		{
+			id: "news",
+			col: "col-12",
+			label: "Firearms law",
+			card: (
 				<StreamedPanel
+					bare
 					title="Firearms law"
 					subtitle="Federal filings and the trade press, refreshed every half hour"
-					colClasses="col-12"
 					data={news}
 					fallback={<ListSkeleton rows={6} />}
 				>
@@ -383,7 +496,17 @@ const NFAAdminHome = async () => {
 						);
 					}}
 				</StreamedPanel>
-			</div>
+			),
+		},
+	];
+
+	return (
+		<div className="container-fluid px-0">
+			<Header
+				title={`Welcome back!, Root`}
+				description="This is the place where you have the full control of your website. Feel free to play with it as you like!"
+			/>
+			<DashboardGrid storageKey="nfabusiness" items={cards} />
 		</div>
 	);
 };

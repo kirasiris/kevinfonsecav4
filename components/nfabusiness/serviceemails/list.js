@@ -45,7 +45,7 @@ const List = ({
 		handleDeleteAll,
 	} = useAdminListActions({
 		list,
-		endpoint: "/noadmin/serviceemails",
+		endpoint: "/noadmin/contactemails",
 		noun: "service email",
 		nounPlural: "service emails",
 		statusFilter,
